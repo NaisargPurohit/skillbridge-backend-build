@@ -1,0 +1,51 @@
+import dotenv from 'dotenv';
+import { z } from 'zod';
+
+dotenv.config();
+
+export const envSchema = z.object({
+  PORT: z.coerce.number().int().positive().default(5000),
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  MONGO_URI: z.string().min(1, 'MONGO_URI is required'),
+  JWT_SECRET: z.string().min(16, 'JWT_SECRET must be at least 16 characters long'),
+  JWT_EXPIRES_IN: z.string().default('7d'),
+  CLIENT_ORIGIN: z.string().default('http://localhost:3000'),
+  ENABLE_JOBS: z
+    .preprocess((val) => {
+      if (typeof val === 'string') {
+        return val.toLowerCase() === 'true' || val === '1';
+      }
+      return Boolean(val);
+    }, z.boolean())
+    .default(true),
+  LLM_PROVIDER: z.string().default('mock'),
+  LLM_MODEL: z.string().default('gemini-1.5-flash'),
+  LLM_API_KEY: z.string().default(''),
+  AI_DAILY_CAP: z.coerce.number().int().nonnegative().default(100),
+  AI_BUDGET_INR_MONTHLY: z.coerce.number().nonnegative().default(5000),
+  EMAIL_PROVIDER: z.string().default('mock'),
+  SMTP_URL: z.string().default(''),
+  CAPTCHA_PROVIDER: z.string().default('mock'),
+  CAPTCHA_SECRET: z.string().default(''),
+  MODERATOR_EMAIL: z
+    .string()
+    .email('MODERATOR_EMAIL must be a valid email')
+    .default('moderator@skillbridge.edu'),
+  MODERATOR_PASSWORD: z.string().min(8, 'MODERATOR_PASSWORD must be at least 8 characters long'),
+});
+
+export const validateEnv = (rawEnv = process.env) => {
+  const result = envSchema.safeParse(rawEnv);
+
+  if (!result.success) {
+    const errorDetails = result.error.issues
+      .map((issue) => `  - ${issue.path.join('.')}: ${issue.message}`)
+      .join('\n');
+    throw new Error(`Environment validation failed:\n${errorDetails}`);
+  }
+
+  return Object.freeze(result.data);
+};
+
+export const config = validateEnv(process.env);
+export default config;

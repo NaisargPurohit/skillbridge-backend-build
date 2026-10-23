@@ -72,7 +72,26 @@ mongodb-memory-server (replica set where transactions are needed). Never call
 a real LLM or email provider in tests; use the mock provider.
 
 ## Events (event bus names)
-(Prompt 1 fills this list.)
+- `user.registered`
+- `profile.completed`
+- `profile.viewed`
+- `org.verified`
+- `org.rejected`
+- `project.published`
+- `application.created`
+- `application.selected`
+- `application.rejected`
+- `application.withdrawn`
+- `project.assigned`
+- `submission.created`
+- `revision.requested`
+- `submission.accepted`
+- `feedback.submitted`
+- `feedback.revealed`
+- `coin.changed`
+- `activity.logged`
+- `assignment.ghosted`
+- `premium.purchased`
 
 ## Finish routine (every task ends with this)
 1. Run npm test and npm run lint; fix failures.
