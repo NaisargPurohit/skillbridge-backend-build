@@ -1,0 +1,67 @@
+import express from 'express';
+import cookieParser from 'cookie-parser';
+import pinoHttp from 'pino-http';
+import { logger } from './utils/logger.js';
+import { requestId } from './middleware/requestId.js';
+import { errorHandler } from './middleware/errorHandler.js';
+import { AppError } from './utils/errors.js';
+import healthRoutes from './routes/healthRoutes.js';
+
+export const createApp = () => {
+  const app = express();
+
+  // Attach unique Request ID
+  app.use(requestId);
+
+  // Pino HTTP request logging with credential redaction
+  app.use(
+    pinoHttp({
+      logger,
+      genReqId: (req) => req.id,
+      autoLogging: {
+        ignore: (req) => req.url === '/api/health',
+      },
+      customProps: (req) => ({
+        requestId: req.id,
+      }),
+      serializers: {
+        req(req) {
+          const sanitizedHeaders = { ...req.headers };
+          delete sanitizedHeaders.cookie;
+          delete sanitizedHeaders.authorization;
+          delete sanitizedHeaders['x-access-token'];
+
+          return {
+            id: req.id,
+            method: req.method,
+            url: req.url,
+            query: req.query,
+            headers: sanitizedHeaders,
+          };
+        },
+      },
+    })
+  );
+
+  // Cookie parser
+  app.use(cookieParser());
+
+  // JSON body parser with 100kb limit
+  app.use(express.json({ limit: '100kb' }));
+  app.use(express.urlencoded({ extended: true, limit: '100kb' }));
+
+  // API router
+  app.use('/api', healthRoutes);
+
+  // Unknown route handler returning 404 in standard envelope
+  app.use('*', (req, res, next) => {
+    next(new AppError(404, 'NOT_FOUND', `Route ${req.method} ${req.originalUrl} not found`));
+  });
+
+  // Central error handler
+  app.use(errorHandler);
+
+  return app;
+};
+
+export default createApp;
