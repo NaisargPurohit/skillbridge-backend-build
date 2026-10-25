@@ -5,6 +5,8 @@ import { logger } from './utils/logger.js';
 import { requestId } from './middleware/requestId.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { AppError } from './utils/errors.js';
+import { applySecurityMiddleware } from './middleware/security.js';
+import { globalLimiter } from './middleware/rateLimit.js';
 import healthRoutes from './routes/healthRoutes.js';
 
 export const createApp = () => {
@@ -12,6 +14,16 @@ export const createApp = () => {
 
   // Attach unique Request ID
   app.use(requestId);
+
+  // Cookie parser
+  app.use(cookieParser());
+
+  // JSON body parser with 100kb limit (must run before mongoSanitize)
+  app.use(express.json({ limit: '100kb' }));
+  app.use(express.urlencoded({ extended: true, limit: '100kb' }));
+
+  // Apply baseline security (Helmet, CORS, Mongo sanitize, x-powered-by, trust proxy)
+  applySecurityMiddleware(app);
 
   // Pino HTTP request logging with credential redaction
   app.use(
@@ -43,12 +55,8 @@ export const createApp = () => {
     })
   );
 
-  // Cookie parser
-  app.use(cookieParser());
-
-  // JSON body parser with 100kb limit
-  app.use(express.json({ limit: '100kb' }));
-  app.use(express.urlencoded({ extended: true, limit: '100kb' }));
+  // Apply global rate limiting to all /api routes
+  app.use('/api', globalLimiter);
 
   // API router
   app.use('/api', healthRoutes);

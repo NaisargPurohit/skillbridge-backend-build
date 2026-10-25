@@ -53,6 +53,10 @@ export const errorHandler = (err, req, res, next) => {
     status = 401;
     code = err.name === 'TokenExpiredError' ? 'TOKEN_EXPIRED' : 'INVALID_TOKEN';
     message = err.name === 'TokenExpiredError' ? 'Token has expired' : 'Invalid token';
+  } else if (err.message && err.message.includes('not allowed by CORS')) {
+    status = 403;
+    code = 'FORBIDDEN';
+    message = err.message;
   } else {
     // Unhandled 500 error
     status = 500;

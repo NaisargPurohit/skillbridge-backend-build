@@ -10,6 +10,14 @@ export const envSchema = z.object({
   JWT_SECRET: z.string().min(16, 'JWT_SECRET must be at least 16 characters long'),
   JWT_EXPIRES_IN: z.string().default('7d'),
   CLIENT_ORIGIN: z.string().default('http://localhost:3000'),
+  TRUST_PROXY: z.string().default('false'),
+  RATE_LIMIT_GLOBAL_MAX: z.coerce.number().int().positive().default(300),
+  RATE_LIMIT_GLOBAL_WINDOW_MS: z.coerce.number().int().positive().default(15 * 60 * 1000),
+  RATE_LIMIT_AUTH_MAX: z.coerce.number().int().positive().default(10),
+  RATE_LIMIT_AUTH_WINDOW_MS: z.coerce.number().int().positive().default(15 * 60 * 1000),
+  RATE_LIMIT_AI_MAX: z.coerce.number().int().positive().default(20),
+  RATE_LIMIT_AI_WINDOW_MS: z.coerce.number().int().positive().default(60 * 60 * 1000),
+  COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).optional(),
   ENABLE_JOBS: z
     .preprocess((val) => {
       if (typeof val === 'string') {

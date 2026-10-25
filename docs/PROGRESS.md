@@ -39,7 +39,7 @@
 | 32     | Event bus listeners for project and coin events            | Pending | -          | services/listeners/ handlers for decoupled reactions                                                                                                                    |
 | 33     | Event bus listeners for streaks, notifications, and badges | Pending | -          | Event listeners for user activity and rewards                                                                                                                           |
 | 34     | Scheduled jobs (cron)                                      | Pending | -          | Daily streak evaluations, pass expirations via node-cron                                                                                                                |
-| 35     | Security hardening                                         | Pending | -          | Helmet, CORS, mongo-sanitize, rate limiting                                                                                                                             |
+| 35     | Security hardening                                         | Done    | 2026-10-25 | Helmet headers, CORS allowlist, mongo-sanitize, rate limiters (global, auth, ai), cookie utility, and tests. |
 | 36     | CAPTCHA verification middleware                            | Pending | -          | Bot mitigation on signup/login with mock provider                                                                                                                       |
 | 37     | Postman collection and environment setup                   | Pending | -          | Complete API collection in docs/postman/                                                                                                                                |
 | 38     | Integration test suite: Auth and user workflows            | Pending | -          | Supertest test suite for authentication and profiles                                                                                                                    |
@@ -55,6 +55,9 @@
 - Centralized error response mapping into `{ success: false, error: { code, message, details? } }`, stripping stack traces in production.
 - Exported `createApp()` factory from `src/app.js` to enable supertest integration testing without binding network sockets.
 - Exported `registerListeners()` from `src/services/listeners/index.js` to allow downstream features to register event handlers without modifying core app setup.
+- Configured security baseline (`src/middleware/security.js`): Helmet with strict headers, disabled `x-powered-by`, configurable `trust proxy` via `TRUST_PROXY`, strict CORS origin allowlist with `credentials: true` forbidding wildcard `*`, and `express-mongo-sanitize` scrubbing injection operators.
+- Created rate limiting module (`src/middleware/rateLimit.js`): `globalLimiter` (300 req / 15 min by default) applied on `/api`, `authLimiter` factory (10 req / 15 min by default), and `aiLimiter` factory (20 req / hour keyed by user id with IP fallback), returning standard `RATE_LIMITED` 429 error envelopes.
+- Created cookie utility (`src/utils/cookies.js`) for standard auth cookie options (`httpOnly: true`, `secure: true` in production, `sameSite` lax in dev, and `maxAge` parsed from `JWT_EXPIRES_IN`).
 
 ## Known gaps
 
