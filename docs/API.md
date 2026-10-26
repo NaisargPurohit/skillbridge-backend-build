@@ -94,3 +94,126 @@ Checks system availability, process uptime, and database connection state.
   _(Note: `db` values can be `"connected"`, `"connecting"`, `"disconnected"`, or `"disconnecting"`)_
 - **Errors**:
   - `500 INTERNAL_ERROR`: System error while checking state.
+
+### 2. User Registration
+Registers a new student or requester account. Sets an `httpOnly` authentication cookie and returns the user object and signed JWT. Emits `user.registered` event.
+
+- **Method**: `POST`
+- **Path**: `/api/auth/register`
+- **Auth**: None (Public)
+- **Rate Limit**: Inherits Global Limiter
+- **Request Body**:
+  ```json
+  {
+    "name": "Jane Doe",
+    "email": "jane@campus.edu",
+    "password": "Password123!",
+    "role": "student",
+    "college": "College of Technology"
+  }
+  ```
+  _(Note: `role` must be `"student"` or `"requester"`. `college` is optional. `password` must be >= 8 chars with at least one letter and one number.)_
+- **Success Response** (`201 Created`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "user": {
+        "id": "671cc2...",
+        "name": "Jane Doe",
+        "email": "jane@campus.edu",
+        "role": "student",
+        "college": "College of Technology",
+        "premiumUntil": null,
+        "isPremium": false
+      },
+      "token": "eyJhbGciOi..."
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Missing or malformed fields, weak password, or illegal role.
+  - `409 DUPLICATE`: Email address is already registered.
+
+### 3. User Login
+Authenticates an existing user via email and password. Sets an `httpOnly` cookie.
+
+- **Method**: `POST`
+- **Path**: `/api/auth/login`
+- **Auth**: None (Public)
+- **Rate Limit**: Auth Limiter (10 requests per 15 minutes per IP)
+- **Request Body**:
+  ```json
+  {
+    "email": "jane@campus.edu",
+    "password": "Password123!"
+  }
+  ```
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "user": {
+        "id": "671cc2...",
+        "name": "Jane Doe",
+        "email": "jane@campus.edu",
+        "role": "student",
+        "college": "College of Technology",
+        "premiumUntil": null,
+        "isPremium": false
+      },
+      "token": "eyJhbGciOi..."
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Email or password omitted/malformed.
+  - `401 INVALID_CREDENTIALS`: Email not found or incorrect password.
+  - `403 ACCOUNT_SUSPENDED`: User account has been suspended by a moderator.
+  - `429 RATE_LIMITED`: Exceeded 10 attempts in 15 minutes.
+
+### 4. User Logout
+Clears the JWT authentication cookie.
+
+- **Method**: `POST`
+- **Path**: `/api/auth/logout`
+- **Auth**: None
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "message": "Logged out successfully"
+    }
+  }
+  ```
+
+### 5. Get Current User Profile
+Returns the profile and freshly computed `isPremium` status for the authenticated user.
+
+- **Method**: `GET`
+- **Path**: `/api/me`
+- **Auth**: Required (`Cookie: token=...` or `Authorization: Bearer <token>`)
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "671cc2...",
+      "name": "Jane Doe",
+      "email": "jane@campus.edu",
+      "role": "student",
+      "college": "College of Technology",
+      "premiumUntil": null,
+      "isPremium": false
+    }
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication credentials missing or invalid.
+  - `401 TOKEN_EXPIRED`: JWT token has expired.
+  - `401 TOKEN_REVOKED`: Token version mismatch (e.g. after global sign out).
+  - `403 ACCOUNT_SUSPENDED`: Account suspended.
+

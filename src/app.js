@@ -7,7 +7,10 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { AppError } from './utils/errors.js';
 import { applySecurityMiddleware } from './middleware/security.js';
 import { globalLimiter } from './middleware/rateLimit.js';
+import { authenticate } from './middleware/auth.js';
+import { getMe } from './controllers/authController.js';
 import healthRoutes from './routes/healthRoutes.js';
+import authRoutes from './routes/authRoutes.js';
 
 export const createApp = () => {
   const app = express();
@@ -58,8 +61,10 @@ export const createApp = () => {
   // Apply global rate limiting to all /api routes
   app.use('/api', globalLimiter);
 
-  // API router
+  // API routes
   app.use('/api', healthRoutes);
+  app.use('/api/auth', authRoutes);
+  app.get('/api/me', authenticate, getMe);
 
   // Unknown route handler returning 404 in standard envelope
   app.use('*', (req, res, next) => {
