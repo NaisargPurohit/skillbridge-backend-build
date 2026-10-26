@@ -9,8 +9,8 @@
 | 2      | Error handling, logging, and validation middleware         | Done    | 2026-10-23 | Implemented in Prompt 1 foundation (errorHandler, pino redaction, validate middleware).                                                                                 |
 | 3      | Database connection and health check                       | Done    | 2026-10-23 | Implemented in Prompt 1 foundation (db.js Mongoose connection, /api/health endpoint).                                                                                   |
 | 4      | Economy config and time utilities                          | Pending | -          | src/config/economy.js, utils/time.js with Asia/Kolkata clock                                                                                                            |
-| 5      | User model and authentication                              | Pending | -          | User schema, student/requester signup, login, JWT cookie/bearer                                                                                                         |
-| 6      | Moderator seed script and role-based access control        | Pending | -          | scripts/seedModerator.js, role authorization middleware                                                                                                                 |
+| 5      | User model and authentication                              | Pending | -          | User model, authService, register/login/logout endpoints, JWT cookies, getMe                                                                                            |
+| 6      | Moderator seed script and role-based access control        | Pending | -          | scripts/seedModerator.js, authenticate, optionalAuth, requireRole middleware                                                                                             |
 | 7      | User profile management and completion rewards             | Pending | -          | Profile update endpoints and one-time profile completion bonus                                                                                                          |
 | 8      | CoinLedger model and ledgerService                         | Pending | -          | Append-only ledger, balance queries, idempotent transactions                                                                                                            |
 | 9      | Economy rules enforcement                                  | Pending | -          | Daily earning cap, signup bonus award                                                                                                                                   |
@@ -39,7 +39,7 @@
 | 32     | Event bus listeners for project and coin events            | Pending | -          | services/listeners/ handlers for decoupled reactions                                                                                                                    |
 | 33     | Event bus listeners for streaks, notifications, and badges | Pending | -          | Event listeners for user activity and rewards                                                                                                                           |
 | 34     | Scheduled jobs (cron)                                      | Pending | -          | Daily streak evaluations, pass expirations via node-cron                                                                                                                |
-| 35     | Security hardening                                         | Pending | -          | Helmet, CORS, mongo-sanitize, rate limiting                                                                                                                             |
+| 35     | Security hardening                                         | Done    | 2026-10-25 | Helmet headers, CORS allowlist, mongo-sanitize, rate limiters (global, auth, ai), cookie utility, and tests. |
 | 36     | CAPTCHA verification middleware                            | Pending | -          | Bot mitigation on signup/login with mock provider                                                                                                                       |
 | 37     | Postman collection and environment setup                   | Pending | -          | Complete API collection in docs/postman/                                                                                                                                |
 | 38     | Integration test suite: Auth and user workflows            | Pending | -          | Supertest test suite for authentication and profiles                                                                                                                    |
@@ -55,6 +55,14 @@
 - Centralized error response mapping into `{ success: false, error: { code, message, details? } }`, stripping stack traces in production.
 - Exported `createApp()` factory from `src/app.js` to enable supertest integration testing without binding network sockets.
 - Exported `registerListeners()` from `src/services/listeners/index.js` to allow downstream features to register event handlers without modifying core app setup.
+- Configured security baseline (`src/middleware/security.js`): Helmet with strict headers, disabled `x-powered-by`, configurable `trust proxy` via `TRUST_PROXY`, strict CORS origin allowlist with `credentials: true` forbidding wildcard `*`, and `express-mongo-sanitize` scrubbing injection operators.
+- Created rate limiting module (`src/middleware/rateLimit.js`): `globalLimiter` (300 req / 15 min by default) applied on `/api`, `authLimiter` factory (10 req / 15 min by default), and `aiLimiter` factory (20 req / hour keyed by user id with IP fallback), returning standard `RATE_LIMITED` 429 error envelopes.
+- Created cookie utility (`src/utils/cookies.js`) for standard auth cookie options (`httpOnly: true`, `secure: true` in production, `sameSite` lax in dev, and `maxAge` parsed from `JWT_EXPIRES_IN`).
+- Designed User model (`src/models/User.js`) with `passwordHash` hidden by default (`select: false`), lowercase and trimmed unique email, role enum (`student`, `requester`, `moderator`), `tokenVersion`, `suspended`, `hidden`, and `premiumUntil`.
+- Implemented dummy hash comparison on non-existent email logins to eliminate timing discrepancy attacks and return identical `401 INVALID_CREDENTIALS` error envelopes.
+- Restricted public registration strictly to `student` and `requester` roles, guarding `moderator` creation to `scripts/seedModerator.js`.
+- Restricted JWT payload to `{ sub, role, tokenVersion }` only; premium status is strictly computed dynamically from the database (`isPremium()`).
+- Implemented `authenticate`, `optionalAuth`, and `requireRole` middleware with cookie and Bearer header token resolution, checking `tokenVersion` and `suspended` status.
 
 ## Known gaps
 

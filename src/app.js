@@ -5,13 +5,28 @@ import { logger } from './utils/logger.js';
 import { requestId } from './middleware/requestId.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { AppError } from './utils/errors.js';
+import { applySecurityMiddleware } from './middleware/security.js';
+import { globalLimiter } from './middleware/rateLimit.js';
+import { authenticate } from './middleware/auth.js';
+import { getMe } from './controllers/authController.js';
 import healthRoutes from './routes/healthRoutes.js';
+import authRoutes from './routes/authRoutes.js';
 
 export const createApp = () => {
   const app = express();
 
   // Attach unique Request ID
   app.use(requestId);
+
+  // Cookie parser
+  app.use(cookieParser());
+
+  // JSON body parser with 100kb limit (must run before mongoSanitize)
+  app.use(express.json({ limit: '100kb' }));
+  app.use(express.urlencoded({ extended: true, limit: '100kb' }));
+
+  // Apply baseline security (Helmet, CORS, Mongo sanitize, x-powered-by, trust proxy)
+  applySecurityMiddleware(app);
 
   // Pino HTTP request logging with credential redaction
   app.use(
@@ -43,15 +58,13 @@ export const createApp = () => {
     })
   );
 
-  // Cookie parser
-  app.use(cookieParser());
+  // Apply global rate limiting to all /api routes
+  app.use('/api', globalLimiter);
 
-  // JSON body parser with 100kb limit
-  app.use(express.json({ limit: '100kb' }));
-  app.use(express.urlencoded({ extended: true, limit: '100kb' }));
-
-  // API router
+  // API routes
   app.use('/api', healthRoutes);
+  app.use('/api/auth', authRoutes);
+  app.get('/api/me', authenticate, getMe);
 
   // Unknown route handler returning 404 in standard envelope
   app.use('*', (req, res, next) => {
