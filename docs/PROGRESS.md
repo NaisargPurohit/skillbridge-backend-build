@@ -95,6 +95,7 @@
 - Configured GitHub Actions CI workflow (`.github/workflows/ci.yml`) triggering on pushes and pull requests across all branches with Node 20, dependency caching, npm ci, eslint, and Jest test execution with coverage.
 - Created `render.yaml` Blueprint for Render web service deployment and production-ready alpine `Dockerfile` using non-root `node` user and container healthcheck.
 - Authored `docs/DEPLOY.md` detailing Atlas cluster creation, DB user privileges, IP allowlists, backups, Render configuration, environment variable tables, moderator seeding, rollback procedures, and Vercel CORS/cross-origin cookie configuration, including free-tier sleep warnings.
+- Replaced fixed timeouts in `tests/integration/ledger.test.js` event listener tests with polling `waitFor` (checking every 50ms with a 3s timeout) to eliminate race conditions under parallel test execution.
 
 ## Known gaps
 
