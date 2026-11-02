@@ -527,3 +527,231 @@ Retrieves paginated history of the authenticated user's coin ledger entries, sor
   - `400 VALIDATION_ERROR`: Invalid `page` or `limit` parameter.
   - `401 UNAUTHORIZED`: Authentication credentials missing or invalid.
 
+---
+
+### 13. Search Skills Vocabulary
+Retrieves the controlled skills vocabulary across 8 categories with optional autocomplete query and category filters.
+
+- **Method**: `GET`
+- **Path**: `/api/skills?q=&category=`
+- **Auth**: None (Public)
+- **Query Parameters**:
+  - `q` _(optional, string)_: Filter skills matching query term in slug or label.
+  - `category` _(optional, string)_: Filter skills by category (`design`, `web`, `data`, `writing`, `research`, `communication`, `sustainability`, `video`).
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": [
+      {
+        "slug": "react",
+        "label": "React",
+        "category": "web"
+      },
+      {
+        "slug": "figma",
+        "label": "Figma",
+        "category": "design"
+      }
+    ]
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Malformed query parameters.
+
+---
+
+### 14. Get My Student Profile
+Retrieves the authenticated student's full profile including email, skills, links, and completeness award status.
+
+- **Method**: `GET`
+- **Path**: `/api/students/me`
+- **Auth**: Required (`role: student`)
+- **Headers**:
+  - `Authorization: Bearer <token>` or session cookie
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6724b1...",
+      "userId": "6724a1...",
+      "bio": "Passionate computer science student specializing in web engineering.",
+      "skills": [
+        { "name": "react", "level": 4 },
+        { "name": "python", "level": 3 }
+      ],
+      "interests": ["Open Source", "Clean Energy"],
+      "sdgInterests": [4, 7, 13],
+      "weeklyHours": 15,
+      "links": [
+        { "label": "Portfolio", "url": "https://alice.dev" }
+      ],
+      "passportVisible": false,
+      "profileCompletedAwarded": true,
+      "ratingAvg": 0,
+      "ratingCount": 0,
+      "onTimeRate": 0,
+      "tasksCompleted": 0,
+      "name": "Alice Student",
+      "email": "alice@campus.edu",
+      "college": "School of Engineering",
+      "hidden": false,
+      "createdAt": "2026-11-02T10:00:00.000Z",
+      "updatedAt": "2026-11-02T10:05:00.000Z"
+    }
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication credentials missing or invalid.
+  - `403 FORBIDDEN`: User does not possess the `student` role.
+
+---
+
+### 15. Update My Student Profile
+Updates the authenticated student's profile details. Validates skill vocabulary slugs (levels 1-5, max 15, no duplicates), links (max 5, http/https only), weekly hours (0-40), and bio (max 500 chars). Evaluates completeness criteria and emits `profile.completed` domain event when first completed.
+
+- **Method**: `PUT`
+- **Path**: `/api/students/me`
+- **Auth**: Required (`role: student`)
+- **Headers**:
+  - `Authorization: Bearer <token>` or session cookie
+- **Request Body**:
+  ```json
+  {
+    "bio": "Passionate computer science student specializing in web engineering.",
+    "skills": [
+      { "name": "react", "level": 4 },
+      { "name": "python", "level": 3 },
+      { "name": "figma", "level": 2 }
+    ],
+    "interests": ["Open Source", "Climate Tech"],
+    "sdgInterests": [4, 7, 13],
+    "weeklyHours": 15,
+    "links": [
+      { "label": "Portfolio", "url": "https://alice.dev" }
+    ],
+    "college": "School of Engineering"
+  }
+  ```
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6724b1...",
+      "userId": "6724a1...",
+      "bio": "Passionate computer science student specializing in web engineering.",
+      "skills": [
+        { "name": "react", "level": 4 },
+        { "name": "python", "level": 3 },
+        { "name": "figma", "level": 2 }
+      ],
+      "interests": ["Open Source", "Climate Tech"],
+      "sdgInterests": [4, 7, 13],
+      "weeklyHours": 15,
+      "links": [
+        { "label": "Portfolio", "url": "https://alice.dev" }
+      ],
+      "passportVisible": false,
+      "profileCompletedAwarded": true,
+      "ratingAvg": 0,
+      "ratingCount": 0,
+      "onTimeRate": 0,
+      "tasksCompleted": 0,
+      "name": "Alice Student",
+      "email": "alice@campus.edu",
+      "college": "School of Engineering",
+      "hidden": false,
+      "createdAt": "2026-11-02T10:00:00.000Z",
+      "updatedAt": "2026-11-02T10:10:00.000Z"
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Unknown skill slug, duplicate skill, invalid level (< 1 or > 5), invalid URL protocol, or field limit exceeded.
+  - `401 UNAUTHORIZED`: Authentication credentials missing or invalid.
+  - `403 FORBIDDEN`: User is not a student.
+
+---
+
+### 16. Update Student Visibility
+Updates privacy and passport visibility preferences. `hidden` is stored on the `User` model; `passportVisible` is stored on the `StudentProfile` model.
+
+- **Method**: `PATCH`
+- **Path**: `/api/students/me/visibility`
+- **Auth**: Required (`role: student`)
+- **Headers**:
+  - `Authorization: Bearer <token>` or session cookie
+- **Request Body**:
+  ```json
+  {
+    "hidden": true,
+    "passportVisible": false
+  }
+  ```
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "hidden": true,
+      "passportVisible": false,
+      "id": "6724b1...",
+      "userId": "6724a1..."
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Empty body or non-boolean values.
+  - `401 UNAUTHORIZED`: Authentication credentials missing or invalid.
+  - `403 FORBIDDEN`: User is not a student.
+
+---
+
+### 17. Get Public Student Profile
+Retrieves public view of a student profile (with email stripped). If the student is hidden, only the student and moderators can view it (returns 404 for all others). On successful view by someone other than the owner, emits `profile.viewed` event.
+
+- **Method**: `GET`
+- **Path**: `/api/students/:id`
+- **Auth**: Optional (Public or authenticated)
+- **Parameters**:
+  - `:id`: Student user ID or profile ID.
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6724b1...",
+      "userId": "6724a1...",
+      "bio": "Passionate computer science student specializing in web engineering.",
+      "skills": [
+        { "name": "react", "level": 4 },
+        { "name": "python", "level": 3 }
+      ],
+      "interests": ["Open Source", "Climate Tech"],
+      "sdgInterests": [4, 7, 13],
+      "weeklyHours": 15,
+      "links": [
+        { "label": "Portfolio", "url": "https://alice.dev" }
+      ],
+      "passportVisible": false,
+      "profileCompletedAwarded": true,
+      "ratingAvg": 0,
+      "ratingCount": 0,
+      "onTimeRate": 0,
+      "tasksCompleted": 0,
+      "name": "Alice Student",
+      "college": "School of Engineering",
+      "hidden": false,
+      "createdAt": "2026-11-02T10:00:00.000Z",
+      "updatedAt": "2026-11-02T10:10:00.000Z"
+    }
+  }
+  ```
+- **Errors**:
+  - `404 STUDENT_NOT_FOUND`: Student does not exist or is marked hidden (and viewer is neither the owner nor a moderator).
+
