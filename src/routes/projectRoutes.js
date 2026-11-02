@@ -2,18 +2,26 @@ import express from 'express';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { requireVerifiedOrg } from '../middleware/requireVerifiedOrg.js';
 import { validate } from '../middleware/validate.js';
-import { draftProjectSchema } from '../validators/projectValidators.js';
+import { draftProjectSchema, projectSearchQuerySchema } from '../validators/projectValidators.js';
 import {
   createDraft,
   updateProject,
   publishProject,
   deleteProject,
   getProjectById,
+  searchProjects,
 } from '../controllers/projectController.js';
 
 const router = express.Router();
 
 // Project routes
+router.get(
+  '/',
+  authenticate,
+  validate(projectSearchQuerySchema, 'query'),
+  searchProjects
+);
+
 router.post(
   '/',
   authenticate,

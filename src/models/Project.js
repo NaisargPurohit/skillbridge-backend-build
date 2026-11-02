@@ -176,7 +176,27 @@ const projectSchema = new mongoose.Schema(
   }
 );
 
-// Compound and nested indexes: dueDate, and (status, publishedAt desc)
+// Indexes for filtering, sorting and text search
+projectSchema.index(
+  {
+    'scopeCard.title': 'text',
+    'scopeCard.summary': 'text',
+    'scopeCard.skills.name': 'text',
+  },
+  {
+    weights: {
+      'scopeCard.title': 3,
+      'scopeCard.skills.name': 2,
+      'scopeCard.summary': 1,
+    },
+    name: 'project_text_search_index',
+  }
+);
+projectSchema.index({
+  status: 1,
+  'scopeCard.compensation': 1,
+  'scopeCard.dueDate': 1,
+});
 projectSchema.index({ 'scopeCard.dueDate': 1 });
 projectSchema.index({ status: 1, publishedAt: -1 });
 

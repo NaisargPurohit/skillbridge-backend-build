@@ -1,5 +1,6 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
 import projectService from '../services/projectService.js';
+import projectSearchService from '../services/projectSearchService.js';
 import { ok } from '../utils/response.js';
 
 /**
@@ -49,6 +50,15 @@ export const deleteProject = asyncHandler(async (req, res) => {
 });
 
 /**
+ * Controller: Search, filter, and paginate published projects
+ * GET /api/projects
+ */
+export const searchProjects = asyncHandler(async (req, res) => {
+  const result = await projectSearchService.searchProjects(req.query, req.user);
+  return ok(res, result, 200);
+});
+
+/**
  * Controller: Get project by ID
  * GET /api/projects/:id
  */
@@ -63,4 +73,5 @@ export default {
   publishProject,
   deleteProject,
   getProjectById,
+  searchProjects,
 };

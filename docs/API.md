@@ -999,3 +999,64 @@ Permanently deletes a project. Allowed only while the project is in `Draft` stat
   - `400 CANNOT_DELETE_NON_DRAFT`: Attempting to delete a Published or active project.
   - `403 FORBIDDEN`: Requester does not own the project.
   - `404 PROJECT_NOT_FOUND`: Project not found.
+
+---
+
+### 23. Search, Filter and Paginate Tasks
+Searches and lists published tasks using filters, full-text search, and multi-criteria sorting. Every search enforces base visibility (`status: 'Published'`, `removed: false`). Never exposes Drafts, removed tasks, or applicant data. Returns summary projections and fetches organisation details without N+1 query overhead.
+
+- **Method**: `GET`
+- **Path**: `/api/projects`
+- **Auth**: Required (Authenticated student, requester, or moderator)
+- **Query Parameters**:
+  | Parameter | Type | Default | Description |
+  | --------- | ---- | ------- | ----------- |
+  | `q` | String | - | Text query matched against `title` (weight 3), `skills.name` (weight 2), and `summary` (weight 1). Punctuation and regex metacharacters are escaped safely. |
+  | `skill` | String | - | Comma-separated list of controlled vocabulary skill slugs (e.g. `react,typescript`). Matches any (`$in`). |
+  | `effortMin` | Integer | - | Minimum effort commitment in hours (1–40). Must be $\le$ `effortMax`. |
+  | `effortMax` | Integer | - | Maximum effort commitment in hours (1–40). Must be $\ge$ `effortMin`. |
+  | `dueBefore` | Date (ISO 8601) | - | Cutoff date: matches tasks due on or before this timestamp. |
+  | `comp` | Enum | - | Compensation filter: `"paid"` or `"volunteer"`. |
+  | `green` | Boolean | - | Sustainability flag filter: `"true"` or `"false"`. |
+  | `sdg` | String | - | Comma-separated list of UN Sustainable Development Goals (1–17, e.g. `7,13`). Matches any (`$in`). |
+  | `sort` | Enum | `"newest"` | Sort criteria: `"newest"` (`publishedAt desc`), `"due"` (`dueDate asc`), `"effort"` (`effortHours asc`), or `"relevance"` (text search score when `q` is provided; falls back to `"newest"`). |
+  | `page` | Integer | `1` | Page number ($\ge 1$). |
+  | `limit` | Integer | `20` | Results per page (capped at maximum `50`). |
+
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "items": [
+        {
+          "id": "6724c3...",
+          "title": "React Dashboard Frontend Architecture",
+          "summary": "Develop responsive telemetry charts in React for campus solar energy.",
+          "skills": [
+            { "name": "react", "level": 4, "weight": 3 },
+            { "name": "typescript", "level": 3, "weight": 2 }
+          ],
+          "effortHours": 20,
+          "dueDate": "2026-11-12T12:00:00.000Z",
+          "compensation": "paid",
+          "amountInr": 3500,
+          "isGreen": true,
+          "sdgTags": [7, 13],
+          "organisation": {
+            "name": "Green Energy Research Lab",
+            "verified": true
+          },
+          "publishedAt": "2026-11-02T16:15:00.000Z"
+        }
+      ],
+      "page": 1,
+      "limit": 20,
+      "total": 30
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Invalid query parameter values (e.g., `effortMin > effortMax`, invalid `comp` or `sort` enums).
+  - `401 UNAUTHORIZED`: Authentication credentials missing or invalid.
+

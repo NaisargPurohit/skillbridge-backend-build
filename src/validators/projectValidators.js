@@ -204,8 +204,64 @@ export const updatePublishedProjectSchema = z.object({
     .optional(),
 });
 
+/**
+ * Search and filter query schema for GET /api/projects.
+ * Validates search filters and pagination bounds; strips unknown parameters.
+ */
+export const projectSearchQuerySchema = z
+  .object({
+    q: z.string().trim().optional(),
+    skill: z.string().trim().optional(),
+    effortMin: z.coerce
+      .number()
+      .int('effortMin must be an integer')
+      .min(1, 'effortMin must be at least 1')
+      .max(40, 'effortMin cannot exceed 40')
+      .optional(),
+    effortMax: z.coerce
+      .number()
+      .int('effortMax must be an integer')
+      .min(1, 'effortMax must be at least 1')
+      .max(40, 'effortMax cannot exceed 40')
+      .optional(),
+    dueBefore: z.coerce.date().optional(),
+    comp: z.enum(['paid', 'volunteer']).optional(),
+    green: z
+      .preprocess((val) => {
+        if (typeof val === 'string') {
+          const lower = val.toLowerCase().trim();
+          if (lower === 'true') return true;
+          if (lower === 'false') return false;
+        }
+        return val;
+      }, z.boolean().optional()),
+    sdg: z.string().trim().optional(),
+    sort: z.enum(['newest', 'due', 'effort', 'relevance']).optional().default('newest'),
+    page: z.coerce.number().int().min(1).optional().default(1),
+    limit: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .optional()
+      .default(20)
+      .transform((val) => Math.min(val, 50)),
+  })
+  .refine(
+    (data) => {
+      if (data.effortMin !== undefined && data.effortMax !== undefined) {
+        return data.effortMin <= data.effortMax;
+      }
+      return true;
+    },
+    {
+      message: 'effortMin cannot be greater than effortMax',
+      path: ['effortMin'],
+    }
+  );
+
 export default {
   draftProjectSchema,
   strictPublishSchema,
   updatePublishedProjectSchema,
+  projectSearchQuerySchema,
 };
