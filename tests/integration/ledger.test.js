@@ -53,6 +53,16 @@ describe('Integration: SkillCoins Ledger & Economy', () => {
   });
 
   describe('1. Signup Bonus Event Listener & Idempotency', () => {
+    const waitFor = async (predicate, timeoutMs = 3000, intervalMs = 50) => {
+      const start = Date.now();
+      while (Date.now() - start < timeoutMs) {
+        await new Promise((resolve) => setTimeout(resolve, intervalMs));
+        const result = await predicate();
+        if (result) return result;
+      }
+      return predicate();
+    };
+
     test('signup grants exactly 100 once even if the event fires twice', async () => {
       const studentId = testStudent._id.toString();
 
@@ -62,8 +72,11 @@ describe('Integration: SkillCoins Ledger & Economy', () => {
         role: 'student',
       });
 
-      // Allow async event handler to complete
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      // Wait until listener finishes awarding signup bonus
+      await waitFor(async () => {
+        const user = await User.findById(studentId);
+        return user && user.coinBalance === ECONOMY.SIGNUP_BONUS;
+      });
 
       let user = await User.findById(studentId);
       expect(user.coinBalance).toBe(ECONOMY.SIGNUP_BONUS);
@@ -75,7 +88,11 @@ describe('Integration: SkillCoins Ledger & Economy', () => {
         role: 'student',
       });
 
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      // Apply the same wait to the second emit
+      await waitFor(async () => {
+        const user = await User.findById(studentId);
+        return user && user.coinBalance === 100;
+      });
 
       user = await User.findById(studentId);
       expect(user.coinBalance).toBe(100); // Balance remains 100
@@ -104,7 +121,10 @@ describe('Integration: SkillCoins Ledger & Economy', () => {
         role: 'requester',
       });
 
-      await new Promise((resolve) => setTimeout(resolve, 100));
+      await waitFor(async () => {
+        const updated = await User.findById(requester._id);
+        return updated && updated.coinBalance === 0;
+      });
 
       const updated = await User.findById(requester._id);
       expect(updated.coinBalance).toBe(0);
