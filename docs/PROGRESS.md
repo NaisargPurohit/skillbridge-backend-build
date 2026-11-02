@@ -12,7 +12,7 @@
 | 5      | SkillCoins ledger & economy rules                          | Done    | 2026-11-02 | config/economy.js, CoinLedger model, ledgerService with transactions, daily cap, wallet routes and tests. |
 | 6      | User model and authentication                              | Pending | -          | User model, authService, register/login/logout endpoints, JWT cookies, getMe                                                                                            |
 | 7      | Moderator seed script and role-based access control        | Pending | -          | scripts/seedModerator.js, authenticate, optionalAuth, requireRole middleware                                                                                             |
-| 8      | User profile management and completion rewards             | Pending | -          | Profile update endpoints and one-time profile completion bonus                                                                                                          |
+| 8      | User profile management and completion rewards             | Done    | 2026-11-02 | Controlled skill vocabulary, StudentProfile model, user.registered auto-create listener, /api/skills autocomplete, /api/students endpoints, completeness check, profile.completed and profile.viewed events. |
 | 9      | CoinLedger model and ledgerService                         | Pending | -          | Append-only ledger, balance queries, idempotent transactions                                                                                                            |
 | 10     | Economy rules enforcement                                  | Pending | -          | Daily earning cap, signup bonus award                                                                                                                                   |
 | 11     | Project model and schema indexes                           | Pending | -          | Project schema, tags, indexes, paid label & amount                                                                                                                      |
@@ -80,6 +80,13 @@
 - Built authenticated wallet endpoints (`GET /api/wallet` returning balance and 10 latest entries; `GET /api/wallet/history?page&limit` with pagination and Zod query validation).
 - Emitted `coin.changed` domain event `{ userId, delta, reason }` after every successful ledger transaction commit.
 - Implemented `reconcile(userId)` to verify parity between cached `User.coinBalance` and total ledger entries.
+- Created controlled skill vocabulary (`src/config/skills.js`) with 64 curated skills across 8 core categories (`design`, `web`, `data`, `writing`, `research`, `communication`, `sustainability`, `video`) and search/validation utilities.
+- Implemented `StudentProfile` model (`src/models/StudentProfile.js`) with unique `userId`, bio capped at 500 characters, skills array capped at 15 items with level range 1-5, vocabulary slug validation, duplicate rejection, links capped at 5 with http/https validation, weekly hours (0-40), interests (max 10), and SDG interests (1-17).
+- Registered event bus listener on `user.registered` in `src/services/listeners/profileListeners.js` to automatically and idempotently provision default student profiles upon student account registration.
+- Implemented profile completeness check (bio >= 30 chars, >= 3 skills, weeklyHours > 0, >= 1 link) setting `profileCompletedAwarded: true` and emitting `profile.completed` domain event exactly once.
+- Stored student privacy toggle `hidden` on the `User` model and `passportVisible` on `StudentProfile`, editable via `PATCH /api/students/me/visibility`.
+- Built `GET /api/students/:id` returning public profile view (stripping email) and enforcing privacy: hidden profiles return 404 to unauthenticated and third-party viewers, while allowing access to owner and moderators.
+- Emitted `profile.viewed` event with `{ studentId, viewerId, viewerRole, source: 'direct' }` on every successful view by viewers other than the student owner.
 
 ## Known gaps
 
