@@ -2,15 +2,13 @@ import mongoose from 'mongoose';
 import config from './env.js';
 import { logger } from '../utils/logger.js';
 
-let isListeningToSignals = false;
-
 // Attach event listeners once
 mongoose.connection.on('connected', () => {
   logger.info({ uri: config.MONGO_URI.replace(/:([^:@]{1,})@/, ':****@') }, 'MongoDB connected');
 });
 
 mongoose.connection.on('error', (err) => {
-  logger.error({ err }, 'MongoDB connection error');
+  logger.error({ err: err.message }, 'MongoDB connection error');
 });
 
 mongoose.connection.on('disconnected', () => {
@@ -41,7 +39,6 @@ export const connectDB = async (uri = config.MONGO_URI, maxRetries = 5, initialD
     try {
       attempt += 1;
       await mongoose.connect(uri);
-      registerSignalHandlers();
       return mongoose.connection;
     } catch (err) {
       logger.error({ attempt, maxRetries, err: err.message }, 'Failed to connect to MongoDB');
@@ -64,27 +61,6 @@ export const disconnectDB = async () => {
     await mongoose.connection.close();
     logger.info('MongoDB connection closed cleanly');
   }
-};
-
-const registerSignalHandlers = () => {
-  if (isListeningToSignals || config.NODE_ENV === 'test') {
-    return;
-  }
-
-  const handleShutdown = async (signal) => {
-    logger.info({ signal }, 'Closing database connection on termination signal');
-    try {
-      await disconnectDB();
-      process.exit(0);
-    } catch (error) {
-      logger.error({ error }, 'Error closing database connection on shutdown');
-      process.exit(1);
-    }
-  };
-
-  process.once('SIGINT', () => handleShutdown('SIGINT'));
-  process.once('SIGTERM', () => handleShutdown('SIGTERM'));
-  isListeningToSignals = true;
 };
 
 export default { connectDB, disconnectDB, getDBState };

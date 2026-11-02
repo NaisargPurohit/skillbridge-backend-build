@@ -39,7 +39,7 @@ export const createApp = () => {
       logger,
       genReqId: (req) => req.id,
       autoLogging: {
-        ignore: (req) => req.url === '/api/health',
+        ignore: (req) => Boolean(req.url?.startsWith('/api/health')),
       },
       customProps: (req) => ({
         requestId: req.id,

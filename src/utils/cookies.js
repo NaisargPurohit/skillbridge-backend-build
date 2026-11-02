@@ -46,7 +46,7 @@ export const parseDurationToMs = (duration) => {
     case 's':
     case 'sec':
     case 'secs':
-    case 'second':
+      case 'second':
     case 'seconds':
       return Math.round(val * 1000);
     case 'ms':
@@ -61,7 +61,7 @@ export const parseDurationToMs = (duration) => {
 /**
  * Builds the standard options for setting the authentication JWT cookie.
  * - httpOnly: always true
- * - secure: true in production, false otherwise
+ * - secure: true in production (or configured via COOKIE_SECURE)
  * - sameSite: 'lax' in development; in production defaults to 'none' (or 'strict'/'lax' if configured)
  * - maxAge: derived in milliseconds from JWT_EXPIRES_IN (defaulting to 7d)
  *
@@ -76,11 +76,14 @@ export const getAuthCookieOptions = (overrides = {}) => {
     ? config.COOKIE_SAME_SITE || 'none'
     : 'lax';
 
+  const isSecure =
+    config.COOKIE_SECURE !== undefined ? Boolean(config.COOKIE_SECURE) : isProduction;
+
   const maxAge = parseDurationToMs(config.JWT_EXPIRES_IN || '7d');
 
   return {
     httpOnly: true,
-    secure: isProduction,
+    secure: isSecure,
     sameSite: defaultSameSite,
     maxAge,
     ...overrides,

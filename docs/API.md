@@ -70,7 +70,7 @@ All rate limits return HTTP `429 Too Many Requests` with the standard error enve
 
 ## Endpoints
 
-### 1. Health Check
+### 1. Health Check (Liveness Probe)
 
 Checks system availability, process uptime, and database connection state.
 
@@ -95,7 +95,63 @@ Checks system availability, process uptime, and database connection state.
 - **Errors**:
   - `500 INTERNAL_ERROR`: System error while checking state.
 
-### 2. User Registration
+### 2. Readiness Check (Readiness Probe)
+
+Checks system readiness to accept client traffic, verifying database ping latency, background job status, and LLM provider mode.
+
+- **Method**: `GET`
+- **Path**: `/api/health/ready`
+- **Auth**: None (Public)
+- **Headers**:
+  - `x-request-id` _(optional)_: Unique tracing identifier. Generated automatically if omitted.
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "status": "ready",
+      "uptime": 14.82,
+      "database": {
+        "status": "connected",
+        "pingMs": 5
+      },
+      "jobs": {
+        "status": "not configured"
+      },
+      "llm": {
+        "provider": "mock",
+        "mode": "mock"
+      }
+    }
+  }
+  ```
+- **Errors**:
+  - `503 SERVICE_UNAVAILABLE`: Returned when critical dependencies (such as the database connection) are unavailable:
+    ```json
+    {
+      "success": false,
+      "error": {
+        "code": "SERVICE_UNAVAILABLE",
+        "message": "Service not ready: database connection unavailable",
+        "details": {
+          "status": "not_ready",
+          "database": {
+            "status": "disconnected"
+          },
+          "jobs": {
+            "status": "not configured"
+          },
+          "llm": {
+            "provider": "mock",
+            "mode": "mock"
+          }
+        }
+      }
+    }
+    ```
+
+### 3. User Registration
 Registers a new student or requester account. Sets an `httpOnly` authentication cookie and returns the user object and signed JWT. Emits `user.registered` event.
 
 - **Method**: `POST`
