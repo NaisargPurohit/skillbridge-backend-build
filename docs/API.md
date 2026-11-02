@@ -217,3 +217,225 @@ Returns the profile and freshly computed `isPremium` status for the authenticate
   - `401 TOKEN_REVOKED`: Token version mismatch (e.g. after global sign out).
   - `403 ACCOUNT_SUSPENDED`: Account suspended.
 
+
+### 6. Create Organisation
+Creates an organisation profile for the authenticated requester. Each requester can create at most one organisation. Newly created organisations default to `pending` status.
+
+- **Method**: `POST`
+- **Path**: `/api/orgs`
+- **Auth**: Required (`role: requester`)
+- **Rate Limit**: Inherits Global Limiter
+- **Request Body**:
+  ```json
+  {
+    "name": "Robotics Club",
+    "type": "club",
+    "description": "Campus robotics research and competition team",
+    "contactEmail": "robotics@campus.edu",
+    "website": "https://robotics.campus.edu"
+  }
+  ```
+  _(Note: `type` must be one of `"department"`, `"club"`, `"ngo"`, or `"other"`. `description` is optional and capped at 600 chars. `website` is optional and validated as a valid URL.)_
+- **Success Response** (`201 Created`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6724a1...",
+      "ownerId": "671cc2...",
+      "name": "Robotics Club",
+      "type": "club",
+      "description": "Campus robotics research and competition team",
+      "contactEmail": "robotics@campus.edu",
+      "website": "https://robotics.campus.edu",
+      "status": "pending",
+      "verifiedBy": null,
+      "verifiedAt": null,
+      "rejectionReason": null,
+      "ratingAvg": 0,
+      "ratingCount": 0,
+      "createdAt": "2026-11-02T10:00:00.000Z",
+      "updatedAt": "2026-11-02T10:00:00.000Z"
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Missing or invalid fields (e.g. invalid type, invalid email, description > 600 chars, malformed website URL).
+  - `401 UNAUTHORIZED`: Authentication credentials missing or invalid.
+  - `403 FORBIDDEN`: User does not possess the `requester` role.
+  - `409 DUPLICATE`: Requester already owns an organisation.
+
+### 7. Get My Organisation
+Retrieves the organisation belonging to the currently authenticated requester.
+
+- **Method**: `GET`
+- **Path**: `/api/orgs/me`
+- **Auth**: Required (`role: requester`)
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6724a1...",
+      "ownerId": "671cc2...",
+      "name": "Robotics Club",
+      "type": "club",
+      "description": "Campus robotics research and competition team",
+      "contactEmail": "robotics@campus.edu",
+      "website": "https://robotics.campus.edu",
+      "status": "pending",
+      "verifiedBy": null,
+      "verifiedAt": null,
+      "rejectionReason": null,
+      "ratingAvg": 0,
+      "ratingCount": 0,
+      "createdAt": "2026-11-02T10:00:00.000Z",
+      "updatedAt": "2026-11-02T10:00:00.000Z"
+    }
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication credentials missing or invalid.
+  - `403 FORBIDDEN`: User is not a requester.
+  - `404 ORG_NOT_FOUND`: Requester has not created an organisation yet.
+
+### 8. Update My Organisation
+Updates details of the authenticated requester's organisation.
+- If the organisation is `pending`, all fields can be updated.
+- If the organisation is `rejected`, updating details resubmits the organisation, moving `status` back to `pending` and clearing `rejectionReason`.
+- If the organisation is `verified`, only `description` and `website` may be changed; attempts to change any other field return `400 FIELD_RESTRICTION`.
+
+- **Method**: `PUT`
+- **Path**: `/api/orgs/me`
+- **Auth**: Required (`role: requester`)
+- **Request Body**:
+  ```json
+  {
+    "description": "Updated team description",
+    "website": "https://robotics.campus.edu"
+  }
+  ```
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6724a1...",
+      "ownerId": "671cc2...",
+      "name": "Robotics Club",
+      "type": "club",
+      "description": "Updated team description",
+      "contactEmail": "robotics@campus.edu",
+      "website": "https://robotics.campus.edu",
+      "status": "pending",
+      "verifiedBy": null,
+      "verifiedAt": null,
+      "rejectionReason": null,
+      "ratingAvg": 0,
+      "ratingCount": 0,
+      "createdAt": "2026-11-02T10:00:00.000Z",
+      "updatedAt": "2026-11-02T10:05:00.000Z"
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Field validation failure.
+  - `400 FIELD_RESTRICTION`: Verified organisation attempted to modify fields other than `description` and `website`.
+  - `401 UNAUTHORIZED`: Authentication credentials missing or invalid.
+  - `403 FORBIDDEN`: User is not a requester.
+  - `404 ORG_NOT_FOUND`: Requester does not own an organisation.
+
+### 9. List Organisations (Moderator Review)
+Lists registered organisations for moderation review with optional status filtering and pagination.
+
+- **Method**: `GET`
+- **Path**: `/api/admin/orgs?status={pending|verified|rejected}&page=1&limit=20`
+- **Auth**: Required (`role: moderator`)
+- **Query Parameters**:
+  - `status` _(optional)_: Filter by status (`pending`, `verified`, or `rejected`).
+  - `page` _(optional, default: 1)_: Page number.
+  - `limit` _(optional, default: 20, max: 50)_: Number of items per page.
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "items": [
+        {
+          "id": "6724a1...",
+          "ownerId": "671cc2...",
+          "name": "Robotics Club",
+          "type": "club",
+          "description": "Campus robotics research and competition team",
+          "contactEmail": "robotics@campus.edu",
+          "website": "https://robotics.campus.edu",
+          "status": "pending",
+          "verifiedBy": null,
+          "verifiedAt": null,
+          "rejectionReason": null,
+          "ratingAvg": 0,
+          "ratingCount": 0,
+          "createdAt": "2026-11-02T10:00:00.000Z",
+          "updatedAt": "2026-11-02T10:00:00.000Z"
+        }
+      ],
+      "page": 1,
+      "limit": 20,
+      "total": 1
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Invalid query parameters.
+  - `401 UNAUTHORIZED`: Authentication credentials missing or invalid.
+  - `403 FORBIDDEN`: User does not possess the `moderator` role.
+
+### 10. Verify or Reject Organisation
+Approves or rejects a requester organisation. Writing the decision appends an entry to the append-only `AuditLog` and emits `org.verified` or `org.rejected` on the event bus. Requesters cannot verify their own organisation.
+
+- **Method**: `PATCH`
+- **Path**: `/api/admin/orgs/:id/verify`
+- **Auth**: Required (`role: moderator`)
+- **Request Body (Approve)**:
+  ```json
+  {
+    "decision": "approve"
+  }
+  ```
+- **Request Body (Reject - reason required)**:
+  ```json
+  {
+    "decision": "reject",
+    "reason": "Missing proof of campus affiliation"
+  }
+  ```
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6724a1...",
+      "ownerId": "671cc2...",
+      "name": "Robotics Club",
+      "type": "club",
+      "description": "Campus robotics research and competition team",
+      "contactEmail": "robotics@campus.edu",
+      "website": "https://robotics.campus.edu",
+      "status": "verified",
+      "verifiedBy": "671cc9...",
+      "verifiedAt": "2026-11-02T10:10:00.000Z",
+      "rejectionReason": null,
+      "ratingAvg": 0,
+      "ratingCount": 0,
+      "createdAt": "2026-11-02T10:00:00.000Z",
+      "updatedAt": "2026-11-02T10:10:00.000Z"
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Invalid decision or missing reason when decision is `reject`.
+  - `401 UNAUTHORIZED`: Authentication credentials missing or invalid.
+  - `403 FORBIDDEN`: User is not a moderator.
+  - `403 CANNOT_VERIFY_SELF`: Moderator owns the organisation and cannot self-verify.
+  - `404 ORG_NOT_FOUND`: Organisation with given `:id` does not exist.
