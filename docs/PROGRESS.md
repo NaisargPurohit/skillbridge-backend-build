@@ -47,6 +47,7 @@
 | 40     | Integration test suite: Project lifecycle                  | Pending | -          | Supertest test suite for end-to-end state transitions                                                                                                                   |
 | 41     | Integration test suite: Ledger and economy                 | Pending | -          | Supertest and unit tests for coin rules and concurrency                                                                                                                 |
 | 42     | End-to-end (E2E) workflow testing and final verification   | Pending | -          | Full campus micro-work user journeys and audit                                                                                                                          |
+| 43     | Deployment, observability and CI                           | Done    | 2026-11-02 | Health liveness & readiness endpoints (/api/health, /api/health/ready with db ping & LLM mode; jobs placeholder), graceful shutdown, production safety startup checks, GitHub Actions CI workflow, render.yaml, Dockerfile, docs/DEPLOY.md. (Smoke script deferred). |
 
 ## Decisions
 
@@ -87,8 +88,17 @@
 - Stored student privacy toggle `hidden` on the `User` model and `passportVisible` on `StudentProfile`, editable via `PATCH /api/students/me/visibility`.
 - Built `GET /api/students/:id` returning public profile view (stripping email) and enforcing privacy: hidden profiles return 404 to unauthenticated and third-party viewers, while allowing access to owner and moderators.
 - Emitted `profile.viewed` event with `{ studentId, viewerId, viewerRole, source: 'direct' }` on every successful view by viewers other than the student owner.
+- Implemented `/api/health` (liveness) and `/api/health/ready` (readiness) checking database ping via `db.command({ ping: 1 })`, placeholder job status `{ status: 'not configured' }` (pending Prompt 18), and LLM provider configuration, returning standard `503 SERVICE_UNAVAILABLE` when dependencies are offline.
+- Filtered health endpoints from HTTP auto-logging in Pino to keep logs clean during automated uptime monitoring, while maintaining request ID tracing across application requests.
+- Built graceful shutdown handler in `src/server.js` on `SIGTERM` / `SIGINT` closing the HTTP server and disconnecting the Mongoose database with an unref'd safety timeout.
+- Implemented production safety checks at startup in `src/config/productionChecks.js`: failing fast if `JWT_SECRET` is shorter than 32 characters, if `CLIENT_ORIGIN` is not HTTPS, or if cookies are not secure in production; emitting a non-fatal warning if `LLM_PROVIDER` is `mock`.
+- Configured GitHub Actions CI workflow (`.github/workflows/ci.yml`) triggering on pushes and pull requests across all branches with Node 20, dependency caching, npm ci, eslint, and Jest test execution with coverage.
+- Created `render.yaml` Blueprint for Render web service deployment and production-ready alpine `Dockerfile` using non-root `node` user and container healthcheck.
+- Authored `docs/DEPLOY.md` detailing Atlas cluster creation, DB user privileges, IP allowlists, backups, Render configuration, environment variable tables, moderator seeding, rollback procedures, and Vercel CORS/cross-origin cookie configuration, including free-tier sleep warnings.
 
 ## Known gaps
 
 - Feature code for domain entities (projects, applications, submissions) will be developed in subsequent prompts.
 - Database connection in development will connect to Atlas once credentials in `.env` are updated by the user (tested and working with in-memory MongoDB in test environments).
+- `scripts/smoke.js`: Deferred to subsequent passes after Prompt 19 (match preview and student flow) is implemented. It will take a base URL, check health, register a temporary student, log in, fetch `/api/me` and match preview, and report pass/fail.
+- After Prompt 18 is merged, add real last-job-run data to /api/health/ready (second pass of Prompt 40).

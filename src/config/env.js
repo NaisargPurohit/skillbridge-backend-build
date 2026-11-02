@@ -18,6 +18,14 @@ export const envSchema = z.object({
   RATE_LIMIT_AI_MAX: z.coerce.number().int().positive().default(20),
   RATE_LIMIT_AI_WINDOW_MS: z.coerce.number().int().positive().default(60 * 60 * 1000),
   COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).optional(),
+  COOKIE_SECURE: z
+    .preprocess((val) => {
+      if (typeof val === 'string') {
+        return val.toLowerCase() === 'true' || val === '1';
+      }
+      return val;
+    }, z.boolean())
+    .optional(),
   ENABLE_JOBS: z
     .preprocess((val) => {
       if (typeof val === 'string') {

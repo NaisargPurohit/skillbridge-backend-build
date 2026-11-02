@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: ['**']
+
+jobs:
+  build-and-test:
+    name: Lint & Test
+    runs-on: ubuntu-latest
+
+    env:
+      CI: true
+      NODE_ENV: test
+      PORT: 5000
+      MONGO_URI: mongodb://localhost:27017/skillbridge_test
+      JWT_SECRET: super-secret-test-jwt-key-with-at-least-32-characters
+      JWT_EXPIRES_IN: 7d
+      CLIENT_ORIGIN: http://localhost:3000
+      TRUST_PROXY: "false"
+      RATE_LIMIT_GLOBAL_MAX: 1000
+      RATE_LIMIT_GLOBAL_WINDOW_MS: 900000
+      RATE_LIMIT_AUTH_MAX: 100
+      RATE_LIMIT_AUTH_WINDOW_MS: 900000
+      RATE_LIMIT_AI_MAX: 100
+      RATE_LIMIT_AI_WINDOW_MS: 3600000
+      COOKIE_SAME_SITE: lax
+      ENABLE_JOBS: "true"
+      LLM_PROVIDER: mock
+      LLM_MODEL: gemini-1.5-flash
+      LLM_API_KEY: mock-api-key
+      EMAIL_PROVIDER: mock
+      CAPTCHA_PROVIDER: mock
+      MODERATOR_EMAIL: moderator@skillbridge.edu
+      MODERATOR_PASSWORD: moderatorPassword123
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run linter
+        run: npm run lint
+
+      - name: Run test suite with coverage
+        run: npm run test:coverage
+

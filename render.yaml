@@ -1,0 +1,66 @@
+services:
+  - type: web
+    name: skillbridge-api
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm ci --omit=dev
+    startCommand: node src/server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: TRUST_PROXY
+        value: "true"
+      - key: RATE_LIMIT_GLOBAL_MAX
+        value: "300"
+      - key: RATE_LIMIT_GLOBAL_WINDOW_MS
+        value: "900000"
+      - key: RATE_LIMIT_AUTH_MAX
+        value: "10"
+      - key: RATE_LIMIT_AUTH_WINDOW_MS
+        value: "900000"
+      - key: RATE_LIMIT_AI_MAX
+        value: "20"
+      - key: RATE_LIMIT_AI_WINDOW_MS
+        value: "3600000"
+      - key: COOKIE_SAME_SITE
+        value: none
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: ENABLE_JOBS
+        value: "true"
+      - key: LLM_PROVIDER
+        value: mock
+      - key: LLM_MODEL
+        value: gemini-1.5-flash
+      - key: LLM_API_KEY
+        sync: false
+      - key: AI_DAILY_CAP
+        value: "100"
+      - key: AI_BUDGET_INR_MONTHLY
+        value: "5000"
+      - key: EMAIL_PROVIDER
+        value: mock
+      - key: SMTP_URL
+        sync: false
+      - key: CAPTCHA_PROVIDER
+        value: mock
+      - key: CAPTCHA_SECRET
+        sync: false
+      - key: MODERATOR_EMAIL
+        value: moderator@skillbridge.edu
+      - key: MODERATOR_PASSWORD
+        sync: false
+
