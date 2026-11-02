@@ -811,3 +811,191 @@ Retrieves public view of a student profile (with email stripped). If the student
 - **Errors**:
   - `404 STUDENT_NOT_FOUND`: Student does not exist or is marked hidden (and viewer is neither the owner nor a moderator).
 
+
+---
+
+## Scope Clarity Card & Project Lifecycle
+
+### Scope Clarity Card Specification
+The Scope Clarity Card (`scopeCard`) is embedded within every project document, capturing all necessary details for students to evaluate task alignment, requirements, effort, and deadlines:
+
+| Field | Type | Rules & Constraints |
+| ----- | ---- | ------------------- |
+| `title` | String | Max 100 characters. Trimmed. |
+| `summary` | String | Max 400 characters. Trimmed. High-level overview of the task. |
+| `deliverable` | String | Max 300 characters. Trimmed. Concrete artifact expected upon submission. |
+| `acceptanceCriteria` | String[] | 2 to 5 items required on publish. Specific checklist for review. |
+| `skills` | Object[] | 1 to 6 items required on publish. Each item: `{ name: string (vocabulary slug), level: 1-5, weight: 1-3 }`. |
+| `effortHours` | Integer | 1 to 40 hours. Estimated total commitment. |
+| `dueDate` | Date / UTC ISO | Required on publish. Must be at least 2 days in the future from publication. |
+| `compensation` | String Enum | `"paid"` or `"volunteer"`. |
+| `amountInr` | Number | Required and positive (`> 0`) when `compensation === "paid"`. Money is never processed by SkillBridge; used for display only. |
+| `revisionLimit` | Integer | 0 to 3 (default 2). Maximum revision rounds. |
+| `sdgTags` | Integer[] | Optional list of UN Sustainable Development Goals (1-17). |
+| `isGreen` | Boolean | Default `false`. Indicates green/sustainability micro-work. |
+| `supervisorNote` | String | Max 200 characters. Guidance from organisation supervisor. |
+
+---
+
+### 18. Create Draft Project
+Creates a new project in `Draft` status for an authenticated requester with a verified organisation. Partial Scope Clarity Cards are permitted on creation. Any client-sent `status` is strictly ignored.
+
+- **Method**: `POST`
+- **Path**: `/api/projects`
+- **Auth**: Required (`role: requester` with verified organisation)
+- **Request Body**:
+  ```json
+  {
+    "title": "Campus Energy Audit Web Prototype",
+    "summary": "Develop responsive dashboard prototype for college solar telemetry.",
+    "deliverable": "GitHub repository with live demo link.",
+    "isUrgent": false,
+    "teamSize": 1,
+    "compensation": "paid",
+    "amountInr": 2500
+  }
+  ```
+- **Success Response** (`201 Created`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6726...",
+      "orgId": "6724...",
+      "createdBy": "6720...",
+      "status": "Draft",
+      "isUrgent": false,
+      "teamSize": 1,
+      "removed": false,
+      "scopeCard": {
+        "title": "Campus Energy Audit Web Prototype",
+        "summary": "Develop responsive dashboard prototype for college solar telemetry.",
+        "deliverable": "GitHub repository with live demo link.",
+        "acceptanceCriteria": [],
+        "skills": [],
+        "effortHours": null,
+        "dueDate": null,
+        "compensation": "paid",
+        "amountInr": 2500,
+        "revisionLimit": 2,
+        "sdgTags": [],
+        "isGreen": false,
+        "supervisorNote": ""
+      },
+      "createdAt": "2026-11-02T16:00:00.000Z",
+      "updatedAt": "2026-11-02T16:00:00.000Z"
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Malformed fields or `amountInr` missing when `compensation === "paid"`.
+  - `401 UNAUTHORIZED`: Authentication credentials missing or invalid.
+  - `403 FORBIDDEN`: User does not have `requester` role.
+  - `403 ORG_NOT_VERIFIED`: Requester's organisation is pending, rejected, or missing.
+
+### 19. Get Project by ID
+Retrieves a project by ID. Published and subsequent status projects are visible to any authenticated user. Draft projects are restricted to the owner organisation and moderators. Removed projects are restricted to moderators.
+
+- **Method**: `GET`
+- **Path**: `/api/projects/:id`
+- **Auth**: Required (any authenticated role)
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6726...",
+      "orgId": "6724...",
+      "createdBy": "6720...",
+      "status": "Published",
+      "publishedAt": "2026-11-02T16:05:00.000Z",
+      "visibleToAllAt": "2026-11-02T16:05:00.000Z",
+      "isUrgent": false,
+      "teamSize": 1,
+      "scopeCard": { ... }
+    }
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication credentials missing.
+  - `403 FORBIDDEN`: Attempting to view a Draft project owned by another organisation.
+  - `404 PROJECT_NOT_FOUND`: Project does not exist or has been removed.
+
+### 20. Update Project
+Updates an existing project.
+- **While Draft**: Owner can update any Scope Clarity Card fields, `isUrgent`, and `teamSize`. Status sent by client is strictly ignored.
+- **While Published (with 0 applications)**: Owner can only edit `summary`, `deliverable`, and `acceptanceCriteria`. Any other field modification returns `400 FIELD_RESTRICTION`.
+- **Other statuses**: Refused (`400 PROJECT_NOT_EDITABLE`).
+
+- **Method**: `PUT`
+- **Path**: `/api/projects/:id`
+- **Auth**: Required (Owner requester with verified organisation)
+- **Request Body**:
+  ```json
+  {
+    "summary": "Updated project summary description.",
+    "deliverable": "Updated deliverable requirements."
+  }
+  ```
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6726...",
+      "status": "Draft",
+      "scopeCard": { ... }
+    }
+  }
+  ```
+- **Errors**:
+  - `400 FIELD_RESTRICTION`: Attempting to edit locked fields on a Published project.
+  - `400 CANNOT_EDIT_PROJECT_WITH_APPLICATIONS`: Published project has applications.
+  - `403 FORBIDDEN`: Requester's organisation does not own this project.
+  - `404 PROJECT_NOT_FOUND`: Project not found.
+
+### 21. Publish Project
+Validates the embedded Scope Clarity Card with strict rules (all fields required, valid vocabulary skills, `dueDate` at least 2 days in the future). Transitions status from `Draft` to `Published` via the project state machine, sets `publishedAt` and `visibleToAllAt`, and emits `project.published` event.
+
+- **Method**: `POST`
+- **Path**: `/api/projects/:id/publish`
+- **Auth**: Required (Owner requester with verified organisation)
+- **Request Body**: Optional body with updates to apply prior to strict validation.
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6726...",
+      "status": "Published",
+      "publishedAt": "2026-11-02T16:10:00.000Z",
+      "visibleToAllAt": "2026-11-02T16:10:00.000Z",
+      "scopeCard": { ... }
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Incomplete or invalid Scope Clarity Card (names each missing field).
+  - `403 FORBIDDEN`: Requester does not own the project.
+  - `404 PROJECT_NOT_FOUND`: Project not found.
+  - `409 ILLEGAL_TRANSITION`: Project is not in `Draft` status.
+
+### 22. Delete Project
+Permanently deletes a project. Allowed only while the project is in `Draft` status.
+
+- **Method**: `DELETE`
+- **Path**: `/api/projects/:id`
+- **Auth**: Required (Owner requester with verified organisation)
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "message": "Project deleted successfully"
+    }
+  }
+  ```
+- **Errors**:
+  - `400 CANNOT_DELETE_NON_DRAFT`: Attempting to delete a Published or active project.
+  - `403 FORBIDDEN`: Requester does not own the project.
+  - `404 PROJECT_NOT_FOUND`: Project not found.
