@@ -9,7 +9,7 @@
 | 2      | Error handling, logging, and validation middleware         | Done    | 2026-10-23 | Implemented in Prompt 1 foundation (errorHandler, pino redaction, validate middleware).                                                                                 |
 | 3      | Database connection and health check                       | Done    | 2026-10-23 | Implemented in Prompt 1 foundation (db.js Mongoose connection, /api/health endpoint).                                                                                   |
 | 4      | Requester organisations, moderator verification & audit log| Done    | 2026-11-02 | Organisation & AuditLog models, auditService, org endpoints, moderator verification with audit logging, requireVerifiedOrg middleware.                                   |
-| 5      | Economy config and time utilities                          | Pending | -          | src/config/economy.js, utils/time.js with Asia/Kolkata clock                                                                                                            |
+| 5      | SkillCoins ledger & economy rules                          | Done    | 2026-11-02 | config/economy.js, CoinLedger model, ledgerService with transactions, daily cap, wallet routes and tests. |
 | 6      | User model and authentication                              | Pending | -          | User model, authService, register/login/logout endpoints, JWT cookies, getMe                                                                                            |
 | 7      | Moderator seed script and role-based access control        | Pending | -          | scripts/seedModerator.js, authenticate, optionalAuth, requireRole middleware                                                                                             |
 | 8      | User profile management and completion rewards             | Pending | -          | Profile update endpoints and one-time profile completion bonus                                                                                                          |
@@ -69,8 +69,19 @@
 - Implemented requester organisation management endpoints (`POST /api/orgs`, `GET /api/orgs/me`, `PUT /api/orgs/me`), restricting creation to one per requester (409 on duplicate), resetting rejected organisations to pending upon edit, and locking down editable fields on verified organisations strictly to `description` and `website`.
 - Implemented moderator review endpoints (`GET /api/admin/orgs?status=`, `PATCH /api/admin/orgs/:id/verify`) requiring reasons on rejection, preventing self-verification, writing audit log entries, and emitting `org.verified` and `org.rejected` events.
 - Created `requireVerifiedOrg` middleware (`src/middleware/requireVerifiedOrg.js`) attaching verified organisation to `req.organisation` and `req.org` and returning `403 ORG_NOT_VERIFIED` for missing or unverified organisations.
+- Centralized all economy rewards, costs, and limits in `src/config/economy.js` with frozen `ECONOMY` object from `docs/CONTEXT.md`.
+- Implemented append-only `CoinLedger` model (`src/models/CoinLedger.js`) with unique compound index on `(userId, reason, refId)` for idempotency and index on `(userId, createdAt desc)`.
+- Added cached `coinBalance` non-negative integer on `User` model, updated strictly by `ledgerService`.
+- Built `ledgerService` with all mutations (`earn`, `spend`, `hold`, `release`, `forfeit`) inside Mongoose transactions using `withTransaction` for automated WriteConflict retries.
+- Enforced parallel spend overdraw protection via atomic conditional query `{ _id: userId, coinBalance: { $gte: amount } }`, returning `409 INSUFFICIENT_COINS` on insufficient funds.
+- Designed `hold`, `release`, and `forfeit` mechanisms: `hold` docks coins; `release` restores them exactly once; `forfeit` zeroes out the hold without refunding and blocks future release with `409 HOLD_ALREADY_SETTLED`.
+- Implemented IST daily earning cap (40 coins) with injectable clock boundaries (`istDayBoundaries`), skipping excess earnings and allowing exempt bonuses (`capped: false`).
+- Created `services/listeners/ledgerListeners.js` to automatically and idempotently award 100 signup coins to newly registered students on `user.registered`.
+- Built authenticated wallet endpoints (`GET /api/wallet` returning balance and 10 latest entries; `GET /api/wallet/history?page&limit` with pagination and Zod query validation).
+- Emitted `coin.changed` domain event `{ userId, delta, reason }` after every successful ledger transaction commit.
+- Implemented `reconcile(userId)` to verify parity between cached `User.coinBalance` and total ledger entries.
 
 ## Known gaps
 
-- Feature code for domain entities (projects, applications, submissions, ledger) will be developed in subsequent prompts.
+- Feature code for domain entities (projects, applications, submissions) will be developed in subsequent prompts.
 - Database connection in development will connect to Atlas once credentials in `.env` are updated by the user (tested and working with in-memory MongoDB in test environments).

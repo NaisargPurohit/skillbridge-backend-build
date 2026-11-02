@@ -13,6 +13,7 @@ import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import orgRoutes from './routes/orgRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import walletRoutes from './routes/walletRoutes.js';
 
 export const createApp = () => {
   const app = express();
@@ -69,6 +70,7 @@ export const createApp = () => {
   app.get('/api/me', authenticate, getMe);
   app.use('/api/orgs', orgRoutes);
   app.use('/api/admin', adminRoutes);
+  app.use('/api/wallet', walletRoutes);
 
   // Unknown route handler returning 404 in standard envelope
   app.use('*', (req, res, next) => {

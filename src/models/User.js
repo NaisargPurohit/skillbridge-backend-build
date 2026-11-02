@@ -52,6 +52,15 @@ const userSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    coinBalance: {
+      type: Number,
+      default: 0,
+      min: [0, 'Coin balance cannot be negative'],
+      validate: {
+        validator: Number.isInteger,
+        message: 'Coin balance must be an integer',
+      },
+    },
   },
   {
     timestamps: { createdAt: true, updatedAt: false },

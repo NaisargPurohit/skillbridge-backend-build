@@ -60,10 +60,20 @@ export const istWeekKey = (date = now()) => {
   return `${isoYear}-W${String(weekNo).padStart(2, '0')}`;
 };
 
+export const istDayBoundaries = (date = now()) => {
+  const dateStr = istDateString(date);
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const startTimestamp = Date.UTC(year, month - 1, day, 0, 0, 0, 0) - (5.5 * 3600 * 1000);
+  const start = new Date(startTimestamp);
+  const end = new Date(startTimestamp + (24 * 3600 * 1000) - 1);
+  return { start, end };
+};
+
 export default {
   setClock,
   resetClock,
   now,
   istDateString,
   istWeekKey,
+  istDayBoundaries,
 };
