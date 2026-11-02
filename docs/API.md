@@ -439,3 +439,91 @@ Approves or rejects a requester organisation. Writing the decision appends an en
   - `403 FORBIDDEN`: User is not a moderator.
   - `403 CANNOT_VERIFY_SELF`: Moderator owns the organisation and cannot self-verify.
   - `404 ORG_NOT_FOUND`: Organisation with given `:id` does not exist.
+
+---
+
+### 11. Get Wallet
+Retrieves the authenticated user's current SkillCoins cached balance and the 10 most recent ledger entries, ordered newest first.
+
+- **Method**: `GET`
+- **Path**: `/api/wallet`
+- **Auth**: Required (`student`, `requester`, or `moderator`)
+- **Headers**:
+  - `Authorization: Bearer <token>` or session cookie
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "balance": 100,
+      "entries": [
+        {
+          "id": "6724a2...",
+          "userId": "6724a1...",
+          "delta": 100,
+          "type": "earn",
+          "reason": "signup_bonus",
+          "refId": "6724a1...",
+          "balanceAfter": 100,
+          "meta": {
+            "note": "Student registration bonus",
+            "capped": false,
+            "requestedAmount": 100,
+            "creditedAmount": 100,
+            "skippedAmount": 0
+          },
+          "createdAt": "2026-11-02T10:00:00.000Z"
+        }
+      ]
+    }
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication credentials missing or invalid.
+  - `404 USER_NOT_FOUND`: Authenticated user not found.
+
+---
+
+### 12. Get Wallet History
+Retrieves paginated history of the authenticated user's coin ledger entries, sorted newest first.
+
+- **Method**: `GET`
+- **Path**: `/api/wallet/history`
+- **Auth**: Required (`student`, `requester`, or `moderator`)
+- **Headers**:
+  - `Authorization: Bearer <token>` or session cookie
+- **Query Parameters**:
+  - `page` _(optional, integer, default: 1)_: Page number.
+  - `limit` _(optional, integer, default: 20, max: 50)_: Number of entries per page.
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "items": [
+        {
+          "id": "6724a2...",
+          "userId": "6724a1...",
+          "delta": 100,
+          "type": "earn",
+          "reason": "signup_bonus",
+          "refId": "6724a1...",
+          "balanceAfter": 100,
+          "meta": {
+            "capped": false
+          },
+          "createdAt": "2026-11-02T10:00:00.000Z"
+        }
+      ],
+      "page": 1,
+      "limit": 20,
+      "total": 1
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Invalid `page` or `limit` parameter.
+  - `401 UNAUTHORIZED`: Authentication credentials missing or invalid.
+

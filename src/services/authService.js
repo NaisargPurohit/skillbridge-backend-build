@@ -89,6 +89,7 @@ export const register = async ({ name, email, password, role, college = '' }) =>
       college: user.college,
       premiumUntil: user.premiumUntil,
       isPremium,
+      coinBalance: user.coinBalance ?? 0,
     },
     token,
   };
@@ -137,6 +138,7 @@ export const login = async ({ email, password }) => {
       college: user.college,
       premiumUntil: user.premiumUntil,
       isPremium,
+      coinBalance: user.coinBalance ?? 0,
     },
     token,
   };
@@ -169,6 +171,7 @@ export const getMe = async (userId) => {
     college: user.college,
     premiumUntil: user.premiumUntil,
     isPremium,
+    coinBalance: user.coinBalance ?? 0,
   };
 };
 
