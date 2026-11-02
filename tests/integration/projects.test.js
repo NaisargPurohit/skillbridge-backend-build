@@ -451,6 +451,28 @@ describe('Integration: Projects, Scope Clarity Card and State Machine', () => {
         'Updated allowed summary for published project.'
       );
       expect(summaryEditRes.body.data.scopeCard.title).toBe('Published Project For Edit Test');
+
+      // Editing published project with fewer than 2 acceptance criteria is rejected with 400
+      const invalidCriteriaRes = await request(app)
+        .put(`/api/projects/${projectId}`)
+        .set('Authorization', `Bearer ${verifiedRequesterToken}`)
+        .send({
+          acceptanceCriteria: ['Single criterion only'],
+        });
+
+      expect(invalidCriteriaRes.status).toBe(400);
+      expect(invalidCriteriaRes.body.error.code).toBe('VALIDATION_ERROR');
+
+      // Editing published project with valid criteria (2 to 5) succeeds
+      const validCriteriaRes = await request(app)
+        .put(`/api/projects/${projectId}`)
+        .set('Authorization', `Bearer ${verifiedRequesterToken}`)
+        .send({
+          acceptanceCriteria: ['New Criterion 1', 'New Criterion 2'],
+        });
+
+      expect(validCriteriaRes.status).toBe(200);
+      expect(validCriteriaRes.body.data.scopeCard.acceptanceCriteria).toHaveLength(2);
     });
   });
 

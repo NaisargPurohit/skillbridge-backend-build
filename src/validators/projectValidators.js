@@ -154,16 +154,52 @@ export const strictPublishSchema = z
  */
 export const updatePublishedProjectSchema = z.object({
   status: z.string().optional(), // Accepted but ignored
-  summary: z.string().trim().min(1).max(400).optional(),
-  deliverable: z.string().trim().min(1).max(300).optional(),
-  acceptanceCriteria: z.array(z.string().trim().min(1)).min(2).max(5).optional(),
-  criteria: z.array(z.string().trim().min(1)).min(2).max(5).optional(),
+  summary: z
+    .string()
+    .trim()
+    .min(1, 'Summary cannot be empty')
+    .max(400, 'Summary cannot exceed 400 characters')
+    .optional(),
+  deliverable: z
+    .string()
+    .trim()
+    .min(1, 'Deliverable cannot be empty')
+    .max(300, 'Deliverable cannot exceed 300 characters')
+    .optional(),
+  acceptanceCriteria: z
+    .array(z.string().trim().min(1, 'Criteria item cannot be empty'))
+    .min(2, 'Acceptance criteria must have between 2 and 5 items')
+    .max(5, 'Acceptance criteria must have between 2 and 5 items')
+    .optional(),
+  criteria: z
+    .array(z.string().trim().min(1, 'Criteria item cannot be empty'))
+    .min(2, 'Acceptance criteria must have between 2 and 5 items')
+    .max(5, 'Acceptance criteria must have between 2 and 5 items')
+    .optional(),
   scopeCard: z
     .object({
-      summary: z.string().trim().min(1).max(400).optional(),
-      deliverable: z.string().trim().min(1).max(300).optional(),
-      acceptanceCriteria: z.array(z.string().trim().min(1)).min(2).max(5).optional(),
-      criteria: z.array(z.string().trim().min(1)).min(2).max(5).optional(),
+      summary: z
+        .string()
+        .trim()
+        .min(1, 'Summary cannot be empty')
+        .max(400, 'Summary cannot exceed 400 characters')
+        .optional(),
+      deliverable: z
+        .string()
+        .trim()
+        .min(1, 'Deliverable cannot be empty')
+        .max(300, 'Deliverable cannot exceed 300 characters')
+        .optional(),
+      acceptanceCriteria: z
+        .array(z.string().trim().min(1, 'Criteria item cannot be empty'))
+        .min(2, 'Acceptance criteria must have between 2 and 5 items')
+        .max(5, 'Acceptance criteria must have between 2 and 5 items')
+        .optional(),
+      criteria: z
+        .array(z.string().trim().min(1, 'Criteria item cannot be empty'))
+        .min(2, 'Acceptance criteria must have between 2 and 5 items')
+        .max(5, 'Acceptance criteria must have between 2 and 5 items')
+        .optional(),
     })
     .optional(),
 });

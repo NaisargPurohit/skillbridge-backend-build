@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import { Project } from '../models/Project.js';
 import { Organisation } from '../models/Organisation.js';
 import { transition } from './projectStateMachine.js';
-import { strictPublishSchema } from '../validators/projectValidators.js';
+import { strictPublishSchema, updatePublishedProjectSchema } from '../validators/projectValidators.js';
 import { AppError } from '../utils/errors.js';
 import { emit, EVENTS } from '../utils/events.js';
 import { now } from '../utils/time.js';
@@ -167,6 +167,16 @@ export const updateProject = async (projectId, user, org, data = {}) => {
       }
     }
 
+    // Strict validation of published project edit fields (enforces criteria length 2-5 and non-empty strings)
+    const validationResult = updatePublishedProjectSchema.safeParse(data);
+    if (!validationResult.success) {
+      const details = validationResult.error.issues.map((issue) => ({
+        field: issue.path.join('.'),
+        message: issue.message,
+      }));
+      throw new AppError(400, 'VALIDATION_ERROR', 'Published project update validation failed', details);
+    }
+
     const scopeData = extractScopeCard(data);
     if (scopeData.summary !== undefined) {
       project.scopeCard.summary = scopeData.summary.trim();
@@ -253,16 +263,40 @@ export const publishProject = async (projectId, user, org, optionalBody = {}) =>
   project.publishedAt = publishedTime;
   project.visibleToAllAt = publishedTime;
 
-  await project.save();
+  // Atomically update only if status is still Draft to guard against race conditions
+  const updatedProject = await Project.findOneAndUpdate(
+    {
+      _id: project._id,
+      status: 'Draft',
+      orgId: org._id,
+    },
+    {
+      $set: {
+        status: 'Published',
+        scopeCard: project.scopeCard,
+        publishedAt: publishedTime,
+        visibleToAllAt: publishedTime,
+      },
+    },
+    { new: true, runValidators: true }
+  );
+
+  if (!updatedProject) {
+    const reloaded = await Project.findById(project._id);
+    if (reloaded && reloaded.status !== 'Draft') {
+      transition(reloaded, 'Published', user); // Throws 409 ILLEGAL_TRANSITION
+    }
+    throw new AppError(409, 'ILLEGAL_TRANSITION', 'Illegal transition from published project');
+  }
 
   // Emit project.published event
   emit(EVENTS.PROJECT_PUBLISHED, {
-    projectId: project._id.toString(),
-    orgId: project.orgId.toString(),
+    projectId: updatedProject._id.toString(),
+    orgId: updatedProject.orgId.toString(),
     publishedAt: publishedTime,
   });
 
-  return project;
+  return updatedProject;
 };
 
 /**
@@ -288,7 +322,17 @@ export const deleteProject = async (projectId, user, org) => {
     throw new AppError(400, 'CANNOT_DELETE_NON_DRAFT', 'Only draft projects can be deleted');
   }
 
-  await Project.findByIdAndDelete(project._id);
+  // Atomically delete only if status is still Draft to guard against race conditions
+  const deleted = await Project.findOneAndDelete({
+    _id: project._id,
+    status: 'Draft',
+    orgId: org._id,
+  });
+
+  if (!deleted) {
+    throw new AppError(400, 'CANNOT_DELETE_NON_DRAFT', 'Only draft projects can be deleted');
+  }
+
   return { message: 'Project deleted successfully' };
 };
 
