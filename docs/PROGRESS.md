@@ -30,7 +30,7 @@
 | 23     | Task acceptance and completion rewards                     | Pending | -          | Acceptance, coin rewards (+20, +15 first task), stake refund                                                                                                            |
 | 24     | Task closure and cancellation transitions                  | Pending | -          | Final closed states and failure handling                                                                                                                                |
 | 25     | Rating and feedback service                                | Pending | -          | 1-5 star reviews, 4/5 star bonus (+5 coins)                                                                                                                             |
-| 26     | Streaks calculation service and milestone rewards          | Pending | -          | Daily activity tracking, 7-day (+10) and 30-day (+50) rewards                                                                                                           |
+| 26     | Streaks calculation service and milestone rewards          | Done    | 2026-11-03 | ActivityDay model, activityService (log, getStreak, getMonth), activityListeners, earningListeners (profile_complete, task_accepted, first_task, feedback_good), /api/streak and /api/streak/calendar endpoints. Streak milestones deferred to Prompt 29. |
 | 27     | LLM client base service and provider abstraction           | Pending | -          | services/llm/llmClient.js with mock and API provider support                                                                                                            |
 | 28     | AI budget tracking and daily cap enforcement               | Pending | -          | Daily request cap and monthly budget guardrails                                                                                                                         |
 | 29     | Rule-based match scoring engine                            | Pending | -          | Deterministic scoring algorithm comparing skills and project tags                                                                                                       |
@@ -116,7 +116,24 @@
   - Implemented moderator review endpoints (`GET /api/admin/reports?status&page`, `PATCH /api/admin/reports/:id`) guarded by `requireRole('moderator')`. Supported actions: `dismiss` (marks dismissed), `remove_content` (sets `Project.removed = true` and closes project when transition to `Closed` is legal), `suspend_user` (sets `User.suspended = true`, increments `tokenVersion`, and prevents suspending fellow moderators), and `warn` (dispatches in-app warning notification). Every action writes an append-only audit log entry and notifies the reporter of the outcome.
   - Implemented moderator audit log listing (`GET /api/admin/audit?page`) with pagination sorted by newest first, and platform statistics (`GET /api/admin/stats`) returning users by role, organisations by status, projects by status, and open reports.
 
+- Implemented streak tracking, calendar engine, and coin earning rules:
+  - Designed `ActivityDay` model (`src/models/ActivityDay.js`) with compound unique index on `(userId, date)` (YYYY-MM-DD in IST), action log array, action count, and `freezeUsed` flag.
+  - Built `activityService` (`src/services/activityService.js`):
+    - `log(userId, action, now)`: Idempotently upserts daily activity record, increments action count, appends action type, and emits `activity.logged` domain event.
+    - `getStreak(userId, now)`: Computes consecutive IST active days for `current` streak (counting streak alive from yesterday when inactive today), historical `longest` streak across month/year boundaries, and `activeToday` flag, treating days with `freezeUsed: true` as active for streak continuity.
+    - `getMonth(userId, month, now)`: Generates complete month calendar with IST day-by-day active flags, action counts, and freeze usage.
+  - Registered `activityListeners` (`src/services/listeners/activityListeners.js`) listening on `application.created`, `submission.created`, `feedback.submitted`, `submission.accepted` (student), and `profile.completed` to automatically log user activity.
+  - Registered `earningListeners` (`src/services/listeners/earningListeners.js`) executing idempotent coin rewards through `ledgerService`:
+    - `profile.completed`: +10 coins (`reason: 'profile_complete'`, `refId: userId`, `capped: false`).
+    - `submission.accepted`: +20 coins to student (`reason: 'task_accepted'`, `refId: projectId`, `capped: true`), and +15 coins once per user lifetime for first accepted task (`reason: 'first_task'`, `refId: userId`, `capped: false`).
+    - `feedback.revealed`: +5 coins to user who received overall rating >= 4 (`reason: 'feedback_good'`, `refId: feedbackId`, `capped: true`).
+    - Streak milestone rewards (7-day +10, 30-day +50) are explicitly deferred to Prompt 29.
+  - Built authenticated streak endpoints: `GET /api/streak` returning `{ current, longest, activeToday }` and `GET /api/streak/calendar?month=YYYY-MM` with query validation returning month calendar.
+
 ## Known gaps
+
+- Streak milestone coins (7-day streak +10, 30-day streak +50) are deferred to Prompt 29.
+- Streak freeze purchase and usage flow will be implemented in a subsequent prompt (the `freezeUsed` field in `ActivityDay` is already honored for streak continuity).
 
 - Feature code for domain entities (applications, submissions, feedback, reviews) will be developed in subsequent prompts.
 - Database connection in development will connect to Atlas once credentials in `.env` are updated by the user (tested and working with in-memory MongoDB in test environments).
