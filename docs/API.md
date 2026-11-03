@@ -1220,3 +1220,116 @@ Selects or rejects an application. Accessible only by the owner requester.
   - `404 APPLICATION_NOT_FOUND`: Application not found.
   - `404 PROJECT_NOT_FOUND`: Project not found.
   - `409 TASK_ALREADY_ASSIGNED`: Project is no longer `Published` or has already been assigned to another student.
+
+---
+
+### 28. List User Notifications
+Lists in-app notifications for the authenticated user, sorted in descending order of creation (newest first). Supports pagination and unread filtering. Cross-user access is blocked.
+
+- **Method**: `GET`
+- **Path**: `/api/notifications`
+- **Auth**: Required (Any authenticated user)
+- **Query Parameters**:
+  | Parameter | Type | Default | Description |
+  | --------- | ---- | ------- | ----------- |
+  | `unread` | Boolean/Integer | - | When set to `1` or `true`, returns only unread notifications (`readAt: null`). |
+  | `page` | Integer | `1` | Page number ($\ge 1$). |
+  | `limit` | Integer | `20` | Items per page (max `50`). |
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "items": [
+        {
+          "id": "6724d9...",
+          "userId": "6724a8...",
+          "type": "application.created",
+          "title": "New Application Received",
+          "message": "A student has applied to your task \"Build Autonomous Robot UI\".",
+          "link": "/projects/6724c3.../applications",
+          "readAt": null,
+          "createdAt": "2026-11-03T18:00:00.000Z"
+        }
+      ],
+      "page": 1,
+      "limit": 20,
+      "total": 1
+    }
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication required.
+
+---
+
+### 29. Get Unread Notification Count
+Retrieves the total count of unread notifications for the authenticated user.
+
+- **Method**: `GET`
+- **Path**: `/api/notifications/unread-count`
+- **Auth**: Required (Any authenticated user)
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "count": 3,
+      "unreadCount": 3
+    }
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication required.
+
+---
+
+### 30. Mark Notification as Read
+Marks a specific notification as read by setting `readAt` to current timestamp. Enforces strict user ownership: attempting to mark another user's notification returns `404 NOTIFICATION_NOT_FOUND`.
+
+- **Method**: `PATCH`
+- **Path**: `/api/notifications/:id/read`
+- **Auth**: Required (Any authenticated user; owner only)
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6724d9...",
+      "userId": "6724a8...",
+      "type": "application.created",
+      "title": "New Application Received",
+      "message": "A student has applied to your task...",
+      "link": "/projects/6724c3.../applications",
+      "readAt": "2026-11-03T18:15:00.000Z",
+      "createdAt": "2026-11-03T18:00:00.000Z"
+    }
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `404 NOTIFICATION_NOT_FOUND`: Notification does not exist or belongs to another user.
+
+---
+
+### 31. Mark All Notifications as Read
+Marks all unread notifications for the authenticated user as read in a single batch operation.
+
+- **Method**: `POST`
+- **Path**: `/api/notifications/read-all`
+- **Auth**: Required (Any authenticated user)
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "message": "All notifications marked as read",
+      "updatedCount": 5
+    }
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication required.

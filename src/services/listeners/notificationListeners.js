@@ -1,0 +1,224 @@
+import { on, EVENTS } from '../../utils/events.js';
+import { logger } from '../../utils/logger.js';
+import { messages } from '../../config/messages.js';
+import { notify } from '../notificationService.js';
+import { Project } from '../../models/Project.js';
+import { Organisation } from '../../models/Organisation.js';
+
+let isRegistered = false;
+
+/**
+ * Registers domain event listeners for dispatching in-app notifications.
+ */
+export const registerNotificationListeners = () => {
+  if (isRegistered) {
+    return;
+  }
+  isRegistered = true;
+
+  // 1. Student applies to a project -> notify the requester who owns the task
+  on(EVENTS.APPLICATION_CREATED, async (payload) => {
+    try {
+      const projectId = payload?.projectId || payload?.application?.projectId;
+      if (!projectId) return;
+
+      const project = await Project.findById(projectId).select('createdBy scopeCard.title');
+      if (project?.createdBy) {
+        const msg = messages.applicationCreated(project.scopeCard?.title);
+        await notify(project.createdBy, {
+          type: 'application.created',
+          title: msg.title,
+          message: msg.message,
+          link: `/projects/${projectId}/applications`,
+        });
+      }
+    } catch (err) {
+      logger.error({ err: err.message, payload }, 'Failed to notify on application.created');
+    }
+  });
+
+  // 2. Project assigned -> notify the selected student
+  on(EVENTS.PROJECT_ASSIGNED, async (payload) => {
+    try {
+      const studentId = payload?.assignedTo || payload?.studentId;
+      const projectId = payload?.projectId;
+      if (!studentId || !projectId) return;
+
+      const project = await Project.findById(projectId).select('scopeCard.title');
+      const msg = messages.projectAssigned(project?.scopeCard?.title);
+      await notify(studentId, {
+        type: 'project.assigned',
+        title: msg.title,
+        message: msg.message,
+        link: `/projects/${projectId}`,
+      });
+    } catch (err) {
+      logger.error({ err: err.message, payload }, 'Failed to notify on project.assigned');
+    }
+  });
+
+  // 3. Application rejected -> notify the rejected student
+  on(EVENTS.APPLICATION_REJECTED, async (payload) => {
+    try {
+      const studentId = payload?.studentId;
+      const projectId = payload?.projectId;
+      if (!studentId) return;
+
+      let projectTitle = '';
+      if (projectId) {
+        const project = await Project.findById(projectId).select('scopeCard.title');
+        projectTitle = project?.scopeCard?.title || '';
+      }
+
+      const msg = messages.applicationRejected(projectTitle);
+      await notify(studentId, {
+        type: 'application.rejected',
+        title: msg.title,
+        message: msg.message,
+        link: projectId ? `/projects/${projectId}` : '',
+      });
+    } catch (err) {
+      logger.error({ err: err.message, payload }, 'Failed to notify on application.rejected');
+    }
+  });
+
+  // 4. Organisation verified -> notify the requester owner
+  on(EVENTS.ORG_VERIFIED, async (payload) => {
+    try {
+      const orgId = payload?.orgId;
+      if (!orgId) return;
+
+      const org = await Organisation.findById(orgId).select('ownerId name');
+      if (org?.ownerId) {
+        const msg = messages.orgVerified(org.name);
+        await notify(org.ownerId, {
+          type: 'org.verified',
+          title: msg.title,
+          message: msg.message,
+          link: '/orgs/me',
+        });
+      }
+    } catch (err) {
+      logger.error({ err: err.message, payload }, 'Failed to notify on org.verified');
+    }
+  });
+
+  // 5. Organisation rejected -> notify the requester owner
+  on(EVENTS.ORG_REJECTED, async (payload) => {
+    try {
+      const orgId = payload?.orgId;
+      if (!orgId) return;
+
+      const org = await Organisation.findById(orgId).select('ownerId name');
+      if (org?.ownerId) {
+        const msg = messages.orgRejected(org.name, payload?.reason);
+        await notify(org.ownerId, {
+          type: 'org.rejected',
+          title: msg.title,
+          message: msg.message,
+          link: '/orgs/me',
+        });
+      }
+    } catch (err) {
+      logger.error({ err: err.message, payload }, 'Failed to notify on org.rejected');
+    }
+  });
+
+  // Placeholders for subsequent prompts
+  on(EVENTS.SUBMISSION_CREATED, async (payload) => {
+    try {
+      const recipientId = payload?.requesterId || payload?.userId;
+      if (recipientId) {
+        const msg = messages.submissionCreated(payload?.projectTitle);
+        await notify(recipientId, {
+          type: 'submission.created',
+          title: msg.title,
+          message: msg.message,
+          link: payload?.projectId ? `/projects/${payload.projectId}` : '',
+        });
+      }
+    } catch (err) {
+      logger.error({ err: err.message, payload }, 'Failed placeholder notification for submission.created');
+    }
+  });
+
+  on(EVENTS.REVISION_REQUESTED, async (payload) => {
+    try {
+      const recipientId = payload?.studentId || payload?.userId;
+      if (recipientId) {
+        const msg = messages.revisionRequested(payload?.projectTitle);
+        await notify(recipientId, {
+          type: 'revision.requested',
+          title: msg.title,
+          message: msg.message,
+          link: payload?.projectId ? `/projects/${payload.projectId}` : '',
+        });
+      }
+    } catch (err) {
+      logger.error({ err: err.message, payload }, 'Failed placeholder notification for revision.requested');
+    }
+  });
+
+  on(EVENTS.SUBMISSION_ACCEPTED, async (payload) => {
+    try {
+      const recipientId = payload?.studentId || payload?.userId;
+      if (recipientId) {
+        const msg = messages.submissionAccepted(payload?.projectTitle);
+        await notify(recipientId, {
+          type: 'submission.accepted',
+          title: msg.title,
+          message: msg.message,
+          link: payload?.projectId ? `/projects/${payload.projectId}` : '',
+        });
+      }
+    } catch (err) {
+      logger.error({ err: err.message, payload }, 'Failed placeholder notification for submission.accepted');
+    }
+  });
+
+  on(EVENTS.FEEDBACK_REVEALED, async (payload) => {
+    try {
+      const recipientId = payload?.userId || payload?.studentId;
+      if (recipientId) {
+        const msg = messages.feedbackRevealed(payload?.projectTitle);
+        await notify(recipientId, {
+          type: 'feedback.revealed',
+          title: msg.title,
+          message: msg.message,
+          link: payload?.projectId ? `/projects/${payload.projectId}` : '',
+        });
+      }
+    } catch (err) {
+      logger.error({ err: err.message, payload }, 'Failed placeholder notification for feedback.revealed');
+    }
+  });
+
+  on(EVENTS.ASSIGNMENT_GHOSTED, async (payload) => {
+    try {
+      const recipientId = payload?.userId || payload?.studentId || payload?.requesterId;
+      if (recipientId) {
+        const msg = messages.assignmentGhosted(payload?.projectTitle);
+        await notify(recipientId, {
+          type: 'assignment.ghosted',
+          title: msg.title,
+          message: msg.message,
+          link: payload?.projectId ? `/projects/${payload.projectId}` : '',
+        });
+      }
+    } catch (err) {
+      logger.error({ err: err.message, payload }, 'Failed placeholder notification for assignment.ghosted');
+    }
+  });
+};
+
+/**
+ * Resets listener registration flag (useful for test isolation).
+ */
+export const resetNotificationListeners = () => {
+  isRegistered = false;
+};
+
+export default {
+  registerNotificationListeners,
+  resetNotificationListeners,
+};
