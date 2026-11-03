@@ -4,6 +4,7 @@ import { requireVerifiedOrg } from '../middleware/requireVerifiedOrg.js';
 import { validate } from '../middleware/validate.js';
 import { draftProjectSchema, projectSearchQuerySchema } from '../validators/projectValidators.js';
 import { applySchema } from '../validators/applicationValidators.js';
+import { submitWorkSchema } from '../validators/submissionValidators.js';
 import {
   createDraft,
   updateProject,
@@ -16,6 +17,10 @@ import {
   applyToProject,
   listProjectApplications,
 } from '../controllers/applicationController.js';
+import {
+  submitWork,
+  listSubmissions,
+} from '../controllers/submissionController.js';
 
 const router = express.Router();
 
@@ -77,6 +82,21 @@ router.get(
   authenticate,
   requireRole('requester'),
   listProjectApplications
+);
+
+// Submission endpoints for a project
+router.post(
+  '/:id/submit',
+  authenticate,
+  requireRole('student'),
+  validate(submitWorkSchema),
+  submitWork
+);
+
+router.get(
+  '/:id/submissions',
+  authenticate,
+  listSubmissions
 );
 
 export default router;

@@ -124,58 +124,94 @@ export const registerNotificationListeners = () => {
     }
   });
 
-  // Placeholders for subsequent prompts
+  // 6. Work submitted -> notify the requester who owns the task
   on(EVENTS.SUBMISSION_CREATED, async (payload) => {
     try {
-      const recipientId = payload?.requesterId || payload?.userId;
-      if (recipientId) {
-        const msg = messages.submissionCreated(payload?.projectTitle);
-        await notify(recipientId, {
+      const projectId = payload?.projectId;
+      let requesterId = payload?.requesterId;
+      let projectTitle = payload?.projectTitle;
+
+      if ((!requesterId || !projectTitle) && projectId) {
+        const project = await Project.findById(projectId).select('createdBy scopeCard.title');
+        if (project) {
+          requesterId = requesterId || project.createdBy;
+          projectTitle = projectTitle || project.scopeCard?.title;
+        }
+      }
+
+      if (requesterId) {
+        const msg = messages.submissionCreated(projectTitle);
+        await notify(requesterId, {
           type: 'submission.created',
           title: msg.title,
           message: msg.message,
-          link: payload?.projectId ? `/projects/${payload.projectId}` : '',
+          link: projectId ? `/projects/${projectId}/submissions` : '',
         });
       }
     } catch (err) {
-      logger.error({ err: err.message, payload }, 'Failed placeholder notification for submission.created');
+      logger.error({ err: err.message, payload }, 'Failed to notify on submission.created');
     }
   });
 
+  // 7. Revision requested -> notify the assigned student
   on(EVENTS.REVISION_REQUESTED, async (payload) => {
     try {
-      const recipientId = payload?.studentId || payload?.userId;
-      if (recipientId) {
-        const msg = messages.revisionRequested(payload?.projectTitle);
-        await notify(recipientId, {
+      const projectId = payload?.projectId;
+      let studentId = payload?.studentId;
+      let projectTitle = payload?.projectTitle;
+
+      if ((!studentId || !projectTitle) && projectId) {
+        const project = await Project.findById(projectId).select('assignedTo scopeCard.title');
+        if (project) {
+          studentId = studentId || project.assignedTo;
+          projectTitle = projectTitle || project.scopeCard?.title;
+        }
+      }
+
+      if (studentId) {
+        const msg = messages.revisionRequested(projectTitle);
+        await notify(studentId, {
           type: 'revision.requested',
           title: msg.title,
           message: msg.message,
-          link: payload?.projectId ? `/projects/${payload.projectId}` : '',
+          link: projectId ? `/projects/${projectId}` : '',
         });
       }
     } catch (err) {
-      logger.error({ err: err.message, payload }, 'Failed placeholder notification for revision.requested');
+      logger.error({ err: err.message, payload }, 'Failed to notify on revision.requested');
     }
   });
 
+  // 8. Submission accepted -> notify the student
   on(EVENTS.SUBMISSION_ACCEPTED, async (payload) => {
     try {
-      const recipientId = payload?.studentId || payload?.userId;
-      if (recipientId) {
-        const msg = messages.submissionAccepted(payload?.projectTitle);
-        await notify(recipientId, {
+      const projectId = payload?.projectId;
+      let studentId = payload?.studentId;
+      let projectTitle = payload?.projectTitle;
+
+      if ((!studentId || !projectTitle) && projectId) {
+        const project = await Project.findById(projectId).select('assignedTo scopeCard.title');
+        if (project) {
+          studentId = studentId || project.assignedTo;
+          projectTitle = projectTitle || project.scopeCard?.title;
+        }
+      }
+
+      if (studentId) {
+        const msg = messages.submissionAccepted(projectTitle);
+        await notify(studentId, {
           type: 'submission.accepted',
           title: msg.title,
           message: msg.message,
-          link: payload?.projectId ? `/projects/${payload.projectId}` : '',
+          link: projectId ? `/projects/${projectId}` : '',
         });
       }
     } catch (err) {
-      logger.error({ err: err.message, payload }, 'Failed placeholder notification for submission.accepted');
+      logger.error({ err: err.message, payload }, 'Failed to notify on submission.accepted');
     }
   });
 
+  // Placeholders for subsequent prompts
   on(EVENTS.FEEDBACK_REVEALED, async (payload) => {
     try {
       const recipientId = payload?.userId || payload?.studentId;
