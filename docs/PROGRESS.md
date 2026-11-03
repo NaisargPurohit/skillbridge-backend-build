@@ -22,7 +22,7 @@
 | 15     | Project listing, search, filtering, and pagination         | Pending | -          | /api/projects with query filters, pagination, lean()                                              |
 | 16     | Premium pass model and purchase service                    | Pending | -          | 7-day and 30-day pass purchases via coin ledger                                                                                                                         |
 | 17     | Early access window logic                                  | Pending | -          | 6-hour early access window check for premium users                                                                                                                      |
-| 18     | Project application flow and stake handling                | Pending | -          | Student task application with paid-work stake                                                                                                                           |
+| 18     | Scheduled jobs framework and core jobs                    | Done    | 2026-11-03 | models/JobRun.js with (name, key) unique index, src/jobs/index.js (node-cron with Asia/Kolkata), runOnce runner with deterministic keys and failure safety, core jobs (feedbackReveal, deadlineReminders, ghostCheck, draftCleanup), and assignment.ghosted notification listener. |
 | 19     | Application boost feature                                  | Pending | -          | 10 coin application boost (one per week limit)                                                                                                                          |
 | 20     | Project assignment and status transition                   | Pending | -          | Requester accepts application -> project assigned                                                                                                                       |
 | 21     | Task submission and file link attachments                  | Pending | -          | Student submits work (links only, no file uploads)                                                                                                                      |
@@ -129,6 +129,17 @@
     - `feedback.revealed`: +5 coins to user who received overall rating >= 4 (`reason: 'feedback_good'`, `refId: feedbackId`, `capped: true`).
     - Streak milestone rewards (7-day +10, 30-day +50) are explicitly deferred to Prompt 29.
   - Built authenticated streak endpoints: `GET /api/streak` returning `{ current, longest, activeToday }` and `GET /api/streak/calendar?month=YYYY-MM` with query validation returning month calendar.
+
+- Implemented scheduled background jobs framework and core jobs:
+  - Designed `JobRun` model (`src/models/JobRun.js`) with compound unique index on `(name, key)` enabling cross-instance cluster safety and duplicate execution prevention.
+  - Built `jobs/index.js` scheduler running `node-cron` with timezone `Asia/Kolkata`, gated by `ENABLE_JOBS` (disabled by default in development `.env`).
+  - Built `runOnce(jobName, now, options)` runner with deterministic deduplication keys (hourly in IST for `feedbackReveal`, daily in IST for `deadlineReminders` and `ghostCheck`, weekly in IST for `draftCleanup`), catching exceptions, logging start/finish, recording errors to `jobruns` without throwing out, and skipping repeated runs for the same key.
+  - Implemented 4 core jobs:
+    - `feedbackReveal`: hourly, calls `feedbackService.revealDueFeedback`.
+    - `deadlineReminders`: daily 09:00, sends in-app deadline notification to assigned students on tasks due within 48 hours, tracked once per task via `Project.deadlineReminderSent`.
+    - `ghostCheck`: daily 00:30, scans tasks in `Assigned` status where `dueDate` is >3 days past and no submission exists, atomically sets `project.ghostFlagged: true` once, emits `assignment.ghosted`, and notifies both student and requester.
+    - `draftCleanup`: weekly, deletes stale `Draft` projects untouched for 60+ days.
+  - Added CLI runner script (`scripts/runJob.js`) and documented manual execution commands and jobs architecture in `docs/API.md`.
 
 ## Known gaps
 

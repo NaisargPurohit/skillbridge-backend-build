@@ -232,18 +232,34 @@ export const registerNotificationListeners = () => {
 
   on(EVENTS.ASSIGNMENT_GHOSTED, async (payload) => {
     try {
-      const recipientId = payload?.userId || payload?.studentId || payload?.requesterId;
-      if (recipientId) {
-        const msg = messages.assignmentGhosted(payload?.projectTitle);
+      const projectId = payload?.projectId;
+      let studentId = payload?.studentId;
+      let requesterId = payload?.requesterId;
+      let projectTitle = payload?.projectTitle;
+
+      if (projectId && (!studentId || !requesterId || !projectTitle)) {
+        const project = await Project.findById(projectId).select('assignedTo createdBy scopeCard.title');
+        if (project) {
+          studentId = studentId || project.assignedTo;
+          requesterId = requesterId || project.createdBy;
+          projectTitle = projectTitle || project.scopeCard?.title;
+        }
+      }
+
+      const msg = messages.assignmentGhosted(projectTitle);
+      const recipients = [studentId, requesterId].filter(Boolean);
+      const uniqueRecipients = [...new Set(recipients.map((id) => id.toString()))];
+
+      for (const recipientId of uniqueRecipients) {
         await notify(recipientId, {
           type: 'assignment.ghosted',
           title: msg.title,
           message: msg.message,
-          link: payload?.projectId ? `/projects/${payload.projectId}` : '',
+          link: projectId ? `/projects/${projectId}` : '',
         });
       }
     } catch (err) {
-      logger.error({ err: err.message, payload }, 'Failed placeholder notification for assignment.ghosted');
+      logger.error({ err: err.message, payload }, 'Failed to notify on assignment.ghosted');
     }
   });
 };

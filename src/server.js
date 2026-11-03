@@ -4,6 +4,7 @@ import config from './config/env.js';
 import { runProductionSafetyChecks } from './config/productionChecks.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { registerListeners } from './services/listeners/index.js';
+import { startJobs, stopJobs } from './jobs/index.js';
 import { createApp } from './app.js';
 import { logger } from './utils/logger.js';
 
@@ -37,7 +38,10 @@ export const gracefulShutdown = async (server, signal = 'SIGTERM') => {
       logger.info('HTTP server closed');
     }
 
-    // 2. Disconnect database cleanly
+    // 2. Stop background scheduled jobs
+    stopJobs();
+
+    // 3. Disconnect database cleanly
     await disconnectDB();
 
     logger.info('Graceful shutdown completed cleanly');
@@ -69,7 +73,10 @@ export const startServer = async () => {
       );
     });
 
-    // 6. Register signal handlers for graceful shutdown (non-test environments)
+    // 6. Start background scheduled jobs (if ENABLE_JOBS=true)
+    startJobs();
+
+    // 7. Register signal handlers for graceful shutdown (non-test environments)
     if (config.NODE_ENV !== 'test') {
       const handleSignal = async (signal) => {
         const forceExitTimeout = setTimeout(() => {
