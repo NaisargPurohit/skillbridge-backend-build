@@ -1060,3 +1060,163 @@ Searches and lists published tasks using filters, full-text search, and multi-cr
   - `400 VALIDATION_ERROR`: Invalid query parameter values (e.g., `effortMin > effortMax`, invalid `comp` or `sort` enums).
   - `401 UNAUTHORIZED`: Authentication credentials missing or invalid.
 
+
+---
+
+### 24. Apply to Project
+Applies a student to a published task. Requires an active student profile, task dueDate in the future, project status `Published`, and base visibility. Runs registered guards in sequence before creation. Disallows duplicate applications or applying to one's own task. Client cannot manipulate `status`, `boosted`, or `stakeCoins`. Emits `application.created`.
+
+- **Method**: `POST`
+- **Path**: `/api/projects/:id/apply`
+- **Auth**: Required (`student` role)
+- **Request Body**:
+  ```json
+  {
+    "note": "Experienced React developer interested in robotics telemetry.",
+    "teamMembers": []
+  }
+  ```
+- **Success Response** (`201 Created`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6724d1...",
+      "projectId": "6724c3...",
+      "studentId": "6724a8...",
+      "note": "Experienced React developer interested in robotics telemetry.",
+      "status": "applied",
+      "boosted": false,
+      "stakeCoins": 0,
+      "teamMembers": [],
+      "createdAt": "2026-11-03T18:00:00.000Z"
+    }
+  }
+  ```
+- **Errors**:
+  - `400 PROFILE_REQUIRED`: Student profile does not exist.
+  - `400 PROJECT_NOT_PUBLISHED`: Task is Draft or non-Published.
+  - `400 PROJECT_EXPIRED`: Project dueDate has already passed.
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Non-student user or applicant owns the project.
+  - `404 PROJECT_NOT_FOUND`: Project does not exist or was removed.
+  - `409 ALREADY_APPLIED`: Student has already applied to this project.
+
+---
+
+### 25. List Project Applications
+Lists all applications submitted for a project. Accessible only by the project's owner requester. Applications are sorted by `boosted: desc`, then `createdAt: asc` (boosted first, then oldest first). Includes applicant name, skills summary, note, and boosted flag.
+
+- **Method**: `GET`
+- **Path**: `/api/projects/:id/applications`
+- **Auth**: Required (`requester` role, owner of the project)
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": [
+      {
+        "id": "6724d2...",
+        "projectId": "6724c3...",
+        "studentId": "6724b2...",
+        "name": "Bob Student",
+        "skills": [
+          { "name": "figma", "level": 5 },
+          { "name": "react", "level": 2 }
+        ],
+        "note": "Note from Bob",
+        "boosted": true,
+        "status": "applied",
+        "stakeCoins": 0,
+        "createdAt": "2026-11-03T18:05:00.000Z",
+        "applicant": {
+          "id": "6724b2...",
+          "name": "Bob Student",
+          "skills": [
+            { "name": "figma", "level": 5 },
+            { "name": "react", "level": 2 }
+          ]
+        }
+      }
+    ]
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Caller is not the project owner.
+  - `404 PROJECT_NOT_FOUND`: Project not found.
+
+---
+
+### 26. Withdraw Application
+Withdraws an existing application. Can only be invoked by the applicant student, and only while the application is in `applied` status. Emits `application.withdrawn`.
+
+- **Method**: `DELETE`
+- **Path**: `/api/applications/:id`
+- **Auth**: Required (`student` role, applicant only)
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6724d1...",
+      "projectId": "6724c3...",
+      "studentId": "6724a8...",
+      "status": "withdrawn",
+      "note": "Experienced React developer...",
+      "boosted": false,
+      "stakeCoins": 0,
+      "createdAt": "2026-11-03T18:00:00.000Z"
+    }
+  }
+  ```
+- **Errors**:
+  - `400 CANNOT_WITHDRAW`: Application is not in `applied` status (e.g. selected, rejected, or already withdrawn).
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Caller is not the applicant.
+  - `404 APPLICATION_NOT_FOUND`: Application not found.
+
+---
+
+### 27. Patch Application (Select or Reject)
+Selects or rejects an application. Accessible only by the owner requester.
+- `reject`: sets application status to `rejected` and emits `application.rejected`.
+- `select`: executes atomically within a MongoDB transaction. Uses a conditional update on `{ _id: projectId, status: 'Published' }` transitioning the project to `Assigned`, setting `assignedTo` and `assignedAt`. Marks chosen application `selected` and all other `applied` applications `rejected`. Emits `application.selected`, `project.assigned`, and `application.rejected` for each rejected applicant.
+
+- **Method**: `PATCH`
+- **Path**: `/api/applications/:id`
+- **Auth**: Required (`requester` role, project owner)
+- **Request Body**:
+  ```json
+  {
+    "action": "select"
+  }
+  ```
+  _(or `"action": "reject"`)_
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6724d1...",
+      "projectId": "6724c3...",
+      "studentId": "6724a8...",
+      "status": "selected",
+      "boosted": false,
+      "stakeCoins": 0,
+      "note": "Experienced React developer...",
+      "createdAt": "2026-11-03T18:00:00.000Z"
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Invalid action specified (must be `"select"` or `"reject"`).
+  - `400 CANNOT_SELECT_APPLICATION`: Application is not in `applied` status.
+  - `400 CANNOT_REJECT_APPLICATION`: Application is not in `applied` status.
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Caller does not own the project.
+  - `404 APPLICATION_NOT_FOUND`: Application not found.
+  - `404 PROJECT_NOT_FOUND`: Project not found.
+  - `409 TASK_ALREADY_ASSIGNED`: Project is no longer `Published` or has already been assigned to another student.
