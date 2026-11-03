@@ -1333,3 +1333,139 @@ Marks all unread notifications for the authenticated user as read in a single ba
   ```
 - **Errors**:
   - `401 UNAUTHORIZED`: Authentication required.
+
+---
+
+### 32. Submit Work for Project
+Submits work links for an assigned task. Accessible only by the assigned student when the project is in `Assigned` or `Revision` status. Transitions the project to `Submitted` through the project state machine. Computes sequential `revisionNo` based on existing submissions count. Determines `isLate` by comparing the current timestamp against `scopeCard.dueDate`. The client cannot manipulate `status`, `isLate`, or `revisionNo`. Emits `submission.created`.
+
+- **Method**: `POST`
+- **Path**: `/api/projects/:id/submit`
+- **Auth**: Required (`student` role, assigned student only)
+- **Request Body**:
+  ```json
+  {
+    "links": [
+      {
+        "label": "GitHub Repository",
+        "url": "https://github.com/alice/autonomous-rover"
+      }
+    ],
+    "note": "Completed all dashboard charts and mock telemetry handlers."
+  }
+  ```
+- **Success Response** (`201 Created`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6724e1...",
+      "projectId": "6724c3...",
+      "studentId": "6724a8...",
+      "revisionNo": 1,
+      "links": [
+        {
+          "label": "GitHub Repository",
+          "url": "https://github.com/alice/autonomous-rover"
+        }
+      ],
+      "note": "Completed all dashboard charts and mock telemetry handlers.",
+      "isLate": false,
+      "status": "submitted",
+      "requesterComment": "",
+      "createdAt": "2026-11-03T19:00:00.000Z",
+      "decidedAt": null
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Links missing, empty, or using invalid protocols (e.g. `javascript:`, `ftp:`).
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Caller is not the assigned student.
+  - `404 PROJECT_NOT_FOUND`: Project not found.
+  - `409 ILLEGAL_TRANSITION`: Project status is not `Assigned` or `Revision` (e.g. already `Submitted`).
+
+---
+
+### 33. List Project Submissions
+Lists all submissions for a project in descending order of revision number (`revisionNo: -1`). Accessible only by the assigned student or the project owner requester.
+
+- **Method**: `GET`
+- **Path**: `/api/projects/:id/submissions`
+- **Auth**: Required (Assigned student or owner requester)
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": [
+      {
+        "id": "6724e1...",
+        "projectId": "6724c3...",
+        "studentId": "6724a8...",
+        "revisionNo": 1,
+        "links": [
+          {
+            "label": "GitHub Repository",
+            "url": "https://github.com/alice/autonomous-rover"
+          }
+        ],
+        "note": "Initial submission",
+        "isLate": false,
+        "status": "submitted",
+        "requesterComment": "",
+        "createdAt": "2026-11-03T19:00:00.000Z",
+        "decidedAt": null
+      }
+    ]
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Caller is neither the assigned student nor the owner requester.
+  - `404 PROJECT_NOT_FOUND`: Project not found.
+
+---
+
+### 34. Review Submission (Accept or Request Revision)
+Reviews the latest submission for a project. Accessible only by the owner requester and only when the latest submission is in `submitted` status.
+- `request_revision`: requires a non-empty `comment` (max 500 characters). Enforces the project's `scopeCard.revisionLimit`: if total revision requests reach or exceed the limit, returns `409 REVISION_LIMIT_REACHED`. Transitions the project status to `Revision` and sets submission status to `revision_requested`. Emits `revision.requested`.
+- `accept`: transitions the project to `Accepted` with `acceptedAt: now()`, sets submission status to `accepted`, increments the student's `StudentProfile.tasksCompleted` by 1, recomputes the student's `onTimeRate` (% of accepted submissions that were not late), and emits `submission.accepted`. Double accept returns `409 SUBMISSION_ALREADY_ACCEPTED`.
+
+- **Method**: `PATCH`
+- **Path**: `/api/submissions/:id`
+- **Auth**: Required (`requester` role, project owner only)
+- **Request Body**:
+  ```json
+  {
+    "action": "request_revision",
+    "comment": "Please add responsive CSS styling for mobile screens."
+  }
+  ```
+  _(or `"action": "accept"`, `"comment": "Optional approval comment"`)_
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6724e1...",
+      "projectId": "6724c3...",
+      "studentId": "6724a8...",
+      "revisionNo": 1,
+      "status": "accepted",
+      "requesterComment": "Optional approval comment",
+      "decidedAt": "2026-11-03T19:15:00.000Z"
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Invalid action or comment length.
+  - `400 COMMENT_REQUIRED`: Comment missing when requesting a revision.
+  - `400 NOT_LATEST_SUBMISSION`: Submission is not the latest revision.
+  - `400 SUBMISSION_NOT_REVIEWABLE`: Submission status is not `submitted`.
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Caller is not the project owner requester.
+  - `404 SUBMISSION_NOT_FOUND`: Submission not found.
+  - `404 PROJECT_NOT_FOUND`: Project not found.
+  - `409 REVISION_LIMIT_REACHED`: Revision limit for the task reached.
+  - `409 SUBMISSION_ALREADY_ACCEPTED`: Submission was already accepted.
