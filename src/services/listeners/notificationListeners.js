@@ -211,21 +211,22 @@ export const registerNotificationListeners = () => {
     }
   });
 
-  // Placeholders for subsequent prompts
+  // Feedback revealed -> notify both student and requester
   on(EVENTS.FEEDBACK_REVEALED, async (payload) => {
     try {
-      const recipientId = payload?.userId || payload?.studentId;
-      if (recipientId) {
+      const recipientIds = payload?.recipientIds || [payload?.studentId, payload?.requesterId, payload?.userId].filter(Boolean);
+      const uniqueRecipients = [...new Set(recipientIds.map((id) => id.toString()))];
+      for (const recipientId of uniqueRecipients) {
         const msg = messages.feedbackRevealed(payload?.projectTitle);
         await notify(recipientId, {
           type: 'feedback.revealed',
           title: msg.title,
           message: msg.message,
-          link: payload?.projectId ? `/projects/${payload.projectId}` : '',
+          link: payload?.projectId ? /projects/ : '',
         });
       }
     } catch (err) {
-      logger.error({ err: err.message, payload }, 'Failed placeholder notification for feedback.revealed');
+      logger.error({ err: err.message, payload }, 'Failed to notify on feedback.revealed');
     }
   });
 

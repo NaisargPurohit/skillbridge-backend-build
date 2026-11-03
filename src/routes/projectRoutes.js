@@ -5,6 +5,7 @@ import { validate } from '../middleware/validate.js';
 import { draftProjectSchema, projectSearchQuerySchema } from '../validators/projectValidators.js';
 import { applySchema } from '../validators/applicationValidators.js';
 import { submitWorkSchema } from '../validators/submissionValidators.js';
+import { submitFeedbackSchema } from '../validators/feedbackValidators.js';
 import {
   createDraft,
   updateProject,
@@ -21,6 +22,10 @@ import {
   submitWork,
   listSubmissions,
 } from '../controllers/submissionController.js';
+import {
+  submitFeedback,
+  getProjectFeedback,
+} from '../controllers/feedbackController.js';
 
 const router = express.Router();
 
@@ -97,6 +102,20 @@ router.get(
   '/:id/submissions',
   authenticate,
   listSubmissions
+);
+
+// Feedback endpoints for a project (blind two-way review)
+router.post(
+  '/:id/feedback',
+  authenticate,
+  validate(submitFeedbackSchema),
+  submitFeedback
+);
+
+router.get(
+  '/:id/feedback',
+  authenticate,
+  getProjectFeedback
 );
 
 export default router;
