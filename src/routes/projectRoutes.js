@@ -3,6 +3,7 @@ import { authenticate, requireRole } from '../middleware/auth.js';
 import { requireVerifiedOrg } from '../middleware/requireVerifiedOrg.js';
 import { validate } from '../middleware/validate.js';
 import { draftProjectSchema, projectSearchQuerySchema } from '../validators/projectValidators.js';
+import { applySchema } from '../validators/applicationValidators.js';
 import {
   createDraft,
   updateProject,
@@ -11,6 +12,10 @@ import {
   getProjectById,
   searchProjects,
 } from '../controllers/projectController.js';
+import {
+  applyToProject,
+  listProjectApplications,
+} from '../controllers/applicationController.js';
 
 const router = express.Router();
 
@@ -56,6 +61,22 @@ router.delete(
   requireRole('requester'),
   requireVerifiedOrg,
   deleteProject
+);
+
+// Application endpoints for a project
+router.post(
+  '/:id/apply',
+  authenticate,
+  requireRole('student'),
+  validate(applySchema),
+  applyToProject
+);
+
+router.get(
+  '/:id/applications',
+  authenticate,
+  requireRole('requester'),
+  listProjectApplications
 );
 
 export default router;

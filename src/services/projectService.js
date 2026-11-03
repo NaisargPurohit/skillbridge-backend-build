@@ -1,5 +1,5 @@
-import mongoose from 'mongoose';
 import { Project } from '../models/Project.js';
+import { Application } from '../models/Application.js';
 import { Organisation } from '../models/Organisation.js';
 import { transition } from './projectStateMachine.js';
 import { strictPublishSchema, updatePublishedProjectSchema } from '../validators/projectValidators.js';
@@ -128,10 +128,7 @@ export const updateProject = async (projectId, user, org, data = {}) => {
 
   if (project.status === 'Published') {
     // Check if project has applications
-    const Application = mongoose.models.Application;
-    const applicationCount = Application
-      ? await Application.countDocuments({ projectId: project._id })
-      : 0;
+    const applicationCount = await Application.countDocuments({ projectId: project._id });
 
     if (applicationCount > 0) {
       throw new AppError(
