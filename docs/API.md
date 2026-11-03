@@ -31,6 +31,7 @@ All rate limits return HTTP `429 Too Many Requests` with the standard error enve
 - **Global Limiter**: 300 requests per 15 minutes per IP (configurable via `RATE_LIMIT_GLOBAL_MAX` and `RATE_LIMIT_GLOBAL_WINDOW_MS`), applied across all `/api` routes.
 - **Auth Limiter**: 10 requests per 15 minutes per IP (configurable via `RATE_LIMIT_AUTH_MAX` and `RATE_LIMIT_AUTH_WINDOW_MS`), applied to authentication endpoints.
 - **AI Limiter**: 20 requests per hour per user ID (with IP fallback) (configurable via `RATE_LIMIT_AI_MAX` and `RATE_LIMIT_AI_WINDOW_MS`), applied to AI/LLM routes.
+- **Report Limiter**: 20 requests per 15 minutes per user ID (with IP fallback), applied to `POST /api/reports`.
 
 ### 5. Cookies
 - Auth JWT cookies are built with `httpOnly: true`, `secure: true` in production, and `sameSite` set to `lax` (development) or `none`/`strict` (production), with `maxAge` matching `JWT_EXPIRES_IN`.
@@ -1641,3 +1642,231 @@ Retrieves feedback status for an assigned project. Strictly conceals the counter
   - `401 UNAUTHORIZED`: Authentication required.
   - `403 FORBIDDEN`: Caller is neither the assigned student nor the project owner requester.
   - `404 PROJECT_NOT_FOUND`: Project not found.
+
+
+---
+
+### 37. Create Report
+
+- **Method**: `POST`
+- **Path**: `/api/reports`
+- **Auth**: Required (`authenticate`)
+- **Rate Limit**: 20 requests per 15 minutes per user
+- **Headers**:
+  - `Cookie: token=<jwt>` or `Authorization: Bearer <jwt>`
+- **Request Body**:
+  ```json
+  {
+    "targetType": "project",
+    "targetId": "6724c3...",
+    "reason": "misleading",
+    "details": "Scope mentions unrealistic deliverables and deadlines."
+  }
+  ```
+  - `targetType`: Required enum `project`, `user`, `feedback`, `organisation`.
+  - `targetId`: Required valid 24-character hexadecimal ObjectId string.
+  - `reason`: Required enum `spam`, `unsafe`, `misleading`, `harassment`, `other`.
+  - `details`: Optional string (max 500 characters).
+- **Rules**:
+  - Cannot report yourself (reporting own user ID, project, organisation, or feedback is blocked).
+  - Open reports enforce uniqueness on `(reporterId, targetType, targetId)`.
+- **Success Response** (`201 Created`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6724d1...",
+      "reporterId": "6724a8...",
+      "targetType": "project",
+      "targetId": "6724c3...",
+      "reason": "misleading",
+      "details": "Scope mentions unrealistic deliverables and deadlines.",
+      "status": "open",
+      "actionBy": null,
+      "actionNote": null,
+      "actionAt": null,
+      "createdAt": "2026-11-03T19:30:00.000Z"
+    }
+  }
+  ```
+- **Errors**:
+  - `400 CANNOT_REPORT_SELF`: Cannot report yourself or your own content.
+  - `400 VALIDATION_ERROR`: Missing or invalid targetType, reason, or malformed targetId.
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `404 NOT_FOUND`: Target entity (user, project, organisation, feedback) not found.
+  - `409 DUPLICATE_REPORT` / `409 DUPLICATE`: An open report for this target already exists by this reporter.
+  - `429 RATE_LIMITED`: Exceeded report submission limit.
+
+---
+
+### 38. List Reports (Moderator Review)
+
+- **Method**: `GET`
+- **Path**: `/api/admin/reports`
+- **Auth**: Required (`authenticate`, `requireRole('moderator')`)
+- **Query Parameters**:
+  - `status`: Optional enum `open`, `actioned`, `dismissed`.
+  - `page`: Optional integer >= 1 (default 1).
+  - `limit`: Optional integer 1-50 (default 20).
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "items": [
+        {
+          "id": "6724d1...",
+          "reporterId": "6724a8...",
+          "targetType": "project",
+          "targetId": "6724c3...",
+          "reason": "misleading",
+          "details": "Scope mentions unrealistic deliverables and deadlines.",
+          "status": "open",
+          "actionBy": null,
+          "actionNote": null,
+          "actionAt": null,
+          "createdAt": "2026-11-03T19:30:00.000Z"
+        }
+      ],
+      "total": 1,
+      "page": 1,
+      "limit": 20
+    }
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Requires moderator role.
+
+---
+
+### 39. Action Report (Moderator Review)
+
+- **Method**: `PATCH`
+- **Path**: `/api/admin/reports/:id`
+- **Auth**: Required (`authenticate`, `requireRole('moderator')`)
+- **Request Body**:
+  ```json
+  {
+    "action": "remove_content",
+    "note": "Scope violates campus terms regarding realistic deliverables."
+  }
+  ```
+  - `action`: Required enum `dismiss`, `remove_content`, `suspend_user`, `warn`.
+  - `note`: Required non-empty string (max 1000 characters).
+- **Action Side Effects**:
+  - `dismiss`: Sets report `status` to `dismissed`, records audit entry, and notifies reporter.
+  - `remove_content`: Sets `Project.removed = true`, closes project where legal (e.g. status `Accepted`), sets report `status` to `actioned`, records audit entry, and notifies reporter.
+  - `suspend_user`: Sets `User.suspended = true`, increments `User.tokenVersion` (invalidating all sessions), sets report `status` to `actioned`, records audit entry, and notifies reporter. Moderators cannot suspend fellow moderators.
+  - `warn`: Sends in-app warning notification to the target user, sets report `status` to `actioned`, records audit entry, and notifies reporter.
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6724d1...",
+      "reporterId": "6724a8...",
+      "targetType": "project",
+      "targetId": "6724c3...",
+      "reason": "misleading",
+      "details": "Scope mentions unrealistic deliverables and deadlines.",
+      "status": "actioned",
+      "actionBy": "6724b0...",
+      "actionNote": "Scope violates campus terms regarding realistic deliverables.",
+      "actionAt": "2026-11-03T19:35:00.000Z",
+      "createdAt": "2026-11-03T19:30:00.000Z"
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Missing action or note.
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Requires moderator role.
+  - `403 CANNOT_SUSPEND_MODERATOR`: A moderator cannot suspend another moderator.
+  - `404 REPORT_NOT_FOUND`: Report does not exist.
+  - `409 REPORT_ALREADY_RESOLVED`: Report has already been resolved.
+
+---
+
+### 40. List Audit Logs (Moderator Review)
+
+- **Method**: `GET`
+- **Path**: `/api/admin/audit`
+- **Auth**: Required (`authenticate`, `requireRole('moderator')`)
+- **Query Parameters**:
+  - `page`: Optional integer >= 1 (default 1).
+  - `limit`: Optional integer 1-50 (default 20).
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "items": [
+        {
+          "id": "6724e1...",
+          "actorId": "6724b0...",
+          "action": "report.remove_content",
+          "targetType": "Report",
+          "targetId": "6724d1...",
+          "reason": "Scope violates campus terms regarding realistic deliverables.",
+          "meta": {
+            "action": "remove_content",
+            "targetType": "project",
+            "targetId": "6724c3..."
+          },
+          "createdAt": "2026-11-03T19:35:00.000Z"
+        }
+      ],
+      "total": 1,
+      "page": 1,
+      "limit": 20
+    }
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Requires moderator role.
+
+---
+
+### 41. Platform Admin Statistics
+
+- **Method**: `GET`
+- **Path**: `/api/admin/stats`
+- **Auth**: Required (`authenticate`, `requireRole('moderator')`)
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "users": {
+        "student": 120,
+        "requester": 25,
+        "moderator": 3
+      },
+      "organisations": {
+        "pending": 4,
+        "verified": 18,
+        "rejected": 2
+      },
+      "projects": {
+        "Draft": 5,
+        "Published": 14,
+        "Assigned": 8,
+        "Submitted": 3,
+        "Revision": 1,
+        "Accepted": 12,
+        "Closed": 30
+      },
+      "openReports": 2,
+      "reports": {
+        "open": 2,
+        "actioned": 15,
+        "dismissed": 8
+      }
+    }
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Requires moderator role.

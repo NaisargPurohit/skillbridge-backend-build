@@ -88,10 +88,37 @@ export const aiLimiter = (options = {}) => {
   });
 };
 
+/**
+ * Report rate limiter factory: for user report creation.
+ * Keyed by authenticated user ID (req.user?.id or req.user?._id) with IP fallback.
+ * Defaults to 20 requests per 15 minutes.
+ *
+ * @param {Object} [options={}]
+ * @returns {import('express').RequestHandler}
+ */
+export const reportLimiter = (options = {}) => {
+  return rateLimit({
+    windowMs: options.windowMs ?? 15 * 60 * 1000,
+    limit: options.limit ?? 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => {
+      if (req.user && (req.user.id || req.user._id)) {
+        return `report_user_${req.user.id || req.user._id}`;
+      }
+      return ipKeyGenerator(req);
+    },
+    handler: rateLimitHandler,
+    message: 'Too many reports submitted, please try again later.',
+    ...options,
+  });
+};
+
 export default {
   globalLimiter,
   createGlobalLimiter,
   authLimiter,
   aiLimiter,
+  reportLimiter,
   rateLimitHandler,
 };

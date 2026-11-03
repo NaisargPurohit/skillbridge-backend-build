@@ -3,6 +3,13 @@ import { authenticate, requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { listOrgsQuerySchema, verifyOrgSchema } from '../validators/orgValidators.js';
 import { listOrgs, verifyOrg } from '../controllers/orgController.js';
+import {
+  listReportsQuerySchema,
+  actionReportSchema,
+  listAuditQuerySchema,
+} from '../validators/reportValidators.js';
+import { listReports, actionReport } from '../controllers/reportController.js';
+import { getAuditLogs, getAdminStats } from '../controllers/adminController.js';
 
 const router = express.Router();
 
@@ -23,5 +30,38 @@ router.patch(
   verifyOrg
 );
 
-export default router;
+// Moderator report routes
+router.get(
+  '/reports',
+  authenticate,
+  requireRole('moderator'),
+  validate(listReportsQuerySchema, 'query'),
+  listReports
+);
 
+router.patch(
+  '/reports/:id',
+  authenticate,
+  requireRole('moderator'),
+  validate(actionReportSchema, 'body'),
+  actionReport
+);
+
+// Moderator audit log route
+router.get(
+  '/audit',
+  authenticate,
+  requireRole('moderator'),
+  validate(listAuditQuerySchema, 'query'),
+  getAuditLogs
+);
+
+// Moderator stats route
+router.get(
+  '/stats',
+  authenticate,
+  requireRole('moderator'),
+  getAdminStats
+);
+
+export default router;
