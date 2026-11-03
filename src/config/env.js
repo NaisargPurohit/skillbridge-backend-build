@@ -48,6 +48,7 @@ export const envSchema = z.object({
     .email('MODERATOR_EMAIL must be a valid email')
     .default('moderator@skillbridge.edu'),
   MODERATOR_PASSWORD: z.string().min(8, 'MODERATOR_PASSWORD must be at least 8 characters long'),
+  NOTIFICATION_RETENTION_DAYS: z.coerce.number().int().positive().default(60),
 });
 
 export const validateEnv = (rawEnv = process.env) => {
