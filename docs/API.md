@@ -1870,3 +1870,70 @@ Retrieves feedback status for an assigned project. Strictly conceals the counter
 - **Errors**:
   - `401 UNAUTHORIZED`: Authentication required.
   - `403 FORBIDDEN`: Requires moderator role.
+
+---
+
+### 42. Get Streak Statistics
+
+Retrieves the current consecutive active day streak, longest historical streak, and whether the user has been active today in IST.
+
+- **Method**: `GET`
+- **Path**: `/api/streak`
+- **Auth**: Required (`authenticate`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "current": 3,
+      "longest": 7,
+      "activeToday": true
+    }
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication required.
+
+---
+
+### 43. Get Streak Calendar
+
+Retrieves daily activity counts and flags for every day in the specified IST month. If `month` query parameter is omitted, defaults to the current month in IST.
+
+- **Method**: `GET`
+- **Path**: `/api/streak/calendar`
+- **Auth**: Required (`authenticate`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+- **Query Parameters**:
+  - `month` _(optional)_: Year and month in `YYYY-MM` format (e.g. `2026-11`).
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "month": "2026-11",
+      "days": [
+        {
+          "date": "2026-11-01",
+          "active": true,
+          "count": 2,
+          "freezeUsed": false
+        },
+        {
+          "date": "2026-11-02",
+          "active": false,
+          "count": 0,
+          "freezeUsed": false
+        }
+      ]
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: `month` query parameter is not in `YYYY-MM` format.
+  - `401 UNAUTHORIZED`: Authentication required.
