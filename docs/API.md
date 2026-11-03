@@ -1937,3 +1937,51 @@ Retrieves daily activity counts and flags for every day in the specified IST mon
 - **Errors**:
   - `400 VALIDATION_ERROR`: `month` query parameter is not in `YYYY-MM` format.
   - `401 UNAUTHORIZED`: Authentication required.
+
+
+---
+
+## Scheduled Background Jobs
+
+Background jobs are powered by `node-cron` running in timezone `Asia/Kolkata`. The scheduler is controlled by the `ENABLE_JOBS` environment variable (defaults to `false` in local development). When `ENABLE_JOBS=false`, the server boots cleanly without scheduling any cron tasks.
+
+### Concurrency and Deduplication
+
+Every job execution uses the `JobRun` model (`jobruns` collection in MongoDB) with a compound unique index on `(name, key)`:
+- Jobs are guaranteed idempotent: running the same job twice for the same deduplication key performs no duplicate operations and writes no extra rows to `jobruns`.
+- Server clusters / multiple instances sharing the database safely coordinate via the unique constraint, ensuring only one instance executes a scheduled run.
+- Failures are caught and recorded to `JobRun.error` alongside logging; unhandled exceptions never crash the server process.
+
+### Registered Core Jobs
+
+| Job Name | Schedule (Asia/Kolkata) | Deduplication Key Format | Purpose |
+| --- | --- | --- | --- |
+| `feedbackReveal` | Hourly (`0 * * * *`) | `YYYY-MM-DD-Hhh` | Evaluates unrevealed reviews where `revealAt` has passed, marks them revealed, transitions projects to `Closed`, and updates rating aggregates. |
+| `deadlineReminders` | Daily at 09:00 IST (`0 9 * * *`) | `YYYY-MM-DD` | Scans tasks in `Assigned` or `Revision` status due within 48 hours and notifies assigned students once (`deadlineReminderSent`). |
+| `ghostCheck` | Daily at 00:30 IST (`30 0 * * *`) | `YYYY-MM-DD` | Scans tasks in `Assigned` status where `dueDate` is more than 3 days past and no submission exists. Atomically sets `project.ghostFlagged: true` once, emits `assignment.ghosted`, and notifies both student and requester. |
+| `draftCleanup` | Weekly on Sunday 00:00 IST (`0 0 * * 0`) | `YYYY-Www` | Purges stale `Draft` projects untouched for 60+ days (`updatedAt < now - 60d`). |
+
+### Running Jobs Manually
+
+Any job can be executed directly on demand using either the CLI runner script or a `node -e` inline command:
+
+#### Option 1: CLI Runner Script
+```bash
+node scripts/runJob.js ghostCheck
+```
+Supported job names: `feedbackReveal`, `deadlineReminders`, `ghostCheck`, `draftCleanup`.
+
+#### Option 2: `node -e` Inline Command
+```bash
+node -e "import('./src/config/db.js').then(d => d.connectDB()).then(() => import('./src/jobs/index.js')).then(j => j.runOnce('ghostCheck')).then(r => { console.log(r); process.exit(0); })"
+```
+
+#### Programmatic Invocation (Code / Tests)
+```javascript
+import { runOnce } from './src/jobs/index.js';
+
+// Executes ghostCheck with current or injected timestamp
+const result = await runOnce('ghostCheck', new Date());
+// Returns: { success: true, name: 'ghostCheck', key: '2026-11-03', result: { ghostFlaggedCount: 1 } }
+// If re-run for same key: { skipped: true, name: 'ghostCheck', key: '2026-11-03', reason: 'ALREADY_RUN' }
+```

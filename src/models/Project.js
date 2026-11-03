@@ -159,6 +159,16 @@ const projectSchema = new mongoose.Schema(
       default: false,
       index: true,
     },
+    ghostFlagged: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    deadlineReminderSent: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
     scopeCard: {
       type: scopeCardSchema,
       default: () => ({}),

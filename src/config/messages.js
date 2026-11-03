@@ -89,6 +89,13 @@ export const messages = Object.freeze({
     title: 'Report Update',
     message: `Your report has been reviewed. Outcome: ${action}.${note ? ` Note: ${note}` : ''}`,
   }),
+
+  deadlineReminder: (projectTitle) => ({
+    title: 'Deadline Approaching',
+    message: projectTitle
+      ? `Task "${projectTitle}" is due within 48 hours. Please submit your work on time.`
+      : 'Your assigned task is due within 48 hours. Please submit your work on time.',
+  }),
 });
 
 export default messages;
