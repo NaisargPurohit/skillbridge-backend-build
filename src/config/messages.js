@@ -77,6 +77,18 @@ export const messages = Object.freeze({
       ? `Assignment activity deadline passed for "${projectTitle}".`
       : 'Assignment activity deadline passed without activity.',
   }),
+
+  moderatorWarning: (note) => ({
+    title: 'Moderator Warning',
+    message: note
+      ? `You have received a moderation warning: ${note}`
+      : 'You have received a moderation warning from the moderation team.',
+  }),
+
+  reportOutcome: (action, note) => ({
+    title: 'Report Update',
+    message: `Your report has been reviewed. Outcome: ${action}.${note ? ` Note: ${note}` : ''}`,
+  }),
 });
 
 export default messages;

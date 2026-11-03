@@ -140,10 +140,12 @@ export const markAllRead = async (userId) => {
   return { updatedCount: result.modifiedCount };
 };
 
-export default {
+export const notificationService = {
   notify,
   list,
   unreadCount,
   markRead,
   markAllRead,
 };
+
+export default notificationService;
