@@ -1469,3 +1469,175 @@ Reviews the latest submission for a project. Accessible only by the owner reques
   - `404 PROJECT_NOT_FOUND`: Project not found.
   - `409 REVISION_LIMIT_REACHED`: Revision limit for the task reached.
   - `409 SUBMISSION_ALREADY_ACCEPTED`: Submission was already accepted.
+
+
+---
+
+### 35. Submit Feedback for Project
+Submits two-way blind feedback for an `Accepted` task.
+- When submitted by the assigned student, the rating dimensions must match the requester dimensions: `clarity`, `responsiveness`, and `fairness` (integers 1–5).
+- When submitted by the project owner requester, the rating dimensions must match the student dimensions: `quality`, `communication`, and `timeliness` (integers 1–5).
+- `overall` is calculated as the average of the 3 dimensions, rounded to one decimal place.
+- Optional `tags` (up to 5 from the controlled feedback vocabulary) and optional plain text `comment` (max 500 characters).
+- Computes `revealAt` as `createdAt of the first review + 7 days`.
+- The second submission by the same user returns `409 ALREADY_SUBMITTED`.
+- Always emits `feedback.submitted`.
+- When both reviews have been submitted:
+  - Sets `revealedAt` on both reviews.
+  - Transitions the project to `Closed` through the project state machine.
+  - Updates running average aggregates (`ratingAvg`, `ratingCount`) on `StudentProfile` and `Organisation` with no full re-scan.
+  - Emits `feedback.revealed`.
+
+- **Method**: `POST`
+- **Path**: `/api/projects/:id/feedback`
+- **Auth**: Required (Assigned student or project owner requester)
+- **Request Body (Student reviewing Requester)**:
+  ```json
+  {
+    "ratings": {
+      "clarity": 5,
+      "responsiveness": 4,
+      "fairness": 5
+    },
+    "tags": ["clear_requirements", "prompt_feedback"],
+    "comment": "Very supportive supervisor throughout the sprint."
+  }
+  ```
+- **Request Body (Requester reviewing Student)**:
+  ```json
+  {
+    "ratings": {
+      "quality": 5,
+      "communication": 5,
+      "timeliness": 4
+    },
+    "tags": ["high_quality_work", "reliable"],
+    "comment": "Outstanding delivery and clean architecture."
+  }
+  ```
+- **Success Response** (`201 Created`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6724f2...",
+      "projectId": "6724c3...",
+      "fromUserId": "6724a8...",
+      "toUserId": "6724b1...",
+      "fromRole": "student",
+      "ratings": {
+        "clarity": 5,
+        "responsiveness": 4,
+        "fairness": 5
+      },
+      "overall": 4.7,
+      "tags": ["clear_requirements", "prompt_feedback"],
+      "comment": "Very supportive supervisor throughout the sprint.",
+      "revealAt": "2026-11-10T19:00:00.000Z",
+      "revealedAt": null,
+      "createdAt": "2026-11-03T19:00:00.000Z"
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Missing fields or invalid body format.
+  - `400 INVALID_RATING_DIMENSIONS`: Dimensions do not match the expected set for the caller's role.
+  - `400 INVALID_RATING_VALUE`: Rating value is not an integer between 1 and 5.
+  - `400 INVALID_FEEDBACK_TAGS` / `INVALID_FEEDBACK_TAG`: Tags exceed 5, contain duplicates, or are not in vocabulary.
+  - `400 COMMENT_TOO_LONG`: Comment exceeds 500 characters.
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Caller is neither the assigned student nor the project owner requester.
+  - `404 PROJECT_NOT_FOUND`: Project not found.
+  - `409 PROJECT_NOT_ACCEPTED`: Project is not in `Accepted` status.
+  - `409 ALREADY_SUBMITTED`: Feedback already submitted by the caller for this project.
+
+---
+
+### 36. Get Project Feedback (Blind Reveal)
+Retrieves feedback status for an assigned project. Strictly conceals the counterpart review until both sides have submitted or 7 days have passed (`revealAt`).
+- If unrevealed: returns the caller's own review, a boolean flag `counterpartSubmitted` indicating whether the counterpart has submitted, and `counterpartFeedback: null`. No text, ratings, or tags from the counterpart are leaked.
+- If revealed: returns both the caller's review and the counterpart's full review (`counterpartFeedback`).
+
+- **Method**: `GET`
+- **Path**: `/api/projects/:id/feedback`
+- **Auth**: Required (Assigned student or project owner requester)
+- **Request Body**: None
+- **Success Response - Before Reveal** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "revealed": false,
+      "myFeedback": {
+        "id": "6724f2...",
+        "projectId": "6724c3...",
+        "fromUserId": "6724a8...",
+        "toUserId": "6724b1...",
+        "fromRole": "student",
+        "ratings": {
+          "clarity": 5,
+          "responsiveness": 4,
+          "fairness": 5
+        },
+        "overall": 4.7,
+        "tags": ["clear_requirements"],
+        "comment": "Very supportive supervisor.",
+        "revealAt": "2026-11-10T19:00:00.000Z",
+        "revealedAt": null,
+        "createdAt": "2026-11-03T19:00:00.000Z"
+      },
+      "counterpartSubmitted": true,
+      "counterpartFeedback": null
+    }
+  }
+  ```
+- **Success Response - After Reveal** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "revealed": true,
+      "myFeedback": {
+        "id": "6724f2...",
+        "projectId": "6724c3...",
+        "fromUserId": "6724a8...",
+        "toUserId": "6724b1...",
+        "fromRole": "student",
+        "ratings": {
+          "clarity": 5,
+          "responsiveness": 4,
+          "fairness": 5
+        },
+        "overall": 4.7,
+        "tags": ["clear_requirements"],
+        "comment": "Very supportive supervisor.",
+        "revealAt": "2026-11-10T19:00:00.000Z",
+        "revealedAt": "2026-11-03T19:10:00.000Z",
+        "createdAt": "2026-11-03T19:00:00.000Z"
+      },
+      "counterpartSubmitted": true,
+      "counterpartFeedback": {
+        "id": "6724f3...",
+        "projectId": "6724c3...",
+        "fromUserId": "6724b1...",
+        "toUserId": "6724a8...",
+        "fromRole": "requester",
+        "ratings": {
+          "quality": 5,
+          "communication": 5,
+          "timeliness": 4
+        },
+        "overall": 4.7,
+        "tags": ["high_quality_work", "reliable"],
+        "comment": "Outstanding delivery and clean architecture.",
+        "revealAt": "2026-11-10T19:00:00.000Z",
+        "revealedAt": "2026-11-03T19:10:00.000Z",
+        "createdAt": "2026-11-03T19:10:00.000Z"
+      }
+    }
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Caller is neither the assigned student nor the project owner requester.
+  - `404 PROJECT_NOT_FOUND`: Project not found.
