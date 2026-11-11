@@ -36,7 +36,7 @@ const formatSkillsList = (skills, includeStudentLevel = false) => {
  * - Interest (0.10): SDG and interest overlap or neutral 50 when unset
  * - Activity (0.10): platform active days in the last 30 days
  *
- * NO network calls, NO database calls, NO async/await, NO demographic fields.
+ * NO network calls, NO database calls, strictly synchronous, NO demographic fields.
  *
  * @param {Object} params
  * @param {Object} [params.profile] - Student profile data
@@ -426,3 +426,4 @@ export default {
   toPreview,
   toFull,
 };
+
