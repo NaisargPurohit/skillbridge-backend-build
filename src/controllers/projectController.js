@@ -1,6 +1,7 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
 import projectService from '../services/projectService.js';
 import projectSearchService from '../services/projectSearchService.js';
+import matchQueryService from '../services/matchQueryService.js';
 import { ok } from '../utils/response.js';
 
 /**
@@ -67,6 +68,24 @@ export const getProjectById = asyncHandler(async (req, res) => {
   return ok(res, project, 200);
 });
 
+/**
+ * Controller: Get top 3 matched published projects for student
+ * GET /api/projects/matches
+ */
+export const getProjectMatches = asyncHandler(async (req, res) => {
+  const matches = await matchQueryService.getMatchesForStudent(req.user);
+  return ok(res, matches, 200);
+});
+
+/**
+ * Controller: Get match preview for a specific project
+ * GET /api/projects/:id/match
+ */
+export const getProjectMatch = asyncHandler(async (req, res) => {
+  const preview = await matchQueryService.getProjectMatchPreview(req.params.id, req.user);
+  return ok(res, preview, 200);
+});
+
 export default {
   createDraft,
   updateProject,
@@ -74,4 +93,6 @@ export default {
   deleteProject,
   getProjectById,
   searchProjects,
+  getProjectMatches,
+  getProjectMatch,
 };

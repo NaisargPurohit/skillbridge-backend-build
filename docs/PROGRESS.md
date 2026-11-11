@@ -18,7 +18,7 @@
 | 11     | Work submission, revision requests and acceptance          | Done    | 2026-11-03 | models/Submission.js, submission endpoints (/api/projects/:id/submit, /api/projects/:id/submissions, /api/submissions/:id), revision limit tracking, and atomic acceptance with student profile stat updates |
 | 12     | Two-way blind feedback and ratings                         | Done    | 2026-11-03 | models/Feedback.js, rating dimensions validation, 7-day blind reveal mechanics, running average aggregates on StudentProfile and Organisation, and feedback endpoints. |
 | 13     | Project creation and draft management                      | Pending | -          | Requester draft endpoints and validation                                                                                                                                |
-| 14     | Reports, moderation and audit tools                        | Done    | 2026-11-03 | models/Report.js (partial unique index on open reports), POST /api/reports with rate-limiting and self-report checks, GET /api/admin/reports, PATCH /api/admin/reports/:id (dismiss, remove_content, suspend_user, warn), GET /api/admin/audit, and GET /api/admin/stats. |
+| 14     | Rule-based match scoring engine and preview                | Done    | 2026-11-11 | feat(match): explainable match engine and preview                                                                                                                       |
 | 15     | Project listing, search, filtering, and pagination         | Pending | -          | /api/projects with query filters, pagination, lean()                                              |
 | 16     | Premium pass model and purchase service                    | Pending | -          | 7-day and 30-day pass purchases via coin ledger                                                                                                                         |
 | 17     | Early access window logic                                  | Pending | -          | 6-hour early access window check for premium users                                                                                                                      |
@@ -140,6 +140,20 @@
     - `ghostCheck`: daily 00:30, scans tasks in `Assigned` status where `dueDate` is >3 days past and no submission exists, atomically sets `project.ghostFlagged: true` once, emits `assignment.ghosted`, and notifies both student and requester.
     - `draftCleanup`: weekly, deletes stale `Draft` projects untouched for 60+ days.
   - Added CLI runner script (`scripts/runJob.js`) and documented manual execution commands and jobs architecture in `docs/API.md`.
+
+- Implemented rule-based, explainable skill match engine and match preview:
+  - Created centralized configuration (`src/config/match.js` and `config/match.js`): weights (skill `0.50`, availability `0.15`, reliability `0.15`, interest `0.10`, activity `0.10`), neutral reliability `60` (< 3 ratings), neutral interest `50` (unset preferences).
+  - Built pure deterministic scoring function `scoreMatch({ profile, project, activeDaysLast30, now })` in `src/services/matchService.js`:
+    - Strict purity: zero `await`, zero database or network calls, and strictly zero demographic/protected attributes (`college`, `gender`, `year`, `caste`, `grades`).
+    - Skill: coverage scaled by proficiency levels with cap at 1.0 when student level exceeds requirement, returning structured matched and missing skills with levels.
+    - Availability: 100 when weeklyHours covers effort spread over weeks remaining (minimum 1 week); 0 if deadline has passed.
+    - Reliability: average rating scaled to 100 combined with onTimeRate, defaulting to 60 for new students (< 3 ratings).
+    - Interest: overlap between student's stated interests / SDGs and project targets; 50 neutral when unset.
+    - Activity: `(activeDaysLast30 / 30) * 100` clamped to [0, 30].
+    - Reasons: human-readable templates (never LLM) sorted by impact, allowing `toPreview` to return `{ total, reason }` naming real matched and missing skills.
+  - Built student match query endpoints in `src/services/matchQueryService.js` and `src/controllers/projectController.js`:
+    - `GET /api/projects/matches`: returns top 3 visible Published tasks the student has not applied to, selected from latest 200 tasks sharing at least one skill, formatted as match preview plus task summary with batch organisation lookup.
+    - `GET /api/projects/:id/match`: returns single task preview for authenticated student.
 
 ## Known gaps
 
