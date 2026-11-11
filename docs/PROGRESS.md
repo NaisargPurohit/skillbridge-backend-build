@@ -33,7 +33,7 @@
 | 26     | Streaks calculation service and milestone rewards          | Done    | 2026-11-03 | ActivityDay model, activityService (log, getStreak, getMonth), activityListeners, earningListeners (profile_complete, task_accepted, first_task, feedback_good), /api/streak and /api/streak/calendar endpoints. Streak milestones deferred to Prompt 29. |
 | 27     | LLM client base service and provider abstraction           | Pending | -          | services/llm/llmClient.js with mock and API provider support                                                                                                            |
 | 28     | AI budget tracking and daily cap enforcement               | Pending | -          | Daily request cap and monthly budget guardrails                                                                                                                         |
-| 29     | Rule-based match scoring engine                            | Pending | -          | Deterministic scoring algorithm comparing skills and project tags                                                                                                       |
+| 29     | Rule-based match scoring engine                            | Done    | 2026-11-11 | Built MATCH_CONFIG, pure scoreMatch({profile, project, activeDaysLast30, now}) engine (skill 0.50, availability 0.15, reliability 0.15, interest 0.10, activity 0.10), template reasons sorted by impact, toPreview/toFull, GET /api/projects/matches (top 3 visible Published tasks), GET /api/projects/:id/match, and unit/integration tests. |
 | 30     | AI match explanation generator                             | Pending | -          | LLM rephrasing with prompt guardrails and non-AI fallback                                                                                                               |
 | 31     | AI task drafting assistant                                 | Pending | -          | Task scope drafting assistant for requesters with non-AI fallback                                                                                                       |
 | 32     | Email notification service and templates                   | Pending | -          | Nodemailer transport with mock provider fallback                                                                                                                        |
@@ -140,6 +140,20 @@
     - `ghostCheck`: daily 00:30, scans tasks in `Assigned` status where `dueDate` is >3 days past and no submission exists, atomically sets `project.ghostFlagged: true` once, emits `assignment.ghosted`, and notifies both student and requester.
     - `draftCleanup`: weekly, deletes stale `Draft` projects untouched for 60+ days.
   - Added CLI runner script (`scripts/runJob.js`) and documented manual execution commands and jobs architecture in `docs/API.md`.
+
+- Implemented rule-based, explainable skill match engine and match preview:
+  - Created centralized configuration (`src/config/match.js` and `config/match.js`): weights (skill `0.50`, availability `0.15`, reliability `0.15`, interest `0.10`, activity `0.10`), neutral reliability `60` (< 3 ratings), neutral interest `50` (unset preferences).
+  - Built pure deterministic scoring function `scoreMatch({ profile, project, activeDaysLast30, now })` in `src/services/matchService.js`:
+    - Strict purity: zero `await`, zero database or network calls, and strictly zero demographic/protected attributes (`college`, `gender`, `year`, `caste`, `grades`).
+    - Skill: coverage scaled by proficiency levels with cap at 1.0 when student level exceeds requirement, returning structured matched and missing skills with levels.
+    - Availability: 100 when weeklyHours covers effort spread over weeks remaining (minimum 1 week); 0 if deadline has passed.
+    - Reliability: average rating scaled to 100 combined with onTimeRate, defaulting to 60 for new students (< 3 ratings).
+    - Interest: overlap between student's stated interests / SDGs and project targets; 50 neutral when unset.
+    - Activity: `(activeDaysLast30 / 30) * 100` clamped to [0, 30].
+    - Reasons: human-readable templates (never LLM) sorted by impact, allowing `toPreview` to return `{ total, reason }` naming real matched and missing skills.
+  - Built student match query endpoints in `src/services/matchQueryService.js` and `src/controllers/projectController.js`:
+    - `GET /api/projects/matches`: returns top 3 visible Published tasks the student has not applied to, selected from latest 200 tasks sharing at least one skill, formatted as match preview plus task summary with batch organisation lookup.
+    - `GET /api/projects/:id/match`: returns single task preview for authenticated student.
 
 ## Known gaps
 

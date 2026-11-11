@@ -1064,7 +1064,98 @@ Searches and lists published tasks using filters, full-text search, and multi-cr
 
 ---
 
-### 24. Apply to Project
+## Match Engine & Match Previews
+
+The SkillBridge Match Engine (`scoreMatch`) is a pure, deterministic, rule-based algorithm that calculates an explainable match score (integer 0–100) between a student profile and a project's Scope Clarity Card.
+
+### Score Components & Weights
+
+| Component | Weight | Calculation Rule | Details |
+| --------- | ------ | ---------------- | ------- |
+| **Skill** | `0.50` | $\frac{\sum (\text{weight}_i \cdot \min(\text{studentLevel}_i / \text{requiredLevel}_i, 1))}{\sum \text{weight}_i} \times 100$ | Lists matched and missing skills with proficiency levels. If student level exceeds requirement, ratio is capped at 1.0. |
+| **Availability** | `0.15` | `100` when `weeklyHours` covers `effortHours` spread over weeks remaining until due date ($\min$ 1 week); otherwise proportional: $(\text{weeklyHours} / \text{requiredWeeklyHours}) \times 100$. | If project deadline has passed (`dueDate` $\le$ `now`), score is `0` (`pastDue: true`). |
+| **Reliability** | `0.15` | Average rating scaled to 100 combined with on-time rate: $((\text{ratingAvg} / 5 \times 100) + \text{onTimeRate}) / 2$. | For new students with fewer than 3 ratings, defaults to the neutral baseline value `60`. |
+| **Interest** | `0.10` | Overlap between `profile.sdgInterests` or `interests` and the project's `sdgTags` and `skills`: $(\text{matchedCount} / \text{totalProjectTargets}) \times 100$. | Neutral baseline value `50` when the student set no interests or SDG preferences. |
+| **Activity** | `0.10` | Platform activity in the last 30 days: $(\text{activeDaysLast30} / 30) \times 100$. | Clamped between 0 and 30 active days. |
+
+### Explanations & Impact Sorting
+- `reasons`: Generated from numerical component scores and details using human-readable templates (never by an LLM).
+- Sorted by impact: Dimensions that deviate most from the neutral midpoint or carry high weight are prioritized at index 0.
+- `toPreview(result)` returns `{ total, reason }` where `reason` is the single most impactful explanation (e.g. naming real matched and missing skills).
+- `toFull(result)` returns `{ total, components, reasons }` with comprehensive breakdown.
+- Strict non-discrimination: No demographic attributes (`college`, `gender`, `year`, `caste`, `grades`) are ever accepted or evaluated.
+
+---
+
+### 24. Get Matched Tasks for Student
+Returns the top 3 visible Published tasks the student has not yet applied to, selected from the latest 200 visible tasks with at least one required skill in common with the student. Scored and sorted by match total descending, returned as a preview plus the task summary.
+
+- **Method**: `GET`
+- **Path**: `/api/projects/matches`
+- **Auth**: Required (`student` role)
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": [
+      {
+        "total": 85,
+        "reason": "Matched react (level 3/2), javascript (level 2/2); missing node-js (level 2)",
+        "id": "6724c3a1e2f89c0012345678",
+        "title": "Fullstack Community Portal",
+        "summary": "Develop responsive frontend modules and integration endpoints.",
+        "skills": [
+          { "name": "react", "level": 2, "weight": 2 },
+          { "name": "javascript", "level": 2, "weight": 1 },
+          { "name": "node-js", level: 2, weight: 1 }
+        ],
+        "effortHours": 10,
+        "dueDate": "2026-11-25T12:00:00.000Z",
+        "compensation": "volunteer",
+        "amountInr": null,
+        "isGreen": false,
+        "sdgTags": [4],
+        "organisation": {
+          "name": "Campus Innovation Lab",
+          "verified": true
+        },
+        "publishedAt": "2026-11-11T12:00:00.000Z"
+      }
+    ]
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication credentials missing or invalid.
+  - `403 FORBIDDEN`: Caller is not a student.
+
+---
+
+### 25. Get Single Task Match Preview
+Returns the match preview (`total` and the single most impactful `reason`) for a specific task for the authenticated student.
+
+- **Method**: `GET`
+- **Path**: `/api/projects/:id/match`
+- **Auth**: Required (`student` role)
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "total": 85,
+      "reason": "Matched react (level 3/2), javascript (level 2/2); missing node-js (level 2)"
+    }
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication credentials missing or invalid.
+  - `403 FORBIDDEN`: Caller is not a student or task is in `Draft` status.
+  - `404 PROJECT_NOT_FOUND`: Project ID does not exist or task is marked removed.
+
+---
+
+### 26. Apply to Project
 Applies a student to a published task. Requires an active student profile, task dueDate in the future, project status `Published`, and base visibility. Runs registered guards in sequence before creation. Disallows duplicate applications or applying to one's own task. Client cannot manipulate `status`, `boosted`, or `stakeCoins`. Emits `application.created`.
 
 - **Method**: `POST`

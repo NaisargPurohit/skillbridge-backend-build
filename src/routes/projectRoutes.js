@@ -13,6 +13,8 @@ import {
   deleteProject,
   getProjectById,
   searchProjects,
+  getProjectMatches,
+  getProjectMatch,
 } from '../controllers/projectController.js';
 import {
   applyToProject,
@@ -45,6 +47,10 @@ router.post(
   validate(draftProjectSchema),
   createDraft
 );
+
+// Match endpoints for students
+router.get('/matches', authenticate, requireRole('student'), getProjectMatches);
+router.get('/:id/match', authenticate, requireRole('student'), getProjectMatch);
 
 router.get('/:id', authenticate, getProjectById);
 
