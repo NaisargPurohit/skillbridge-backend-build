@@ -22,6 +22,7 @@ import notificationRoutes from './routes/notificationRoutes.js';
 import submissionRoutes from './routes/submissionRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import streakRoutes from './routes/streakRoutes.js';
+import passportRoutes from './routes/passportRoutes.js';
 
 export const createApp = () => {
   const app = express();
@@ -87,6 +88,7 @@ export const createApp = () => {
   app.use('/api/submissions', submissionRoutes);
   app.use('/api/reports', reportRoutes);
   app.use('/api/streak', streakRoutes);
+  app.use('/api/passport', passportRoutes);
 
   // Unknown route handler returning 404 in standard envelope
   app.use('*', (req, res, next) => {
