@@ -48,6 +48,7 @@
 | 41     | Integration test suite: Ledger and economy                 | Pending | -          | Supertest and unit tests for coin rules and concurrency                                                                                                                 |
 | 42     | End-to-end (E2E) workflow testing and final verification   | Pending | -          | Full campus micro-work user journeys and audit                                                                                                                          |
 | 43     | Deployment, observability and CI                           | Done    | 2026-11-02 | Health liveness & readiness endpoints (/api/health, /api/health/ready with db ping & LLM mode; jobs placeholder), graceful shutdown, production safety startup checks, GitHub Actions CI workflow, render.yaml, Dockerfile, docs/DEPLOY.md. (Smoke script deferred). |
+| 44     | Impact passport and verified work PDF                      | Done    | 2026-11-11 | feat(passport): impact passport and pdf                                                                                                                                 |
 
 ## Decisions
 
@@ -155,6 +156,23 @@
     - `GET /api/projects/matches`: returns top 3 visible Published tasks the student has not applied to, selected from latest 200 tasks sharing at least one skill, formatted as match preview plus task summary with batch organisation lookup.
     - `GET /api/projects/:id/match`: returns single task preview for authenticated student.
 
+
+- Implemented Impact Passport and PDF export from verified work only:
+  - Designed `src/services/passportService.js`:
+    - `build(userId)`: queries `Accepted` and `Closed` tasks assigned to the student (ignores `Draft`, `Published`, `Assigned`, `Submitted`, `Revision`, and removed tasks).
+    - Single-query batch organisation lookup eliminating N+1 queries.
+    - Strict blind feedback concealment: unrevealed feedback (`revealedAt: null`) is completely omitted (`ratingReceived` is undefined, comments/IDs absent).
+    - Computed summary totals `{ tasks, hours, greenTasks }`, running average rating (rounded to 1 decimal place, or null if no revealed reviews), and explicit `hoursBasis: 'estimated_from_scope_card'`.
+    - Computed badges: `first_task` (>= 1 task), `five_tasks` (>= 5 tasks), `green_task` (>= 1 green task), `streak_7` (longest/current >= 7), `streak_30` (longest/current >= 30), and `five_star` (revealed rating == 5 or averageRating == 5).
+    - Strict privacy protection: student email, phone, and all other user IDs (requester, createdBy, assignedTo) are never included.
+  - Implemented access control rules on `GET /api/passport/:userId` and `GET /api/passport/:userId/pdf`:
+    - Hidden profiles (`User.hidden = true`) and unshared passports (`StudentProfile.passportVisible = false`) return 404 to all third-party visitors and anonymous requests ("Hidden profiles never produce a public passport").
+    - Profile owner and moderators always have access.
+  - Built single-page PDF generation via `pdfkit` at `GET /api/passport/:userId/pdf` (and `/api/passport/me/pdf`):
+    - Professional layout with student details, summary totals, badges, verified skills, and completed task table with row limit ensuring single-page constraint.
+    - Mandatory disclaimer footer: `* Note: Effort hours are estimates from the task cards and that the platform does not guarantee skill levels.`
+  - Endpoints created: `GET /api/passport/me`, `GET /api/passport/me/pdf`, `GET /api/passport/:userId`, `GET /api/passport/:userId/pdf`.
+  - Comprehensive unit and integration test coverage across full access matrix (owner, other student, requester, moderator, anonymous for both visible and hidden profiles), badge rules, unrevealed feedback absence, totals, and PDF content.
 ## Known gaps
 
 - Streak milestone coins (7-day streak +10, 30-day streak +50) are deferred to Prompt 29.

@@ -2076,3 +2076,124 @@ const result = await runOnce('ghostCheck', new Date());
 // Returns: { success: true, name: 'ghostCheck', key: '2026-11-03', result: { ghostFlaggedCount: 1 } }
 // If re-run for same key: { skipped: true, name: 'ghostCheck', key: '2026-11-03', reason: 'ALREADY_RUN' }
 ```
+
+
+---
+
+## Impact Passport (Verified Micro-Work Portfolio)
+
+The Impact Passport provides a privacy-safe, verifiable summary of completed and accepted work on SkillBridge.
+
+### Core Guarantees & Privacy Rules
+- **Verified Work Only**: Only tasks in `Accepted` or `Closed` status assigned to the student are included. `Draft`, `Published`, `Assigned`, `Submitted`, and `Revision` tasks are strictly ignored.
+- **Privacy Safe**: Student email, student phone, and IDs of other users (requesters, counterpart reviewers, createdBy) are NEVER exposed.
+- **Unrevealed Feedback Concealment**: Unrevealed feedback is completely absent. `ratingReceived` appears on a task only if the feedback has been mutually revealed or released past the 7-day reveal window.
+- **Privacy & Hidden Profile Enforcement**: Profiles marked `hidden: true` on the `User` model never produce a public passport (returns 404 to anonymous visitors, other students, and requesters). Similarly, if `passportVisible: false` on `StudentProfile`, public requests receive 404. The student owner and moderators can always view their own/target passport.
+- **Estimates Labeled**: Task hours are always explicitly labeled with `hoursBasis: "estimated_from_scope_card"`. The generated PDF contains a mandatory disclaimer footer stating that hours are estimates from task cards and that the platform does not guarantee skill levels.
+
+---
+
+### 44. Get My Impact Passport
+
+Retrieves the authenticated student's own Impact Passport.
+
+- **Method**: `GET`
+- **Path**: `/api/passport/me`
+- **Auth**: Required (`student` role). Cookie or `Authorization: Bearer <token>`.
+- **Query Parameters**: None
+
+#### Success Response (`200 OK`)
+```json
+{
+  "success": true,
+  "data": {
+    "userId": "6727c6ef1c4e95123456789a",
+    "name": "Maya Patel",
+    "studentName": "Maya Patel",
+    "bio": "Junior studying computer science and environmental engineering.",
+    "skills": [
+      { "name": "python", "level": 4 },
+      { "name": "data-analysis", "level": 3 }
+    ],
+    "tasks": [
+      {
+        "title": "Campus Solar Energy Audit",
+        "organisation": "Campus Energy Lab",
+        "organisationName": "Campus Energy Lab",
+        "sdgTags": [7, 13],
+        "isGreen": true,
+        "effortHours": 10,
+        "acceptedAt": "2026-11-03T10:00:00.000Z",
+        "ratingReceived": 5
+      }
+    ],
+    "completedTasks": [
+      {
+        "title": "Campus Solar Energy Audit",
+        "organisation": "Campus Energy Lab",
+        "organisationName": "Campus Energy Lab",
+        "sdgTags": [7, 13],
+        "isGreen": true,
+        "effortHours": 10,
+        "acceptedAt": "2026-11-03T10:00:00.000Z",
+        "ratingReceived": 5
+      }
+    ],
+    "totals": {
+      "tasks": 1,
+      "hours": 10,
+      "greenTasks": 1
+    },
+    "averageRating": 5.0,
+    "ratingAvg": 5.0,
+    "badges": ["first_task", "green_task", "five_star"],
+    "hoursBasis": "estimated_from_scope_card",
+    "generatedAt": "2026-11-11T21:45:00.000Z"
+  }
+}
+```
+
+#### Error Responses
+- `401 UNAUTHORIZED`: Authentication required.
+- `403 FORBIDDEN`: Non-student user role calling endpoint.
+
+---
+
+### 45. Get Public Impact Passport by User ID
+
+Retrieves a student's Impact Passport by student User ID.
+
+- **Method**: `GET`
+- **Path**: `/api/passport/:userId`
+- **Auth**: Optional (`optionalAuth`).
+- **Access Control Matrix**:
+  - Visible profile (`hidden: false`, `passportVisible: true`): Allowed for owner, moderator, other student, requester, and anonymous visitors.
+  - Hidden profile (`hidden: true`): 404 for all third-party visitors and anonymous requests. Accessible strictly by owner and moderators.
+  - Hidden passport (`passportVisible: false`): 404 for all third-party visitors and anonymous requests. Accessible strictly by owner and moderators.
+
+#### Success Response (`200 OK`)
+Same JSON response structure as `/api/passport/me`.
+
+#### Error Responses
+- `404 PASSPORT_NOT_FOUND`: Student not found, profile hidden, or passport visibility disabled.
+
+---
+
+### 46. Download or View Impact Passport PDF
+
+Generates a single-page PDF document using `pdfkit` containing the verified work history, totals, earned badges, skills, and mandatory estimate disclaimer footer.
+
+- **Method**: `GET`
+- **Path**: `/api/passport/:userId/pdf` (or `/api/passport/me/pdf` for authenticated student)
+- **Auth**: Optional for public endpoint; required for `/me/pdf`.
+- **Access Control Matrix**: Identical to `GET /api/passport/:userId`.
+- **Response Headers**:
+  - `Content-Type`: `application/pdf`
+  - `Content-Disposition`: `inline; filename="passport-<userId>.pdf"`
+  - `Content-Length`: `<buffer length>`
+- **Response Body**: Binary PDF stream starting with `%PDF-1.3` (or higher).
+- **Mandatory Footer**:
+  - `* Note: Effort hours are estimates from the task cards and that the platform does not guarantee skill levels.`
+
+#### Error Responses
+- `404 PASSPORT_NOT_FOUND`: Student not found, profile hidden, or passport visibility disabled.
