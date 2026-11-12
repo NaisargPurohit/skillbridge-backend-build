@@ -2,6 +2,7 @@ import request from 'supertest';
 import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { createApp } from '../../src/app.js';
+import config from '../../src/config/env.js';
 import { User } from '../../src/models/User.js';
 import { ResetToken } from '../../src/models/ResetToken.js';
 import { EmailLog } from '../../src/models/EmailLog.js';
@@ -232,8 +233,9 @@ describe('Integration: Password Reset (forgot-password & reset-password)', () =>
       const email = 'ratelimit.test@univ.edu';
       let hit429 = false;
 
-      // Exhaust remaining allowance of authLimiter (max 10 requests per 15 min window)
-      for (let i = 0; i < 11; i++) {
+      // Exhaust remaining allowance of authLimiter (up to configured max per window)
+      const maxRequests = (config.RATE_LIMIT_AUTH_MAX || 10) + 1;
+      for (let i = 0; i < maxRequests; i++) {
         const res = await request(app)
           .post('/api/auth/forgot-password')
           .send({ email });
