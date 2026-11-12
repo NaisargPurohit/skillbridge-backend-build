@@ -293,6 +293,61 @@ Returns the profile and freshly computed `isPremium` status for the authenticate
   - `401 TOKEN_REVOKED`: Token version mismatch (e.g. after global sign out).
   - `403 ACCOUNT_SUSPENDED`: Account suspended.
 
+### 5a. Request Password Reset (Forgot Password)
+Requests a secure single-use password reset link. Always returns HTTP `202 Accepted` with an identical generic message regardless of whether the email address exists in the system. Executes constant-time comparable cryptographic operations on non-existent accounts to eliminate timing side-channels.
+
+- **Method**: `POST`
+- **Path**: `/api/auth/forgot-password`
+- **Auth**: None (Public)
+- **Rate Limit**: `authLimiter` (10 req / 15 min per IP)
+- **Request Body**:
+  ```json
+  {
+    "email": "student@univ.edu"
+  }
+  ```
+- **Success Response** (`202 Accepted`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "message": "If an account with that email exists, password reset instructions have been sent."
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Invalid or missing email address.
+  - `429 RATE_LIMITED`: Exceeded auth rate limit.
+
+### 5b. Reset Password with Token
+Resets the account password using an unexpired, single-use reset token. Increments `User.tokenVersion` to revoke all active sessions across devices and clears all other reset tokens for the user.
+
+- **Method**: `POST`
+- **Path**: `/api/auth/reset-password`
+- **Auth**: None (Public)
+- **Request Body**:
+  ```json
+  {
+    "token": "7a3f8902c1b4e5d6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0",
+    "password": "NewSecurePassword123"
+  }
+  ```
+- **Password Requirements**:
+  - Minimum 8 characters.
+  - At least one letter and one number (`/^(?=.*[A-Za-z])(?=.*\d).{8,}$/`).
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "message": "Password has been successfully reset. Please log in with your new password."
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Missing token or password fails validation requirements.
+  - `400 INVALID_OR_EXPIRED_TOKEN`: Token is invalid, already used, or expired (30-minute validity window).
+
 
 ### 6. Create Organisation
 Creates an organisation profile for the authenticated requester. Each requester can create at most one organisation. Newly created organisations default to `pending` status.

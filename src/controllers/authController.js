@@ -51,9 +51,29 @@ export const getMe = asyncHandler(async (req, res) => {
   return ok(res, user, 200);
 });
 
+/**
+ * Controller: Request password reset link
+ * POST /api/auth/forgot-password
+ */
+export const forgotPassword = asyncHandler(async (req, res) => {
+  const result = await authService.forgotPassword(req.body);
+  return ok(res, result, 202);
+});
+
+/**
+ * Controller: Reset password with token
+ * POST /api/auth/reset-password
+ */
+export const resetPassword = asyncHandler(async (req, res) => {
+  const result = await authService.resetPassword(req.body);
+  return ok(res, result, 200);
+});
+
 export default {
   register,
   login,
   logout,
   getMe,
+  forgotPassword,
+  resetPassword,
 };

@@ -41,7 +41,7 @@
 | 34     | Event bus listeners for streaks, notifications, and badges | Pending | -          | Event listeners for user activity and rewards                                                                                                                           |
 | 35     | Scheduled jobs (cron)                                      | Pending | -          | Daily streak evaluations, pass expirations via node-cron                                                                                                                |
 | 36     | Transactional email service                                | Done    | 2026-11-12 | feat(email): transactional email service                                                                                                |
-| 37     | CAPTCHA verification middleware                            | Pending | -          | Bot mitigation on signup/login with mock provider                                                                                                                       |
+| 37     | Forgot password and reset                                  | Done    | 2026-11-12 | feat(auth): password reset                                                                                                              |
 | 38     | Postman collection and environment setup                   | Pending | -          | Complete API collection in docs/postman/                                                                                                                                |
 | 39     | Integration test suite: Auth and user workflows            | Pending | -          | Supertest test suite for authentication and profiles                                                                                                                    |
 | 40     | Integration test suite: Project lifecycle                  | Pending | -          | Supertest test suite for end-to-end state transitions                                                                                                                   |
@@ -186,6 +186,11 @@
   - Created templates in `src/templates/email/` (`org_verified`, `org_rejected`, `password_reset`, `task_assigned`, `deadline_reminder`) with strict HTML escaping across all parameters.
   - Added `User.emailNotifications` (default true) and honoured it for non-essential emails while strictly guaranteeing delivery for essential password recovery.
   - Registered `emailListeners` for `org.verified`, `org.rejected`, and `project.assigned` events, and added deadline reminder email dispatch to `deadlineRemindersJob`.
+- Implemented forgot-password and reset-password account recovery (Prompt 37):
+  - Designed `ResetToken` model (`src/models/ResetToken.js`) storing `userId`, `tokenHash` (SHA-256), `expiresAt` with TTL index (30-minute validity), and `usedAt`. Raw tokens are never logged or stored in the database.
+  - Built `POST /api/auth/forgot-password` protected by `authLimiter`: always returns 202 Accepted with identical generic message for known and unknown accounts, running comparable cryptographic calculations for non-existent emails to prevent timing discrepancy attacks.
+  - Dispatches `password_reset` email linking to `${CLIENT_ORIGIN}/reset-password?token=${rawToken}` marked as essential to bypass user notification opt-out.
+  - Built `POST /api/auth/reset-password`: validates password strength rule (>= 8 chars, >= 1 letter, >= 1 number), validates single-use unexpired token by hash, sets bcrypt cost 12 password hash, marks token used, deletes all other reset tokens for the user, and increments `User.tokenVersion` to invalidate all prior sessions.
 ## Known gaps
 
 - Streak milestone coins (7-day streak +10, 30-day streak +50) are deferred to Prompt 29.
