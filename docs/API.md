@@ -36,6 +36,43 @@ All rate limits return HTTP `429 Too Many Requests` with the standard error enve
 ### 5. Cookies
 - Auth JWT cookies are built with `httpOnly: true`, `secure: true` in production, and `sameSite` set to `lax` (development) or `none`/`strict` (production), with `maxAge` matching `JWT_EXPIRES_IN`.
 
+### 6. Transactional Email Service & Event Triggers
+Transactional emails are dispatched asynchronously via `services/emailService.js` without blocking request handling:
+- **Provider Adapters**: Selected via `EMAIL_PROVIDER`: `console` (development/tests, logs without raw PII) or `smtp` (Nodemailer using `SMTP_URL`).
+- **Events Dispatching Emails**:
+  - `org.verified`: Sends `org_verified` template to organisation owner when verified by a moderator.
+  - `org.rejected`: Sends `org_rejected` template to organisation owner with rejection reason when rejected by a moderator.
+  - `project.assigned`: Sends `task_assigned` template to selected student upon assignment.
+  - `deadlineReminders` (scheduled daily job): Sends `deadline_reminder` template to assigned students for tasks due within 48 hours.
+  - `password_reset`: Dispatches `password_reset` template containing secure reset link (essential, always delivered).
+- **User Notification Preference**:
+  - `User.emailNotifications` (boolean, default `true`).
+  - Honoured for all non-essential emails (skipped if set to `false`).
+  - Essential recovery emails (`password_reset`) are never skipped.
+- **Reliability & Privacy**:
+  - Automatic retries up to 3 attempts with exponential backoff on delivery failure.
+  - Failure never bubbles into callers or disrupts API responses.
+  - Delivery outcomes recorded in `EmailLog` with a 90-day TTL index.
+  - Recipient emails are hashed and anonymized in logs (`<hash>@<domain>`).
+
+### 7. CAPTCHA Verification
+Server-side CAPTCHA verification protects public, abuse-prone authentication routes against automated bot spam and brute-force attempts:
+- **Provider Choices**: Selected via `CAPTCHA_PROVIDER`:
+  - `off` (or `mock`): Verification passes through without requiring a token (used in development and automated testing).
+  - `turnstile`: Cloudflare Turnstile verification (`https://challenges.cloudflare.com/turnstile/v0/siteverify`).
+  - `recaptcha`: Google reCAPTCHA verification (`https://www.google.com/recaptcha/api/siteverify`).
+- **Protected Routes**:
+  - `POST /api/auth/register` (before registration handler).
+  - `POST /api/auth/forgot-password` (after rate limiter, before reset link dispatch).
+- **Frontend Widget Integration**:
+  - The client application embeds the corresponding provider widget (e.g. Cloudflare Turnstile or Google reCAPTCHA widget).
+  - Upon challenge completion, the frontend widget obtains a response token and sends it in the JSON request body as `captchaToken`.
+- **Security & Reliability Rules**:
+  - Verification secrets (`CAPTCHA_SECRET`) are kept strictly on the backend and never exposed to the client.
+  - Verification requests to the provider API enforce a strict 5-second timeout (`AbortSignal.timeout(5000)`).
+  - Missing or invalid `captchaToken` returns `400 CAPTCHA_FAILED`.
+  - In production mode, any verification provider outage fails closed (rejects with `400 CAPTCHA_FAILED`) and logs the failure.
+
 ---
 
 ## Standard Envelopes
@@ -273,6 +310,61 @@ Returns the profile and freshly computed `isPremium` status for the authenticate
   - `401 TOKEN_EXPIRED`: JWT token has expired.
   - `401 TOKEN_REVOKED`: Token version mismatch (e.g. after global sign out).
   - `403 ACCOUNT_SUSPENDED`: Account suspended.
+
+### 5a. Request Password Reset (Forgot Password)
+Requests a secure single-use password reset link. Always returns HTTP `202 Accepted` with an identical generic message regardless of whether the email address exists in the system. Executes constant-time comparable cryptographic operations on non-existent accounts to eliminate timing side-channels.
+
+- **Method**: `POST`
+- **Path**: `/api/auth/forgot-password`
+- **Auth**: None (Public)
+- **Rate Limit**: `authLimiter` (10 req / 15 min per IP)
+- **Request Body**:
+  ```json
+  {
+    "email": "student@univ.edu"
+  }
+  ```
+- **Success Response** (`202 Accepted`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "message": "If an account with that email exists, password reset instructions have been sent."
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Invalid or missing email address.
+  - `429 RATE_LIMITED`: Exceeded auth rate limit.
+
+### 5b. Reset Password with Token
+Resets the account password using an unexpired, single-use reset token. Increments `User.tokenVersion` to revoke all active sessions across devices and clears all other reset tokens for the user.
+
+- **Method**: `POST`
+- **Path**: `/api/auth/reset-password`
+- **Auth**: None (Public)
+- **Request Body**:
+  ```json
+  {
+    "token": "7a3f8902c1b4e5d6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0",
+    "password": "NewSecurePassword123"
+  }
+  ```
+- **Password Requirements**:
+  - Minimum 8 characters.
+  - At least one letter and one number (`/^(?=.*[A-Za-z])(?=.*\d).{8,}$/`).
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "message": "Password has been successfully reset. Please log in with your new password."
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Missing token or password fails validation requirements.
+  - `400 INVALID_OR_EXPIRED_TOKEN`: Token is invalid, already used, or expired (30-minute validity window).
 
 
 ### 6. Create Organisation
@@ -2197,3 +2289,168 @@ Generates a single-page PDF document using `pdfkit` containing the verified work
 
 #### Error Responses
 - `404 PASSPORT_NOT_FOUND`: Student not found, profile hidden, or passport visibility disabled.
+
+---
+
+### 47. Get Student Dashboard Aggregates
+
+Returns consolidated dashboard metrics for the authenticated student in a single round-trip.
+
+- **Method**: `GET`
+- **Path**: `/api/dashboard/student`
+- **Auth**: Required (`authenticate`, `requireRole('student')`)
+- **Headers**:
+  - `Cookie: token=<jwt>` or `Authorization: Bearer <jwt>`
+- **Request Body**: None
+
+#### Success Response (`200 OK`)
+```json
+{
+  "success": true,
+  "data": {
+    "wallet": {
+      "balance": 120
+    },
+    "walletBalance": 120,
+    "streak": {
+      "current": 4,
+      "longest": 7,
+      "activeToday": true
+    },
+    "activeTasks": [
+      {
+        "id": "64f1a2b3c4d5e6f7a8b9c0d1",
+        "title": "Build Energy Telemetry Dashboard",
+        "status": "Assigned",
+        "dueDate": "2026-11-20T12:00:00.000Z"
+      }
+    ],
+    "recentApplications": [
+      {
+        "id": "64f1a2b3c4d5e6f7a8b9c0d2",
+        "projectId": "64f1a2b3c4d5e6f7a8b9c0d3",
+        "status": "applied",
+        "taskTitle": "Design Campus Event Poster",
+        "createdAt": "2026-11-12T08:30:00.000Z"
+      }
+    ],
+    "upcomingDeadlines": [
+      {
+        "id": "64f1a2b3c4d5e6f7a8b9c0d1",
+        "title": "Build Energy Telemetry Dashboard",
+        "status": "Assigned",
+        "dueDate": "2026-11-15T12:00:00.000Z"
+      }
+    ],
+    "unreadNotifications": 3,
+    "unreadNotificationsCount": 3,
+    "recentFeedback": [
+      {
+        "id": "64f1a2b3c4d5e6f7a8b9c0d4",
+        "projectId": "64f1a2b3c4d5e6f7a8b9c0d5",
+        "fromRole": "requester",
+        "overall": 5,
+        "ratings": {
+          "quality": 5,
+          "communication": 5,
+          "timeliness": 5
+        },
+        "tags": ["great_communication", "high_quality"],
+        "comment": "Outstanding deliverable provided ahead of schedule.",
+        "revealedAt": "2026-11-10T14:00:00.000Z"
+      }
+    ],
+    "feedbackToGive": [
+      {
+        "id": "64f1a2b3c4d5e6f7a8b9c0d6",
+        "title": "Migrate Database Schema",
+        "status": "Accepted",
+        "acceptedAt": "2026-11-11T10:00:00.000Z"
+      }
+    ]
+  }
+}
+```
+
+#### Error Responses
+- `401 UNAUTHORIZED`: Authentication required.
+- `403 FORBIDDEN`: Non-student user role calling endpoint.
+
+---
+
+### 48. Get Requester Dashboard Aggregates
+
+Returns consolidated dashboard metrics for the authenticated requester in a single round-trip.
+
+- **Method**: `GET`
+- **Path**: `/api/dashboard/requester`
+- **Auth**: Required (`authenticate`, `requireRole('requester')`)
+- **Headers**:
+  - `Cookie: token=<jwt>` or `Authorization: Bearer <jwt>`
+- **Request Body**: None
+
+#### Success Response (`200 OK`)
+```json
+{
+  "success": true,
+  "data": {
+    "taskCounts": {
+      "Draft": 1,
+      "Published": 3,
+      "Assigned": 2,
+      "Submitted": 1,
+      "Revision": 0,
+      "Accepted": 4,
+      "Closed": 2
+    },
+    "publishedTasks": [
+      {
+        "id": "64f1a2b3c4d5e6f7a8b9c0d7",
+        "title": "Solar Panel Audit Analysis",
+        "status": "Published",
+        "dueDate": "2026-11-25T18:00:00.000Z",
+        "applicantCount": 5
+      }
+    ],
+    "reviewQueue": [
+      {
+        "id": "64f1a2b3c4d5e6f7a8b9c0d8",
+        "title": "Campus Tree Mapping",
+        "status": "Submitted",
+        "dueDate": "2026-11-18T18:00:00.000Z",
+        "latestSubmissionId": "64f1a2b3c4d5e6f7a8b9c0d9",
+        "submissionId": "64f1a2b3c4d5e6f7a8b9c0d9"
+      }
+    ],
+    "feedbackToGive": [
+      {
+        "id": "64f1a2b3c4d5e6f7a8b9c0da",
+        "title": "Water Consumption Report",
+        "status": "Accepted",
+        "acceptedAt": "2026-11-11T16:00:00.000Z"
+      }
+    ],
+    "organisation": {
+      "id": "64f1a2b3c4d5e6f7a8b9c0db",
+      "name": "Green Campus Initiative",
+      "status": "verified",
+      "ratingAvg": 4.8,
+      "ratingCount": 6,
+      "rating": {
+        "average": 4.8,
+        "count": 6
+      }
+    },
+    "organisationStatus": "verified",
+    "organisationRating": {
+      "average": 4.8,
+      "count": 6
+    }
+  }
+}
+```
+
+#### Error Responses
+- `401 UNAUTHORIZED`: Authentication required.
+- `403 FORBIDDEN`: Non-requester user role calling endpoint.
+

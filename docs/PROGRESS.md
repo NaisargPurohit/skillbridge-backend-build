@@ -19,7 +19,7 @@
 | 12     | Two-way blind feedback and ratings                         | Done    | 2026-11-03 | models/Feedback.js, rating dimensions validation, 7-day blind reveal mechanics, running average aggregates on StudentProfile and Organisation, and feedback endpoints. |
 | 13     | Project creation and draft management                      | Pending | -          | Requester draft endpoints and validation                                                                                                                                |
 | 14     | Rule-based match scoring engine and preview                | Done    | 2026-11-11 | feat(match): explainable match engine and preview                                                                                                                       |
-| 15     | Project listing, search, filtering, and pagination         | Pending | -          | /api/projects with query filters, pagination, lean()                                              |
+| 15     | Dashboard aggregate endpoints                              | Done    | 2026-11-12 | feat(dashboard): student and requester dashboards                                                                                                                       |
 | 16     | Premium pass model and purchase service                    | Pending | -          | 7-day and 30-day pass purchases via coin ledger                                                                                                                         |
 | 17     | Early access window logic                                  | Pending | -          | 6-hour early access window check for premium users                                                                                                                      |
 | 18     | Scheduled jobs framework and core jobs                    | Done    | 2026-11-03 | models/JobRun.js with (name, key) unique index, src/jobs/index.js (node-cron with Asia/Kolkata), runOnce runner with deterministic keys and failure safety, core jobs (feedbackReveal, deadlineReminders, ghostCheck, draftCleanup), and assignment.ghosted notification listener. |
@@ -40,9 +40,9 @@
 | 33     | Event bus listeners for project and coin events            | Pending | -          | services/listeners/ handlers for decoupled reactions                                                                                                                    |
 | 34     | Event bus listeners for streaks, notifications, and badges | Pending | -          | Event listeners for user activity and rewards                                                                                                                           |
 | 35     | Scheduled jobs (cron)                                      | Pending | -          | Daily streak evaluations, pass expirations via node-cron                                                                                                                |
-| 36     | Security hardening                                         | Done    | 2026-10-25 | Helmet headers, CORS allowlist, mongo-sanitize, rate limiters (global, auth, ai), cookie utility, and tests.                                                             |
-| 37     | CAPTCHA verification middleware                            | Pending | -          | Bot mitigation on signup/login with mock provider                                                                                                                       |
-| 38     | Postman collection and environment setup                   | Pending | -          | Complete API collection in docs/postman/                                                                                                                                |
+| 36     | Transactional email service                                | Done    | 2026-11-12 | feat(email): transactional email service                                                                                                |
+| 37     | Forgot password and reset                                  | Done    | 2026-11-12 | feat(auth): password reset                                                                                                              |
+| 38     | CAPTCHA verification                                       | Done    | 2026-11-12 | feat(security): captcha verification                                                                                                    |
 | 39     | Integration test suite: Auth and user workflows            | Pending | -          | Supertest test suite for authentication and profiles                                                                                                                    |
 | 40     | Integration test suite: Project lifecycle                  | Pending | -          | Supertest test suite for end-to-end state transitions                                                                                                                   |
 | 41     | Integration test suite: Ledger and economy                 | Pending | -          | Supertest and unit tests for coin rules and concurrency                                                                                                                 |
@@ -173,6 +173,29 @@
     - Mandatory disclaimer footer: `* Note: Effort hours are estimates from the task cards and that the platform does not guarantee skill levels.`
   - Endpoints created: `GET /api/passport/me`, `GET /api/passport/me/pdf`, `GET /api/passport/:userId`, `GET /api/passport/:userId/pdf`.
   - Comprehensive unit and integration test coverage across full access matrix (owner, other student, requester, moderator, anonymous for both visible and hidden profiles), badge rules, unrevealed feedback absence, totals, and PDF content.
+- Implemented dashboard aggregate endpoints (Prompt 15):
+  - Designed `dashboardService` with parallel `Promise.all` execution of independent lean queries and MongoDB aggregations (`$lookup`) guaranteeing O(1) constant query counts as task/application/feedback volume grows.
+  - Added query optimization compound indexes on `Project` (`{ assignedTo: 1, status: 1, 'scopeCard.dueDate': 1 }`, `{ createdBy: 1, status: 1 }`), `Application` (`{ studentId: 1, createdAt: -1 }`), and `Feedback` (`{ toUserId: 1, revealedAt: 1, createdAt: -1 }`).
+  - Built `GET /api/dashboard/student`: returns wallet balance, streak (`{ current, longest, activeToday }`), active tasks (`Assigned`, `Submitted`, `Revision`), recent applications (latest 10 with status and task title), upcoming deadlines (due within 7 days), unread notifications count, recent feedback (latest 3 revealed), and feedback to give (accepted tasks where student hasn't reviewed yet).
+  - Built `GET /api/dashboard/requester`: returns task counts across all statuses (defaulting to 0), published tasks with applicant count for each, review queue (`Submitted` tasks with latest submission id), feedback to give (`Accepted` tasks without requester feedback), and organisation status and rating.
+  - Enforced strict tenant isolation preventing any cross-user data leakage and role restrictions via `requireRole('student')` and `requireRole('requester')`.
+- Implemented transactional email service (Prompt 36):
+  - Built `src/services/emailService.js` with provider adapters: `console` (logs without raw PII, used in dev/tests) and `smtp` (Nodemailer via `SMTP_URL`), supporting injectable custom adapter for tests.
+  - Fail-safe delivery: `send({ to, template, data, user, isEssential })` never throws into caller; implements up to 3 retries with exponential backoff and records all outcomes to `EmailLog`.
+  - Created `src/models/EmailLog.js` with anonymized recipient addresses (`hashEmail`), attempts counter, status (`sent`, `failed`, `skipped`), and 90-day TTL index.
+  - Created templates in `src/templates/email/` (`org_verified`, `org_rejected`, `password_reset`, `task_assigned`, `deadline_reminder`) with strict HTML escaping across all parameters.
+  - Added `User.emailNotifications` (default true) and honoured it for non-essential emails while strictly guaranteeing delivery for essential password recovery.
+  - Registered `emailListeners` for `org.verified`, `org.rejected`, and `project.assigned` events, and added deadline reminder email dispatch to `deadlineRemindersJob`.
+- Implemented forgot-password and reset-password account recovery (Prompt 37):
+  - Designed `ResetToken` model (`src/models/ResetToken.js`) storing `userId`, `tokenHash` (SHA-256), `expiresAt` with TTL index (30-minute validity), and `usedAt`. Raw tokens are never logged or stored in the database.
+  - Built `POST /api/auth/forgot-password` protected by `authLimiter`: always returns 202 Accepted with identical generic message for known and unknown accounts, running comparable cryptographic calculations for non-existent emails to prevent timing discrepancy attacks.
+  - Dispatches `password_reset` email linking to `${CLIENT_ORIGIN}/reset-password?token=${rawToken}` marked as essential to bypass user notification opt-out.
+  - Built `POST /api/auth/reset-password`: validates password strength rule (>= 8 chars, >= 1 letter, >= 1 number), validates single-use unexpired token by hash, sets bcrypt cost 12 password hash, marks token used, deletes all other reset tokens for the user, and increments `User.tokenVersion` to invalidate all prior sessions.
+- Implemented server-side CAPTCHA verification middleware (Prompt 38):
+  - Created `src/middleware/verifyCaptcha.js` supporting provider adapters: `off`/`mock` (passthrough for dev/test), `turnstile` (Cloudflare Turnstile), and `recaptcha` (Google reCAPTCHA).
+  - Applied to public abuse-prone endpoints: `POST /api/auth/register` (before handler) and `POST /api/auth/forgot-password` (after rate limiter and before handler).
+  - Enforced server-side secret management with 5-second verification timeout (`AbortSignal.timeout(5000)`).
+  - Enforced fail-closed security policy in production mode where provider timeouts or outages reject with `400 CAPTCHA_FAILED` and log the outage.
 ## Known gaps
 
 - Streak milestone coins (7-day streak +10, 30-day streak +50) are deferred to Prompt 29.

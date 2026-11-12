@@ -12,6 +12,9 @@ const nodeGlobals = {
   URLSearchParams: 'readonly',
   Intl: 'readonly',
   crypto: 'readonly',
+  fetch: 'readonly',
+  AbortSignal: 'readonly',
+  global: 'readonly',
 };
 
 const jestGlobals = {

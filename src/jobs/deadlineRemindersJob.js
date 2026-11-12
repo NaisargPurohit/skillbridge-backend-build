@@ -1,5 +1,7 @@
 import { Project } from '../models/Project.js';
+import { User } from '../models/User.js';
 import { notify } from '../services/notificationService.js';
+import { emailService } from '../services/emailService.js';
 import { messages } from '../config/messages.js';
 import logger from '../utils/logger.js';
 
@@ -44,6 +46,27 @@ export const runDeadlineReminders = async (currentTime) => {
         message: msg.message,
         link: `/projects/${updated._id}`,
       });
+
+      // Dispatch deadline reminder email
+      try {
+        const student = await User.findById(updated.assignedTo).select('email name emailNotifications');
+        if (student?.email) {
+          await emailService.send({
+            to: student.email,
+            template: 'deadline_reminder',
+            data: {
+              taskTitle: updated.scopeCard?.title,
+              dueDate: updated.scopeCard?.dueDate,
+              link: `/projects/${updated._id}`,
+            },
+            user: student,
+            isEssential: false,
+          });
+        }
+      } catch (err) {
+        logger.error({ err: err.message, projectId: updated._id }, 'Failed to dispatch deadline reminder email');
+      }
+
       remindedCount++;
       logger.info(
         { projectId: updated._id, studentId: updated.assignedTo },
