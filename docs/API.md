@@ -36,6 +36,25 @@ All rate limits return HTTP `429 Too Many Requests` with the standard error enve
 ### 5. Cookies
 - Auth JWT cookies are built with `httpOnly: true`, `secure: true` in production, and `sameSite` set to `lax` (development) or `none`/`strict` (production), with `maxAge` matching `JWT_EXPIRES_IN`.
 
+### 6. Transactional Email Service & Event Triggers
+Transactional emails are dispatched asynchronously via `services/emailService.js` without blocking request handling:
+- **Provider Adapters**: Selected via `EMAIL_PROVIDER`: `console` (development/tests, logs without raw PII) or `smtp` (Nodemailer using `SMTP_URL`).
+- **Events Dispatching Emails**:
+  - `org.verified`: Sends `org_verified` template to organisation owner when verified by a moderator.
+  - `org.rejected`: Sends `org_rejected` template to organisation owner with rejection reason when rejected by a moderator.
+  - `project.assigned`: Sends `task_assigned` template to selected student upon assignment.
+  - `deadlineReminders` (scheduled daily job): Sends `deadline_reminder` template to assigned students for tasks due within 48 hours.
+  - `password_reset`: Dispatches `password_reset` template containing secure reset link (essential, always delivered).
+- **User Notification Preference**:
+  - `User.emailNotifications` (boolean, default `true`).
+  - Honoured for all non-essential emails (skipped if set to `false`).
+  - Essential recovery emails (`password_reset`) are never skipped.
+- **Reliability & Privacy**:
+  - Automatic retries up to 3 attempts with exponential backoff on delivery failure.
+  - Failure never bubbles into callers or disrupts API responses.
+  - Delivery outcomes recorded in `EmailLog` with a 90-day TTL index.
+  - Recipient emails are hashed and anonymized in logs (`<hash>@<domain>`).
+
 ---
 
 ## Standard Envelopes

@@ -40,7 +40,7 @@
 | 33     | Event bus listeners for project and coin events            | Pending | -          | services/listeners/ handlers for decoupled reactions                                                                                                                    |
 | 34     | Event bus listeners for streaks, notifications, and badges | Pending | -          | Event listeners for user activity and rewards                                                                                                                           |
 | 35     | Scheduled jobs (cron)                                      | Pending | -          | Daily streak evaluations, pass expirations via node-cron                                                                                                                |
-| 36     | Security hardening                                         | Done    | 2026-10-25 | Helmet headers, CORS allowlist, mongo-sanitize, rate limiters (global, auth, ai), cookie utility, and tests.                                                             |
+| 36     | Transactional email service                                | Done    | 2026-11-12 | feat(email): transactional email service                                                                                                |
 | 37     | CAPTCHA verification middleware                            | Pending | -          | Bot mitigation on signup/login with mock provider                                                                                                                       |
 | 38     | Postman collection and environment setup                   | Pending | -          | Complete API collection in docs/postman/                                                                                                                                |
 | 39     | Integration test suite: Auth and user workflows            | Pending | -          | Supertest test suite for authentication and profiles                                                                                                                    |
@@ -179,6 +179,13 @@
   - Built `GET /api/dashboard/student`: returns wallet balance, streak (`{ current, longest, activeToday }`), active tasks (`Assigned`, `Submitted`, `Revision`), recent applications (latest 10 with status and task title), upcoming deadlines (due within 7 days), unread notifications count, recent feedback (latest 3 revealed), and feedback to give (accepted tasks where student hasn't reviewed yet).
   - Built `GET /api/dashboard/requester`: returns task counts across all statuses (defaulting to 0), published tasks with applicant count for each, review queue (`Submitted` tasks with latest submission id), feedback to give (`Accepted` tasks without requester feedback), and organisation status and rating.
   - Enforced strict tenant isolation preventing any cross-user data leakage and role restrictions via `requireRole('student')` and `requireRole('requester')`.
+- Implemented transactional email service (Prompt 36):
+  - Built `src/services/emailService.js` with provider adapters: `console` (logs without raw PII, used in dev/tests) and `smtp` (Nodemailer via `SMTP_URL`), supporting injectable custom adapter for tests.
+  - Fail-safe delivery: `send({ to, template, data, user, isEssential })` never throws into caller; implements up to 3 retries with exponential backoff and records all outcomes to `EmailLog`.
+  - Created `src/models/EmailLog.js` with anonymized recipient addresses (`hashEmail`), attempts counter, status (`sent`, `failed`, `skipped`), and 90-day TTL index.
+  - Created templates in `src/templates/email/` (`org_verified`, `org_rejected`, `password_reset`, `task_assigned`, `deadline_reminder`) with strict HTML escaping across all parameters.
+  - Added `User.emailNotifications` (default true) and honoured it for non-essential emails while strictly guaranteeing delivery for essential password recovery.
+  - Registered `emailListeners` for `org.verified`, `org.rejected`, and `project.assigned` events, and added deadline reminder email dispatch to `deadlineRemindersJob`.
 ## Known gaps
 
 - Streak milestone coins (7-day streak +10, 30-day streak +50) are deferred to Prompt 29.

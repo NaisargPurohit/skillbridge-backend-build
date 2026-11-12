@@ -43,6 +43,10 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    emailNotifications: {
+      type: Boolean,
+      default: true,
+    },
     suspended: {
       type: Boolean,
       default: false,
