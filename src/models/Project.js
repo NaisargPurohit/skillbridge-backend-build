@@ -209,6 +209,8 @@ projectSchema.index({
 });
 projectSchema.index({ 'scopeCard.dueDate': 1 });
 projectSchema.index({ status: 1, publishedAt: -1 });
+projectSchema.index({ assignedTo: 1, status: 1, 'scopeCard.dueDate': 1 });
+projectSchema.index({ createdBy: 1, status: 1 });
 
 export const Project = mongoose.model('Project', projectSchema);
 export default Project;

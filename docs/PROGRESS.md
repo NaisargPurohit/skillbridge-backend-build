@@ -19,7 +19,7 @@
 | 12     | Two-way blind feedback and ratings                         | Done    | 2026-11-03 | models/Feedback.js, rating dimensions validation, 7-day blind reveal mechanics, running average aggregates on StudentProfile and Organisation, and feedback endpoints. |
 | 13     | Project creation and draft management                      | Pending | -          | Requester draft endpoints and validation                                                                                                                                |
 | 14     | Rule-based match scoring engine and preview                | Done    | 2026-11-11 | feat(match): explainable match engine and preview                                                                                                                       |
-| 15     | Project listing, search, filtering, and pagination         | Pending | -          | /api/projects with query filters, pagination, lean()                                              |
+| 15     | Dashboard aggregate endpoints                              | Done    | 2026-11-12 | feat(dashboard): student and requester dashboards                                                                                                                       |
 | 16     | Premium pass model and purchase service                    | Pending | -          | 7-day and 30-day pass purchases via coin ledger                                                                                                                         |
 | 17     | Early access window logic                                  | Pending | -          | 6-hour early access window check for premium users                                                                                                                      |
 | 18     | Scheduled jobs framework and core jobs                    | Done    | 2026-11-03 | models/JobRun.js with (name, key) unique index, src/jobs/index.js (node-cron with Asia/Kolkata), runOnce runner with deterministic keys and failure safety, core jobs (feedbackReveal, deadlineReminders, ghostCheck, draftCleanup), and assignment.ghosted notification listener. |
@@ -173,6 +173,12 @@
     - Mandatory disclaimer footer: `* Note: Effort hours are estimates from the task cards and that the platform does not guarantee skill levels.`
   - Endpoints created: `GET /api/passport/me`, `GET /api/passport/me/pdf`, `GET /api/passport/:userId`, `GET /api/passport/:userId/pdf`.
   - Comprehensive unit and integration test coverage across full access matrix (owner, other student, requester, moderator, anonymous for both visible and hidden profiles), badge rules, unrevealed feedback absence, totals, and PDF content.
+- Implemented dashboard aggregate endpoints (Prompt 15):
+  - Designed `dashboardService` with parallel `Promise.all` execution of independent lean queries and MongoDB aggregations (`$lookup`) guaranteeing O(1) constant query counts as task/application/feedback volume grows.
+  - Added query optimization compound indexes on `Project` (`{ assignedTo: 1, status: 1, 'scopeCard.dueDate': 1 }`, `{ createdBy: 1, status: 1 }`), `Application` (`{ studentId: 1, createdAt: -1 }`), and `Feedback` (`{ toUserId: 1, revealedAt: 1, createdAt: -1 }`).
+  - Built `GET /api/dashboard/student`: returns wallet balance, streak (`{ current, longest, activeToday }`), active tasks (`Assigned`, `Submitted`, `Revision`), recent applications (latest 10 with status and task title), upcoming deadlines (due within 7 days), unread notifications count, recent feedback (latest 3 revealed), and feedback to give (accepted tasks where student hasn't reviewed yet).
+  - Built `GET /api/dashboard/requester`: returns task counts across all statuses (defaulting to 0), published tasks with applicant count for each, review queue (`Submitted` tasks with latest submission id), feedback to give (`Accepted` tasks without requester feedback), and organisation status and rating.
+  - Enforced strict tenant isolation preventing any cross-user data leakage and role restrictions via `requireRole('student')` and `requireRole('requester')`.
 ## Known gaps
 
 - Streak milestone coins (7-day streak +10, 30-day streak +50) are deferred to Prompt 29.

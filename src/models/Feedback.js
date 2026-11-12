@@ -86,6 +86,7 @@ feedbackSchema.index({ projectId: 1, fromUserId: 1 }, { unique: true });
 
 // Query optimization index for scheduled due feedback revelation
 feedbackSchema.index({ revealedAt: 1, revealAt: 1 });
+feedbackSchema.index({ toUserId: 1, revealedAt: 1, createdAt: -1 });
 
 export const Feedback = mongoose.model('Feedback', feedbackSchema);
 export default Feedback;

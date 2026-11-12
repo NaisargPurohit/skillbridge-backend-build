@@ -66,6 +66,7 @@ applicationSchema.index({ projectId: 1, status: 1 });
 
 // Index for sorted application listings: boosted first, then oldest first
 applicationSchema.index({ projectId: 1, boosted: -1, createdAt: 1 });
+applicationSchema.index({ studentId: 1, createdAt: -1 });
 
 export const Application = mongoose.model('Application', applicationSchema);
 export default Application;

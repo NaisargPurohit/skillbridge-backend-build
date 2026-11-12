@@ -2197,3 +2197,168 @@ Generates a single-page PDF document using `pdfkit` containing the verified work
 
 #### Error Responses
 - `404 PASSPORT_NOT_FOUND`: Student not found, profile hidden, or passport visibility disabled.
+
+---
+
+### 47. Get Student Dashboard Aggregates
+
+Returns consolidated dashboard metrics for the authenticated student in a single round-trip.
+
+- **Method**: `GET`
+- **Path**: `/api/dashboard/student`
+- **Auth**: Required (`authenticate`, `requireRole('student')`)
+- **Headers**:
+  - `Cookie: token=<jwt>` or `Authorization: Bearer <jwt>`
+- **Request Body**: None
+
+#### Success Response (`200 OK`)
+```json
+{
+  "success": true,
+  "data": {
+    "wallet": {
+      "balance": 120
+    },
+    "walletBalance": 120,
+    "streak": {
+      "current": 4,
+      "longest": 7,
+      "activeToday": true
+    },
+    "activeTasks": [
+      {
+        "id": "64f1a2b3c4d5e6f7a8b9c0d1",
+        "title": "Build Energy Telemetry Dashboard",
+        "status": "Assigned",
+        "dueDate": "2026-11-20T12:00:00.000Z"
+      }
+    ],
+    "recentApplications": [
+      {
+        "id": "64f1a2b3c4d5e6f7a8b9c0d2",
+        "projectId": "64f1a2b3c4d5e6f7a8b9c0d3",
+        "status": "applied",
+        "taskTitle": "Design Campus Event Poster",
+        "createdAt": "2026-11-12T08:30:00.000Z"
+      }
+    ],
+    "upcomingDeadlines": [
+      {
+        "id": "64f1a2b3c4d5e6f7a8b9c0d1",
+        "title": "Build Energy Telemetry Dashboard",
+        "status": "Assigned",
+        "dueDate": "2026-11-15T12:00:00.000Z"
+      }
+    ],
+    "unreadNotifications": 3,
+    "unreadNotificationsCount": 3,
+    "recentFeedback": [
+      {
+        "id": "64f1a2b3c4d5e6f7a8b9c0d4",
+        "projectId": "64f1a2b3c4d5e6f7a8b9c0d5",
+        "fromRole": "requester",
+        "overall": 5,
+        "ratings": {
+          "quality": 5,
+          "communication": 5,
+          "timeliness": 5
+        },
+        "tags": ["great_communication", "high_quality"],
+        "comment": "Outstanding deliverable provided ahead of schedule.",
+        "revealedAt": "2026-11-10T14:00:00.000Z"
+      }
+    ],
+    "feedbackToGive": [
+      {
+        "id": "64f1a2b3c4d5e6f7a8b9c0d6",
+        "title": "Migrate Database Schema",
+        "status": "Accepted",
+        "acceptedAt": "2026-11-11T10:00:00.000Z"
+      }
+    ]
+  }
+}
+```
+
+#### Error Responses
+- `401 UNAUTHORIZED`: Authentication required.
+- `403 FORBIDDEN`: Non-student user role calling endpoint.
+
+---
+
+### 48. Get Requester Dashboard Aggregates
+
+Returns consolidated dashboard metrics for the authenticated requester in a single round-trip.
+
+- **Method**: `GET`
+- **Path**: `/api/dashboard/requester`
+- **Auth**: Required (`authenticate`, `requireRole('requester')`)
+- **Headers**:
+  - `Cookie: token=<jwt>` or `Authorization: Bearer <jwt>`
+- **Request Body**: None
+
+#### Success Response (`200 OK`)
+```json
+{
+  "success": true,
+  "data": {
+    "taskCounts": {
+      "Draft": 1,
+      "Published": 3,
+      "Assigned": 2,
+      "Submitted": 1,
+      "Revision": 0,
+      "Accepted": 4,
+      "Closed": 2
+    },
+    "publishedTasks": [
+      {
+        "id": "64f1a2b3c4d5e6f7a8b9c0d7",
+        "title": "Solar Panel Audit Analysis",
+        "status": "Published",
+        "dueDate": "2026-11-25T18:00:00.000Z",
+        "applicantCount": 5
+      }
+    ],
+    "reviewQueue": [
+      {
+        "id": "64f1a2b3c4d5e6f7a8b9c0d8",
+        "title": "Campus Tree Mapping",
+        "status": "Submitted",
+        "dueDate": "2026-11-18T18:00:00.000Z",
+        "latestSubmissionId": "64f1a2b3c4d5e6f7a8b9c0d9",
+        "submissionId": "64f1a2b3c4d5e6f7a8b9c0d9"
+      }
+    ],
+    "feedbackToGive": [
+      {
+        "id": "64f1a2b3c4d5e6f7a8b9c0da",
+        "title": "Water Consumption Report",
+        "status": "Accepted",
+        "acceptedAt": "2026-11-11T16:00:00.000Z"
+      }
+    ],
+    "organisation": {
+      "id": "64f1a2b3c4d5e6f7a8b9c0db",
+      "name": "Green Campus Initiative",
+      "status": "verified",
+      "ratingAvg": 4.8,
+      "ratingCount": 6,
+      "rating": {
+        "average": 4.8,
+        "count": 6
+      }
+    },
+    "organisationStatus": "verified",
+    "organisationRating": {
+      "average": 4.8,
+      "count": 6
+    }
+  }
+}
+```
+
+#### Error Responses
+- `401 UNAUTHORIZED`: Authentication required.
+- `403 FORBIDDEN`: Non-requester user role calling endpoint.
+
