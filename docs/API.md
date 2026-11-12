@@ -55,6 +55,24 @@ Transactional emails are dispatched asynchronously via `services/emailService.js
   - Delivery outcomes recorded in `EmailLog` with a 90-day TTL index.
   - Recipient emails are hashed and anonymized in logs (`<hash>@<domain>`).
 
+### 7. CAPTCHA Verification
+Server-side CAPTCHA verification protects public, abuse-prone authentication routes against automated bot spam and brute-force attempts:
+- **Provider Choices**: Selected via `CAPTCHA_PROVIDER`:
+  - `off` (or `mock`): Verification passes through without requiring a token (used in development and automated testing).
+  - `turnstile`: Cloudflare Turnstile verification (`https://challenges.cloudflare.com/turnstile/v0/siteverify`).
+  - `recaptcha`: Google reCAPTCHA verification (`https://www.google.com/recaptcha/api/siteverify`).
+- **Protected Routes**:
+  - `POST /api/auth/register` (before registration handler).
+  - `POST /api/auth/forgot-password` (after rate limiter, before reset link dispatch).
+- **Frontend Widget Integration**:
+  - The client application embeds the corresponding provider widget (e.g. Cloudflare Turnstile or Google reCAPTCHA widget).
+  - Upon challenge completion, the frontend widget obtains a response token and sends it in the JSON request body as `captchaToken`.
+- **Security & Reliability Rules**:
+  - Verification secrets (`CAPTCHA_SECRET`) are kept strictly on the backend and never exposed to the client.
+  - Verification requests to the provider API enforce a strict 5-second timeout (`AbortSignal.timeout(5000)`).
+  - Missing or invalid `captchaToken` returns `400 CAPTCHA_FAILED`.
+  - In production mode, any verification provider outage fails closed (rejects with `400 CAPTCHA_FAILED`) and logs the failure.
+
 ---
 
 ## Standard Envelopes

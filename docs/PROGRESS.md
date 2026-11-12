@@ -42,7 +42,7 @@
 | 35     | Scheduled jobs (cron)                                      | Pending | -          | Daily streak evaluations, pass expirations via node-cron                                                                                                                |
 | 36     | Transactional email service                                | Done    | 2026-11-12 | feat(email): transactional email service                                                                                                |
 | 37     | Forgot password and reset                                  | Done    | 2026-11-12 | feat(auth): password reset                                                                                                              |
-| 38     | Postman collection and environment setup                   | Pending | -          | Complete API collection in docs/postman/                                                                                                                                |
+| 38     | CAPTCHA verification                                       | Done    | 2026-11-12 | feat(security): captcha verification                                                                                                    |
 | 39     | Integration test suite: Auth and user workflows            | Pending | -          | Supertest test suite for authentication and profiles                                                                                                                    |
 | 40     | Integration test suite: Project lifecycle                  | Pending | -          | Supertest test suite for end-to-end state transitions                                                                                                                   |
 | 41     | Integration test suite: Ledger and economy                 | Pending | -          | Supertest and unit tests for coin rules and concurrency                                                                                                                 |
@@ -191,6 +191,11 @@
   - Built `POST /api/auth/forgot-password` protected by `authLimiter`: always returns 202 Accepted with identical generic message for known and unknown accounts, running comparable cryptographic calculations for non-existent emails to prevent timing discrepancy attacks.
   - Dispatches `password_reset` email linking to `${CLIENT_ORIGIN}/reset-password?token=${rawToken}` marked as essential to bypass user notification opt-out.
   - Built `POST /api/auth/reset-password`: validates password strength rule (>= 8 chars, >= 1 letter, >= 1 number), validates single-use unexpired token by hash, sets bcrypt cost 12 password hash, marks token used, deletes all other reset tokens for the user, and increments `User.tokenVersion` to invalidate all prior sessions.
+- Implemented server-side CAPTCHA verification middleware (Prompt 38):
+  - Created `src/middleware/verifyCaptcha.js` supporting provider adapters: `off`/`mock` (passthrough for dev/test), `turnstile` (Cloudflare Turnstile), and `recaptcha` (Google reCAPTCHA).
+  - Applied to public abuse-prone endpoints: `POST /api/auth/register` (before handler) and `POST /api/auth/forgot-password` (after rate limiter and before handler).
+  - Enforced server-side secret management with 5-second verification timeout (`AbortSignal.timeout(5000)`).
+  - Enforced fail-closed security policy in production mode where provider timeouts or outages reject with `400 CAPTCHA_FAILED` and log the outage.
 ## Known gaps
 
 - Streak milestone coins (7-day streak +10, 30-day streak +50) are deferred to Prompt 29.
