@@ -2661,4 +2661,64 @@ When an endpoint is protected with `requirePremium(featureKey)`, unauthenticated
 ```
 Moderators bypass this check automatically.
 
+---
+
+## 19. Coin Stake for Paid Tasks
+
+Integrity mechanism requiring student coin stakes when applying to Paid tasks.
+
+### 19.1 Paid Task Stake Policy & Guards
+- **Coin Stake Requirement**: Applying to projects with `compensation: 'paid'` requires a 30-coin hold (`ECONOMY.PAID_WORK_STAKE`).
+- **Insufficient Coins**: If the student's balance is less than 30 coins, the API returns `409 INSUFFICIENT_COINS` and creates no application.
+- **Volunteer Tasks**: Volunteer tasks require zero stake coins and do not touch coin balances.
+- **Lifecycle Settlements**:
+  - **Release**: Hold is released (coins restored +30) on `application.rejected`, `application.withdrawn`, or `submission.accepted`.
+  - **Forfeit**: Hold is forfeited (coins lost, 0 delta) on `assignment.ghosted`.
+  - **Selection Lock**: Once selected for a paid task, students cannot withdraw (`409 WITHDRAW_BLOCKED`) and must contact the requester.
+- **Notifications**: Student receives an in-app notification when a stake is released or forfeited.
+
+### 19.2 Get My Stakes
+- **Method / Path**: `GET /api/stakes/me`
+- **Auth**: Required (`authenticate`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "active": [
+      {
+        "id": "64f1a2b3c4d5e6f7a8b9c0d1",
+        "applicationId": "64f1a2b3c4d5e6f7a8b9c0d2",
+        "projectId": "64f1a2b3c4d5e6f7a8b9c0d3",
+        "projectTitle": "Paid Web Development Task",
+        "amount": 30,
+        "status": "active",
+        "createdAt": "2026-11-13T10:00:00.000Z"
+      }
+    ],
+    "released": [
+      {
+        "id": "64f1a2b3c4d5e6f7a8b9c0d4",
+        "applicationId": "64f1a2b3c4d5e6f7a8b9c0d5",
+        "projectId": "64f1a2b3c4d5e6f7a8b9c0d6",
+        "projectTitle": "Completed Paid Task",
+        "amount": 30,
+        "status": "released",
+        "createdAt": "2026-11-10T10:00:00.000Z",
+        "releasedAt": "2026-11-12T14:00:00.000Z"
+      }
+    ],
+    "forfeited": [],
+    "totalHeld": 30,
+    "totalReleased": 30,
+    "totalForfeited": 0
+  }
+}
+```
+- **Error Responses**:
+  - `401 UNAUTHORIZED`: Authentication required.
+
+
 

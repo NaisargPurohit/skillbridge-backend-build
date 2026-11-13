@@ -4,6 +4,7 @@ import config from './config/env.js';
 import { runProductionSafetyChecks } from './config/productionChecks.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { registerListeners } from './services/listeners/index.js';
+import { registerPaidStakeGuard } from './services/stakeService.js';
 import { startJobs, stopJobs } from './jobs/index.js';
 import { createApp } from './app.js';
 import { logger } from './utils/logger.js';
@@ -59,8 +60,9 @@ export const startServer = async () => {
     // 2. Connect to MongoDB database
     await connectDB();
 
-    // 3. Register event bus listeners
+    // 3. Register event bus listeners and apply guards
     registerListeners();
+    registerPaidStakeGuard();
 
     // 4. Create express application
     const app = createApp();
