@@ -4,4 +4,5 @@ export default {
   testMatch: ['**/tests/**/*.test.js'],
   verbose: true,
   testTimeout: 60000,
+  maxWorkers: 4,
 };

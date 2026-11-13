@@ -156,7 +156,7 @@ export const earn = async (userId, amount, reason, refId, meta = {}, options = {
  * @param {Object} [meta={}]
  * @returns {Promise<Object>} Created or existing ledger document
  */
-export const spend = async (userId, amount, reason, refId, meta = {}) => {
+export const spend = async (userId, amount, reason, refId, meta = {}, options = {}) => {
   if (!Number.isInteger(amount) || amount <= 0) {
     throw new AppError(400, 'INVALID_AMOUNT', 'Spend amount must be a positive integer');
   }
@@ -173,6 +173,56 @@ export const spend = async (userId, amount, reason, refId, meta = {}) => {
     return existing;
   }
 
+  const executeSpend = async (activeSession) => {
+    // Re-check idempotency inside transaction
+    const existingInTx = await CoinLedger.findOne({ userId, reason, refId }).session(activeSession);
+    if (existingInTx) {
+      return { entry: existingInTx, isNew: false };
+    }
+
+    // Conditional atomic deduction: only update if coinBalance >= amount
+    const updatedUser = await User.findOneAndUpdate(
+      { _id: userId, coinBalance: { $gte: amount } },
+      { $inc: { coinBalance: -amount } },
+      { new: true, session: activeSession }
+    );
+
+    if (!updatedUser) {
+      const userExists = await User.exists({ _id: userId }).session(activeSession);
+      if (!userExists) {
+        throw new AppError(404, 'USER_NOT_FOUND', 'User not found');
+      }
+      throw new AppError(409, 'INSUFFICIENT_COINS', 'Insufficient coin balance');
+    }
+
+    const balanceAfter = updatedUser.coinBalance;
+    const [created] = await CoinLedger.create(
+      [
+        {
+          userId,
+          delta: -amount,
+          type: 'spend',
+          reason,
+          refId,
+          balanceAfter,
+          meta,
+          createdAt: now(),
+        },
+      ],
+      { session: activeSession }
+    );
+
+    return { entry: created, isNew: true };
+  };
+
+  if (options.session) {
+    const { entry, isNew } = await executeSpend(options.session);
+    if (isNew) {
+      emit(EVENTS.COIN_CHANGED, { userId: String(userId), delta: -amount, reason });
+    }
+    return entry;
+  }
+
   const session = await mongoose.startSession();
 
   try {
@@ -180,47 +230,9 @@ export const spend = async (userId, amount, reason, refId, meta = {}) => {
     let isNew = false;
 
     await session.withTransaction(async () => {
-      // Re-check idempotency inside transaction
-      const existingInTx = await CoinLedger.findOne({ userId, reason, refId }).session(session);
-      if (existingInTx) {
-        entry = existingInTx;
-        return;
-      }
-
-      // Conditional atomic deduction: only update if coinBalance >= amount
-      const updatedUser = await User.findOneAndUpdate(
-        { _id: userId, coinBalance: { $gte: amount } },
-        { $inc: { coinBalance: -amount } },
-        { new: true, session }
-      );
-
-      if (!updatedUser) {
-        const userExists = await User.exists({ _id: userId }).session(session);
-        if (!userExists) {
-          throw new AppError(404, 'USER_NOT_FOUND', 'User not found');
-        }
-        throw new AppError(409, 'INSUFFICIENT_COINS', 'Insufficient coin balance');
-      }
-
-      const balanceAfter = updatedUser.coinBalance;
-      const [created] = await CoinLedger.create(
-        [
-          {
-            userId,
-            delta: -amount,
-            type: 'spend',
-            reason,
-            refId,
-            balanceAfter,
-            meta,
-            createdAt: now(),
-          },
-        ],
-        { session }
-      );
-
-      entry = created;
-      isNew = true;
+      const result = await executeSpend(session);
+      entry = result.entry;
+      isNew = result.isNew;
     });
 
     if (isNew) {
@@ -248,9 +260,10 @@ export const spend = async (userId, amount, reason, refId, meta = {}) => {
  * @param {string} reason
  * @param {string} refId
  * @param {Object} [meta={}]
+ * @param {Object} [options={}]
  * @returns {Promise<Object>} Created or existing ledger document
  */
-export const hold = async (userId, amount, reason, refId, meta = {}) => {
+export const hold = async (userId, amount, reason, refId, meta = {}, options = {}) => {
   if (!Number.isInteger(amount) || amount <= 0) {
     throw new AppError(400, 'INVALID_AMOUNT', 'Hold amount must be a positive integer');
   }
@@ -267,6 +280,56 @@ export const hold = async (userId, amount, reason, refId, meta = {}) => {
     return existing;
   }
 
+  const executeHold = async (activeSession) => {
+    // Re-check idempotency inside transaction
+    const existingInTx = await CoinLedger.findOne({ userId, reason, refId }).session(activeSession);
+    if (existingInTx) {
+      return { entry: existingInTx, isNew: false };
+    }
+
+    // Conditional atomic deduction: only update if coinBalance >= amount
+    const updatedUser = await User.findOneAndUpdate(
+      { _id: userId, coinBalance: { $gte: amount } },
+      { $inc: { coinBalance: -amount } },
+      { new: true, session: activeSession }
+    );
+
+    if (!updatedUser) {
+      const userExists = await User.exists({ _id: userId }).session(activeSession);
+      if (!userExists) {
+        throw new AppError(404, 'USER_NOT_FOUND', 'User not found');
+      }
+      throw new AppError(409, 'INSUFFICIENT_COINS', 'Insufficient coin balance');
+    }
+
+    const balanceAfter = updatedUser.coinBalance;
+    const [created] = await CoinLedger.create(
+      [
+        {
+          userId,
+          delta: -amount,
+          type: 'hold',
+          reason,
+          refId,
+          balanceAfter,
+          meta,
+          createdAt: now(),
+        },
+      ],
+      { session: activeSession }
+    );
+
+    return { entry: created, isNew: true };
+  };
+
+  if (options.session) {
+    const { entry, isNew } = await executeHold(options.session);
+    if (isNew) {
+      emit(EVENTS.COIN_CHANGED, { userId: String(userId), delta: -amount, reason });
+    }
+    return entry;
+  }
+
   const session = await mongoose.startSession();
 
   try {
@@ -274,47 +337,9 @@ export const hold = async (userId, amount, reason, refId, meta = {}) => {
     let isNew = false;
 
     await session.withTransaction(async () => {
-      // Re-check idempotency inside transaction
-      const existingInTx = await CoinLedger.findOne({ userId, reason, refId }).session(session);
-      if (existingInTx) {
-        entry = existingInTx;
-        return;
-      }
-
-      // Conditional atomic deduction: only update if coinBalance >= amount
-      const updatedUser = await User.findOneAndUpdate(
-        { _id: userId, coinBalance: { $gte: amount } },
-        { $inc: { coinBalance: -amount } },
-        { new: true, session }
-      );
-
-      if (!updatedUser) {
-        const userExists = await User.exists({ _id: userId }).session(session);
-        if (!userExists) {
-          throw new AppError(404, 'USER_NOT_FOUND', 'User not found');
-        }
-        throw new AppError(409, 'INSUFFICIENT_COINS', 'Insufficient coin balance');
-      }
-
-      const balanceAfter = updatedUser.coinBalance;
-      const [created] = await CoinLedger.create(
-        [
-          {
-            userId,
-            delta: -amount,
-            type: 'hold',
-            reason,
-            refId,
-            balanceAfter,
-            meta,
-            createdAt: now(),
-          },
-        ],
-        { session }
-      );
-
-      entry = created;
-      isNew = true;
+      const result = await executeHold(session);
+      entry = result.entry;
+      isNew = result.isNew;
     });
 
     if (isNew) {

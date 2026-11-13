@@ -2482,3 +2482,113 @@ Returns consolidated dashboard metrics for the authenticated requester in a sing
 - `401 UNAUTHORIZED`: Authentication required.
 - `403 FORBIDDEN`: Non-requester user role calling endpoint.
 
+---
+
+## 18. Premium Pass Engine
+
+Endpoints and middleware gating premium platform features via SkillCoins.
+
+### 18.1 Get Premium Pricing & Features
+- **Method / Path**: `GET /api/premium/pricing`
+- **Auth**: Public / None
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "plans": [
+      {
+        "plan": "7d",
+        "days": 7,
+        "coins": 60,
+        "description": "7-day premium access"
+      },
+      {
+        "plan": "30d",
+        "days": 30,
+        "coins": 150,
+        "description": "30-day premium access"
+      }
+    ],
+    "features": [
+      { "key": "explainable_match", "name": "Explainable Match", "description": "AI and breakdown for task matches" },
+      { "key": "profile_views", "name": "Profile Views", "description": "See who viewed your student profile" },
+      { "key": "proposal_helper", "name": "Proposal Helper", "description": "AI assistant for drafting task proposals" },
+      { "key": "analytics", "name": "Analytics", "description": "In-depth performance and activity analytics" },
+      { "key": "roadmap", "name": "Roadmap", "description": "Personalised skill and learning roadmap" },
+      { "key": "resume", "name": "Resume Generator", "description": "Export verified skill and experience resume" },
+      { "key": "saved_searches", "name": "Saved Searches", "description": "Save search filters and get alerts" },
+      { "key": "team_tasks", "name": "Team Tasks", "description": "Collaborate with peers on team tasks" },
+      { "key": "streak_freeze", "name": "Streak Freeze", "description": "Protect your active streak during missed days" },
+      { "key": "early_access", "name": "Early Access", "description": "6-hour early access window to newly published tasks" }
+    ]
+  }
+}
+```
+
+### 18.2 Get Premium Status
+- **Method / Path**: `GET /api/premium/status`
+- **Auth**: Bearer token or HTTP-only auth cookie (`authenticate`)
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "isPremium": true,
+    "premiumUntil": "2026-11-20T12:00:00.000Z",
+    "balance": 40
+  }
+}
+```
+- **Error Responses**:
+  - `401 UNAUTHORIZED`: Authentication required.
+
+### 18.3 Purchase Premium Pass
+- **Method / Path**: `POST /api/premium/purchase`
+- **Auth**: Bearer token or HTTP-only auth cookie (`authenticate`)
+- **Headers**:
+  - `Idempotency-Key`: Required string (e.g. UUID)
+- **Request Body**:
+```json
+{
+  "plan": "7d"
+}
+```
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "isPremium": true,
+    "premiumUntil": "2026-11-20T12:00:00.000Z",
+    "balance": 40
+  }
+}
+```
+- **Error Responses**:
+  - `400 IDEMPOTENCY_KEY_REQUIRED`: Header `Idempotency-Key` missing or empty.
+  - `400 VALIDATION_ERROR`: Invalid plan (must be `7d` or `30d`).
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `409 INSUFFICIENT_COINS`: User balance is lower than plan cost.
+
+### 18.4 Premium Feature Guard Middleware (`requirePremium(featureKey)`)
+When an endpoint is protected with `requirePremium(featureKey)`, unauthenticated users receive `401 UNAUTHORIZED`. Students without an active pass receive `403 PREMIUM_REQUIRED`:
+```json
+{
+  "success": false,
+  "error": {
+    "code": "PREMIUM_REQUIRED",
+    "message": "Active premium pass required",
+    "details": {
+      "feature": "explainable_match",
+      "plans": [
+        { "plan": "7d", "days": 7, "coins": 60, "description": "7-day premium access" },
+        { "plan": "30d", "days": 30, "coins": 150, "description": "30-day premium access" }
+      ]
+    }
+  }
+}
+```
+Moderators bypass this check automatically.
+
+
