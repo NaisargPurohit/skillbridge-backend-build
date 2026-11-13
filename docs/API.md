@@ -2270,14 +2270,43 @@ Same JSON response structure as `/api/passport/me`.
 
 ---
 
-### 51. Download or View Impact Passport PDF
+### 51. Download My Impact Passport PDF
 
-Generates a single-page PDF document using `pdfkit` containing the verified work history, totals, earned badges, skills, and mandatory estimate disclaimer footer.
+Generates a single-page PDF document using `pdfkit` containing the verified work history, totals, earned badges, skills, and mandatory estimate disclaimer footer for the authenticated student.
 
 - **Method**: `GET`
-- **Path**: `/api/passport/:userId/pdf` (or `/api/passport/me/pdf` for authenticated student)
-- **Auth**: Optional for public endpoint; required for `/me/pdf`.
+- **Path**: `/api/passport/me/pdf`
+- **Auth**: Required (`authenticate`, `role: student`)
+- **Headers**:
+  - `Cookie: token=<jwt>` or `Authorization: Bearer <jwt>`
+- **Request Body**: None
+- **Response Headers**:
+  - `Content-Type`: `application/pdf`
+  - `Content-Disposition`: `inline; filename="passport-<userId>.pdf"`
+  - `Content-Length`: `<buffer length>`
+- **Response Body**: Binary PDF stream starting with `%PDF-1.3` (or higher).
+- **Mandatory Footer**:
+  - `* Note: Effort hours are estimates from the task cards and that the platform does not guarantee skill levels.`
+
+#### Error Responses
+- `401 UNAUTHORIZED`: Authentication required.
+- `403 FORBIDDEN`: Non-student user role calling endpoint.
+- `404 PASSPORT_NOT_FOUND`: Student profile not found.
+
+---
+
+### 52. Download Public Impact Passport PDF by User ID
+
+Generates a single-page PDF document using `pdfkit` containing the verified work history, totals, earned badges, skills, and mandatory estimate disclaimer footer for any student by user ID, enforcing student profile privacy rules.
+
+- **Method**: `GET`
+- **Path**: `/api/passport/:userId/pdf`
+- **Auth**: Optional (`optionalAuth`).
 - **Access Control Matrix**: Identical to `GET /api/passport/:userId`.
+  - Visible profile (`hidden: false`, `passportVisible: true`): Allowed for owner, moderator, other student, requester, and anonymous visitors.
+  - Hidden profile (`hidden: true`): 404 for all third-party visitors and anonymous requests. Accessible strictly by owner and moderators.
+  - Hidden passport (`passportVisible: false`): 404 for all third-party visitors and anonymous requests. Accessible strictly by owner and moderators.
+- **Request Body**: None
 - **Response Headers**:
   - `Content-Type`: `application/pdf`
   - `Content-Disposition`: `inline; filename="passport-<userId>.pdf"`
@@ -2291,7 +2320,7 @@ Generates a single-page PDF document using `pdfkit` containing the verified work
 
 ---
 
-### 52. Get Student Dashboard Aggregates
+### 53. Get Student Dashboard Aggregates
 
 Returns consolidated dashboard metrics for the authenticated student in a single round-trip.
 
@@ -2377,7 +2406,7 @@ Returns consolidated dashboard metrics for the authenticated student in a single
 
 ---
 
-### 53. Get Requester Dashboard Aggregates
+### 54. Get Requester Dashboard Aggregates
 
 Returns consolidated dashboard metrics for the authenticated requester in a single round-trip.
 

@@ -25,6 +25,10 @@ const DEFAULT_PASSWORD = 'Password123!';
  * Every seeded name is strictly prefixed with [SAMPLE].
  */
 export const seed = async () => {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Refusing to seed demo data in production (NODE_ENV=production)');
+  }
+
   logger.info('Starting idempotent database seed...');
 
   // 1. Seed Moderator
@@ -624,12 +628,16 @@ export const seed = async () => {
 if (process.argv[1] && (process.argv[1].endsWith('seed.js') || process.argv[1].includes('scripts\\seed.js') || process.argv[1].includes('scripts/seed.js'))) {
   (async () => {
     try {
+      if (process.env.NODE_ENV === 'production') {
+        logger.error('Refusing to seed demo data in production (NODE_ENV=production)');
+        process.exit(1);
+      }
       await connectDB();
       await seed();
       await disconnectDB();
       process.exit(0);
     } catch (err) {
-      logger.error({ err }, 'Failed to seed demo database');
+      logger.error({ err: err.message }, 'Failed to seed demo database');
       if (mongoose.connection.readyState !== 0) {
         await disconnectDB();
       }

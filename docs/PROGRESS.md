@@ -206,6 +206,7 @@
     - Fixed typo in `src/services/listeners/notificationListeners.js` line 225 where notification `link` for `feedback.revealed` was set to regex literal `/projects/` instead of template string `` `/projects/${payload.projectId}` ``.
     - Replaced fixed timeouts in `tests/unit/earningListeners.test.js` with polling `waitFor` helpers to eliminate intermittent race conditions under high CPU load and test coverage runs.
     - Added safe null-check on `mongoReplSet` in `tests/integration/passwordReset.test.js` `afterAll` hook to prevent unhandled TypeError if connection is interrupted.
+    - Core freeze checkpoint fixes: enforced production environment guard in `scripts/seed.js` with refusal unit test in `tests/unit/seed.test.js`, documented exact source line numbers for the 4 premium hooks in `docs/CORE_FREEZE_REPORT.md`, and split `GET /api/passport/me/pdf` into Section 51 of `docs/API.md` for complete 1-to-1 matching across all 54 mounted routes.
 ## Known gaps
 
 - Streak milestone coins (7-day streak +10, 30-day streak +50) are deferred to Prompt 29.

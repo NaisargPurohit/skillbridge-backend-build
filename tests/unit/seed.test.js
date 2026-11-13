@@ -99,4 +99,16 @@ describe('Unit: scripts/seed.js (Demo Seed Data & Idempotency)', () => {
     const projects = await Project.find({});
     expect(projects).toHaveLength(12);
   });
+
+  test('refuses to run when NODE_ENV is production and throws exact error', async () => {
+    const originalEnv = process.env.NODE_ENV;
+    try {
+      process.env.NODE_ENV = 'production';
+      await expect(seed()).rejects.toThrow(
+        'Refusing to seed demo data in production (NODE_ENV=production)'
+      );
+    } finally {
+      process.env.NODE_ENV = originalEnv;
+    }
+  });
 });

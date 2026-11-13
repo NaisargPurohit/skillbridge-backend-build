@@ -16,7 +16,7 @@ The full end-to-end journey has been validated via an automated end-to-end Super
 
 ## 2. API Endpoints Inventory
 
-The platform exposes **53 API endpoints** under the `/api` namespace, organized into 16 functional modules:
+The platform exposes **54 API endpoints** under the `/api` namespace, organized into 16 functional modules:
 
 | # | Method | Path | Auth / Role | Description |
 |---|--------|------|-------------|-------------|
@@ -69,17 +69,18 @@ The platform exposes **53 API endpoints** under the `/api` namespace, organized 
 | 47 | `GET` | `/api/streak` | Authenticated | Current streak, longest streak, and active today status |
 | 48 | `GET` | `/api/streak/calendar` | Authenticated | Day-by-day active calendar for target month in Asia/Kolkata timezone |
 | 49 | `GET` | `/api/passport/me` | Student | Authenticated student's own Impact Passport data |
-| 50 | `GET` | `/api/passport/:userId` | Optional Auth | Public Impact Passport (404 on hidden profiles) |
-| 51 | `GET` | `/api/passport/:userId/pdf` | Optional Auth | Single-page PDF export with verified work and disclaimer footer |
-| 52 | `GET` | `/api/dashboard/student` | Student | Aggregated student dashboard metrics in O(1) database queries |
-| 53 | `GET` | `/api/dashboard/requester` | Requester | Aggregated requester dashboard metrics and review queue |
+| 50 | `GET` | `/api/passport/me/pdf` | Student | Single-page PDF export of authenticated student's own passport |
+| 51 | `GET` | `/api/passport/:userId` | Optional Auth | Public Impact Passport (404 on hidden profiles) |
+| 52 | `GET` | `/api/passport/:userId/pdf` | Optional Auth | Single-page PDF export with verified work and disclaimer footer |
+| 53 | `GET` | `/api/dashboard/student` | Student | Aggregated student dashboard metrics in O(1) database queries |
+| 54 | `GET` | `/api/dashboard/requester` | Requester | Aggregated requester dashboard metrics and review queue |
 
 ---
 
 ## 3. Test Suite Inventory and Results
 
 - **Total Test Suites**: 42 passed (100%)
-- **Total Tests**: 468 passed (100%)
+- **Total Tests**: 469 passed (100%)
 - **Failing Tests**: 0
 - **Execution Time**: ~27-30s
 
@@ -136,8 +137,9 @@ Every single service exceeds the 70% statement and line coverage requirement.
 
 To enable monetization, premium passes, early access windows, and staking mechanics without altering core business workflows, four central premium hooks have been pre-architected and tested:
 
-### 1. `applyGuards` (`src/services/applyGuards.js`)
-- **Location**: Executed sequentially inside `applicationService.applyToProject()` before persisting an application.
+### 1. `applyGuards`
+- **Definition**: Defined in `src/services/applyGuards.js` lines 7–44 (registry array `guards` line 7, `register` function lines 14–19, `runGuards` runner lines 26–30, `clearGuards` lines 35–37, `getGuards` line 44).
+- **Usage**: Used in `src/services/applicationService.js` line 83 (executed sequentially inside `applyToProject`: `await runGuards({ project, student: user, application: applicationData });`).
 - **Capabilities**:
   - Allows registration of asynchronous guard functions `async ({ project, student, application })`.
   - Halts execution and aborts application creation with standard error envelopes if any guard throws `AppError`.
@@ -146,24 +148,29 @@ To enable monetization, premium passes, early access windows, and staking mechan
     - Standalone 10-coin application boosts (limited to 1 per week).
     - Weekly student application quotas for non-premium members.
 
-### 2. `buildVisibilityFilter` (`src/services/visibility.js`)
-- **Location**: Injected into `projectSearchService.search()` and `applicationService.applyToProject()`.
+### 2. `buildVisibilityFilter`
+- **Definition**: Defined in `src/services/visibility.js` lines 12–20 (`export const buildVisibilityFilter = (user = null, currentTime = null) => { ... }`).
+- **Usage**:
+  - Used in `src/services/projectSearchService.js` line 27 (inside `buildProjectFilter`: `const baseFilter = buildVisibilityFilter(user, currentTime);`).
+  - Used in `src/services/applicationService.js` line 45 (inside `applyToProject`: `...buildVisibilityFilter(user, now()),`).
+  - Used in `src/services/matchQueryService.js` line 67 (inside `findEligibleProjects`: `const baseFilter = buildVisibilityFilter(user, currentTime);`).
 - **Capabilities**:
   - Pure query filter generator accepting `(user, currentTime)`.
   - Guarantees non-premium users only view tasks outside early access windows.
   - Pre-wired for:
     - 6-hour early access window for premium pass holders on newly published tasks (`publishedAt` <= `now - 6h` for non-premium; `publishedAt` <= `now` for premium).
 
-### 3. `profile.viewed` (`src/utils/events.js`)
-- **Location**: Emitted in `studentController.getStudentById()` whenever a user profile is viewed by someone other than the owner.
-- **Payload**: `{ studentId, viewerId, viewerRole, source: 'direct' }`.
+### 3. `profile.viewed`
+- **Definition**: Defined in `src/utils/events.js` line 6 (`PROFILE_VIEWED: 'profile.viewed'`).
+- **Emission**: Emitted in `src/services/studentService.js` lines 322–328 (inside `getStudentById`, emitted when viewed by someone other than the profile owner: `emit(EVENTS.PROFILE_VIEWED, { studentId: studentUser._id.toString(), viewerId: viewer ? viewer._id.toString() : null, viewerRole: viewer ? viewer.role : 'anonymous', source: 'direct' });`).
 - **Capabilities**:
   - Provides decoupled event emission for who viewed your profile analytics.
   - Ready for premium insights features (e.g. notifying students when campus organisations view their portfolio).
 
-### 4. `assignment.ghosted` (`src/utils/events.js`)
-- **Location**: Emitted by the daily background job `ghostCheck` (`src/jobs/ghostCheckJob.js`) when an assigned task has no submissions >3 days after `dueDate`.
-- **Payload**: `{ projectId, projectTitle, studentId, requesterId }`.
+### 4. `assignment.ghosted`
+- **Definition**: Defined in `src/utils/events.js` line 22 (`ASSIGNMENT_GHOSTED: 'assignment.ghosted'`).
+- **Emission**: Emitted in `src/jobs/ghostCheckJob.js` lines 45–50 (inside `ghostCheckJob`, emitted when an assigned task exceeds 3 days past due with no submissions: `emit(EVENTS.ASSIGNMENT_GHOSTED, { projectId: updated._id.toString(), studentId: updated.assignedTo.toString(), requesterId: updated.createdBy ? updated.createdBy.toString() : undefined, projectTitle: updated.scopeCard?.title });`).
+- **Usage**: Handled in `src/services/listeners/notificationListeners.js` lines 233–264 (listener subscribed on `EVENTS.ASSIGNMENT_GHOSTED` dispatching in-app notifications to student and requester).
 - **Capabilities**:
   - In-app notification dispatched to both student and requester.
   - Pre-wired for:
@@ -203,5 +210,5 @@ The following features are purposefully deferred to subsequent prompts and do no
 
 1. **Postman Collection**: `docs/postman/skillbridge.postman_collection.json` (55 requests grouped across 16 feature folders with automated test scripts asserting status codes and standard envelopes).
 2. **Postman Environment**: `docs/postman/skillbridge.postman_environment.json` (Variables for `baseUrl`, `studentToken`, `requesterToken`, `moderatorToken`, `projectId`, `orgId`, etc.).
-3. **API Documentation**: `docs/API.md` (Consistent specification for all 53 endpoints with request/response schemas, error codes, and headers).
+3. **API Documentation**: `docs/API.md` (Consistent specification for all 54 endpoints with request/response schemas, error codes, and headers).
 4. **Demo Data Seed Script**: `scripts/seed.js` (Idempotent seeder creating 1 moderator, 2 organisations, 6 students, and 12 tasks in different states with `[SAMPLE]` prefix).
