@@ -34,6 +34,16 @@ describe('Unit: Earning Event Listeners and Coin Rewards', () => {
     await Feedback.deleteMany({});
   });
 
+  const waitFor = async (predicate, timeoutMs = 3000, intervalMs = 25) => {
+    const start = Date.now();
+    while (Date.now() - start < timeoutMs) {
+      await new Promise((resolve) => setTimeout(resolve, intervalMs));
+      const result = await predicate();
+      if (result) return result;
+    }
+    return predicate();
+  };
+
   const createStudent = async (balance = 0) => {
     return User.create({
       name: 'Test Student',
@@ -62,8 +72,7 @@ describe('Unit: Earning Event Listeners and Coin Rewards', () => {
 
       emit(EVENTS.PROFILE_COMPLETED, { userId: student._id.toString() });
 
-      // Allow event bus microtask to complete
-      await new Promise((r) => setTimeout(r, 100));
+      await waitFor(async () => (await ledgerService.getBalance(student._id)) === 10);
 
       const balance = await ledgerService.getBalance(student._id);
       expect(balance).toBe(ECONOMY.PROFILE_COMPLETE); // 10
@@ -82,7 +91,7 @@ describe('Unit: Earning Event Listeners and Coin Rewards', () => {
       const student = await createStudent(0);
 
       emit(EVENTS.PROFILE_COMPLETED, { userId: student._id.toString() });
-      await new Promise((r) => setTimeout(r, 50));
+      await waitFor(async () => (await ledgerService.getBalance(student._id)) === 10);
 
       // Emit second time
       emit(EVENTS.PROFILE_COMPLETED, { userId: student._id.toString() });
@@ -110,7 +119,7 @@ describe('Unit: Earning Event Listeners and Coin Rewards', () => {
         submissionId: new mongoose.Types.ObjectId().toString(),
       });
 
-      await new Promise((r) => setTimeout(r, 100));
+      await waitFor(async () => (await ledgerService.getBalance(student._id)) === 35);
 
       const balance = await ledgerService.getBalance(student._id);
       expect(balance).toBe(35); // 20 + 15
@@ -144,7 +153,7 @@ describe('Unit: Earning Event Listeners and Coin Rewards', () => {
         studentId: student._id.toString(),
         projectId: project1,
       });
-      await new Promise((r) => setTimeout(r, 100));
+      await waitFor(async () => (await ledgerService.getBalance(student._id)) === 35);
       expect(await ledgerService.getBalance(student._id)).toBe(35);
 
       // Second accepted task: +20 only = 55
@@ -152,7 +161,7 @@ describe('Unit: Earning Event Listeners and Coin Rewards', () => {
         studentId: student._id.toString(),
         projectId: project2,
       });
-      await new Promise((r) => setTimeout(r, 100));
+      await waitFor(async () => (await ledgerService.getBalance(student._id)) === 55);
       expect(await ledgerService.getBalance(student._id)).toBe(55);
 
       const firstTaskCount = await CoinLedger.countDocuments({
@@ -170,7 +179,7 @@ describe('Unit: Earning Event Listeners and Coin Rewards', () => {
         studentId: student._id.toString(),
         projectId: project1,
       });
-      await new Promise((r) => setTimeout(r, 50));
+      await waitFor(async () => (await ledgerService.getBalance(student._id)) === 35);
 
       emit(EVENTS.SUBMISSION_ACCEPTED, {
         studentId: student._id.toString(),
@@ -204,7 +213,7 @@ describe('Unit: Earning Event Listeners and Coin Rewards', () => {
         projectId: projectId.toString(),
       });
 
-      await new Promise((r) => setTimeout(r, 100));
+      await waitFor(async () => (await ledgerService.getBalance(recipient._id)) === 5);
 
       const balance = await ledgerService.getBalance(recipient._id);
       expect(balance).toBe(5);
@@ -268,7 +277,7 @@ describe('Unit: Earning Event Listeners and Coin Rewards', () => {
       });
 
       emit(EVENTS.FEEDBACK_REVEALED, { projectId: projectId.toString() });
-      await new Promise((r) => setTimeout(r, 50));
+      await waitFor(async () => (await ledgerService.getBalance(recipient._id)) === 5);
 
       emit(EVENTS.FEEDBACK_REVEALED, { projectId: projectId.toString() });
       await new Promise((r) => setTimeout(r, 50));
@@ -301,7 +310,8 @@ describe('Unit: Earning Event Listeners and Coin Rewards', () => {
         projectId: p3,
       });
 
-      await new Promise((r) => setTimeout(r, 100));
+      // Wait until first_task (+15 uncapped) is credited: 40 + 15 = 55
+      await waitFor(async () => (await ledgerService.getBalance(student._id)) === 55);
 
       // Task 3 task_accepted (+20 capped) was BLOCKED by daily cap (0 credited)
       // But first_task (+15 uncapped) is credited once!
@@ -326,7 +336,15 @@ describe('Unit: Earning Event Listeners and Coin Rewards', () => {
         overall: 5.0,
       });
 
-      await new Promise((r) => setTimeout(r, 100));
+      // Wait until feedback ledger entry is written
+      await waitFor(async () => {
+        const entry = await CoinLedger.findOne({
+          userId: student._id,
+          reason: 'feedback_good',
+          refId: feedbackId,
+        });
+        return Boolean(entry);
+      });
 
       // Feedback coins are also blocked by daily cap
       const balanceAfterFeedback = await ledgerService.getBalance(student._id);
@@ -343,7 +361,7 @@ describe('Unit: Earning Event Listeners and Coin Rewards', () => {
 
       // Now emit profile.completed (+10 uncapped)
       emit(EVENTS.PROFILE_COMPLETED, { userId: student._id.toString() });
-      await new Promise((r) => setTimeout(r, 100));
+      await waitFor(async () => (await ledgerService.getBalance(student._id)) === 65);
 
       // Uncapped profile completion is exempt and credited in full!
       // 55 + 10 = 65
