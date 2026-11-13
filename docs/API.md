@@ -229,7 +229,7 @@ Registers a new student or requester account. Sets an `httpOnly` authentication 
   - `400 VALIDATION_ERROR`: Missing or malformed fields, weak password, or illegal role.
   - `409 DUPLICATE`: Email address is already registered.
 
-### 3. User Login
+### 4. User Login
 Authenticates an existing user via email and password. Sets an `httpOnly` cookie.
 
 - **Method**: `POST`
@@ -267,7 +267,7 @@ Authenticates an existing user via email and password. Sets an `httpOnly` cookie
   - `403 ACCOUNT_SUSPENDED`: User account has been suspended by a moderator.
   - `429 RATE_LIMITED`: Exceeded 10 attempts in 15 minutes.
 
-### 4. User Logout
+### 5. User Logout
 Clears the JWT authentication cookie.
 
 - **Method**: `POST`
@@ -284,7 +284,7 @@ Clears the JWT authentication cookie.
   }
   ```
 
-### 5. Get Current User Profile
+### 6. Get Current User Profile
 Returns the profile and freshly computed `isPremium` status for the authenticated user.
 
 - **Method**: `GET`
@@ -311,7 +311,7 @@ Returns the profile and freshly computed `isPremium` status for the authenticate
   - `401 TOKEN_REVOKED`: Token version mismatch (e.g. after global sign out).
   - `403 ACCOUNT_SUSPENDED`: Account suspended.
 
-### 5a. Request Password Reset (Forgot Password)
+### 7. Request Password Reset (Forgot Password)
 Requests a secure single-use password reset link. Always returns HTTP `202 Accepted` with an identical generic message regardless of whether the email address exists in the system. Executes constant-time comparable cryptographic operations on non-existent accounts to eliminate timing side-channels.
 
 - **Method**: `POST`
@@ -337,7 +337,7 @@ Requests a secure single-use password reset link. Always returns HTTP `202 Accep
   - `400 VALIDATION_ERROR`: Invalid or missing email address.
   - `429 RATE_LIMITED`: Exceeded auth rate limit.
 
-### 5b. Reset Password with Token
+### 8. Reset Password with Token
 Resets the account password using an unexpired, single-use reset token. Increments `User.tokenVersion` to revoke all active sessions across devices and clears all other reset tokens for the user.
 
 - **Method**: `POST`
@@ -366,8 +366,7 @@ Resets the account password using an unexpired, single-use reset token. Incremen
   - `400 VALIDATION_ERROR`: Missing token or password fails validation requirements.
   - `400 INVALID_OR_EXPIRED_TOKEN`: Token is invalid, already used, or expired (30-minute validity window).
 
-
-### 6. Create Organisation
+### 9. Create Organisation
 Creates an organisation profile for the authenticated requester. Each requester can create at most one organisation. Newly created organisations default to `pending` status.
 
 - **Method**: `POST`
@@ -414,7 +413,7 @@ Creates an organisation profile for the authenticated requester. Each requester 
   - `403 FORBIDDEN`: User does not possess the `requester` role.
   - `409 DUPLICATE`: Requester already owns an organisation.
 
-### 7. Get My Organisation
+### 10. Get My Organisation
 Retrieves the organisation belonging to the currently authenticated requester.
 
 - **Method**: `GET`
@@ -449,7 +448,7 @@ Retrieves the organisation belonging to the currently authenticated requester.
   - `403 FORBIDDEN`: User is not a requester.
   - `404 ORG_NOT_FOUND`: Requester has not created an organisation yet.
 
-### 8. Update My Organisation
+### 11. Update My Organisation
 Updates details of the authenticated requester's organisation.
 - If the organisation is `pending`, all fields can be updated.
 - If the organisation is `rejected`, updating details resubmits the organisation, moving `status` back to `pending` and clearing `rejectionReason`.
@@ -495,7 +494,7 @@ Updates details of the authenticated requester's organisation.
   - `403 FORBIDDEN`: User is not a requester.
   - `404 ORG_NOT_FOUND`: Requester does not own an organisation.
 
-### 9. List Organisations (Moderator Review)
+### 12. List Organisations (Moderator Review)
 Lists registered organisations for moderation review with optional status filtering and pagination.
 
 - **Method**: `GET`
@@ -540,7 +539,7 @@ Lists registered organisations for moderation review with optional status filter
   - `401 UNAUTHORIZED`: Authentication credentials missing or invalid.
   - `403 FORBIDDEN`: User does not possess the `moderator` role.
 
-### 10. Verify or Reject Organisation
+### 13. Verify or Reject Organisation
 Approves or rejects a requester organisation. Writing the decision appends an entry to the append-only `AuditLog` and emits `org.verified` or `org.rejected` on the event bus. Requesters cannot verify their own organisation.
 
 - **Method**: `PATCH`
@@ -591,7 +590,7 @@ Approves or rejects a requester organisation. Writing the decision appends an en
 
 ---
 
-### 11. Get Wallet
+### 14. Get Wallet
 Retrieves the authenticated user's current SkillCoins cached balance and the 10 most recent ledger entries, ordered newest first.
 
 - **Method**: `GET`
@@ -634,7 +633,7 @@ Retrieves the authenticated user's current SkillCoins cached balance and the 10 
 
 ---
 
-### 12. Get Wallet History
+### 15. Get Wallet History
 Retrieves paginated history of the authenticated user's coin ledger entries, sorted newest first.
 
 - **Method**: `GET`
@@ -678,7 +677,7 @@ Retrieves paginated history of the authenticated user's coin ledger entries, sor
 
 ---
 
-### 13. Search Skills Vocabulary
+### 16. Search Skills Vocabulary
 Retrieves the controlled skills vocabulary across 8 categories with optional autocomplete query and category filters.
 
 - **Method**: `GET`
@@ -711,7 +710,7 @@ Retrieves the controlled skills vocabulary across 8 categories with optional aut
 
 ---
 
-### 14. Get My Student Profile
+### 17. Get My Student Profile
 Retrieves the authenticated student's full profile including email, skills, links, and completeness award status.
 
 - **Method**: `GET`
@@ -759,7 +758,7 @@ Retrieves the authenticated student's full profile including email, skills, link
 
 ---
 
-### 15. Update My Student Profile
+### 18. Update My Student Profile
 Updates the authenticated student's profile details. Validates skill vocabulary slugs (levels 1-5, max 15, no duplicates), links (max 5, http/https only), weekly hours (0-40), and bio (max 500 chars). Evaluates completeness criteria and emits `profile.completed` domain event when first completed.
 
 - **Method**: `PUT`
@@ -826,7 +825,7 @@ Updates the authenticated student's profile details. Validates skill vocabulary 
 
 ---
 
-### 16. Update Student Visibility
+### 19. Update Student Visibility
 Updates privacy and passport visibility preferences. `hidden` is stored on the `User` model; `passportVisible` is stored on the `StudentProfile` model.
 
 - **Method**: `PATCH`
@@ -860,7 +859,7 @@ Updates privacy and passport visibility preferences. `hidden` is stored on the `
 
 ---
 
-### 17. Get Public Student Profile
+### 20. Get Public Student Profile
 Retrieves public view of a student profile (with email stripped). If the student is hidden, only the student and moderators can view it (returns 404 for all others). On successful view by someone other than the owner, emits `profile.viewed` event.
 
 - **Method**: `GET`
@@ -930,7 +929,7 @@ The Scope Clarity Card (`scopeCard`) is embedded within every project document, 
 
 ---
 
-### 18. Create Draft Project
+### 21. Create Draft Project
 Creates a new project in `Draft` status for an authenticated requester with a verified organisation. Partial Scope Clarity Cards are permitted on creation. Any client-sent `status` is strictly ignored.
 
 - **Method**: `POST`
@@ -986,7 +985,7 @@ Creates a new project in `Draft` status for an authenticated requester with a ve
   - `403 FORBIDDEN`: User does not have `requester` role.
   - `403 ORG_NOT_VERIFIED`: Requester's organisation is pending, rejected, or missing.
 
-### 19. Get Project by ID
+### 22. Get Project by ID
 Retrieves a project by ID. Published and subsequent status projects are visible to any authenticated user. Draft projects are restricted to the owner organisation and moderators. Removed projects are restricted to moderators.
 
 - **Method**: `GET`
@@ -1014,7 +1013,7 @@ Retrieves a project by ID. Published and subsequent status projects are visible 
   - `403 FORBIDDEN`: Attempting to view a Draft project owned by another organisation.
   - `404 PROJECT_NOT_FOUND`: Project does not exist or has been removed.
 
-### 20. Update Project
+### 23. Update Project
 Updates an existing project.
 - **While Draft**: Owner can update any Scope Clarity Card fields, `isUrgent`, and `teamSize`. Status sent by client is strictly ignored.
 - **While Published (with 0 applications)**: Owner can only edit `summary`, `deliverable`, and `acceptanceCriteria`. Any other field modification returns `400 FIELD_RESTRICTION`.
@@ -1047,7 +1046,7 @@ Updates an existing project.
   - `403 FORBIDDEN`: Requester's organisation does not own this project.
   - `404 PROJECT_NOT_FOUND`: Project not found.
 
-### 21. Publish Project
+### 24. Publish Project
 Validates the embedded Scope Clarity Card with strict rules (all fields required, valid vocabulary skills, `dueDate` at least 2 days in the future). Transitions status from `Draft` to `Published` via the project state machine, sets `publishedAt` and `visibleToAllAt`, and emits `project.published` event.
 
 - **Method**: `POST`
@@ -1073,7 +1072,7 @@ Validates the embedded Scope Clarity Card with strict rules (all fields required
   - `404 PROJECT_NOT_FOUND`: Project not found.
   - `409 ILLEGAL_TRANSITION`: Project is not in `Draft` status.
 
-### 22. Delete Project
+### 25. Delete Project
 Permanently deletes a project. Allowed only while the project is in `Draft` status.
 
 - **Method**: `DELETE`
@@ -1095,7 +1094,7 @@ Permanently deletes a project. Allowed only while the project is in `Draft` stat
 
 ---
 
-### 23. Search, Filter and Paginate Tasks
+### 26. Search, Filter and Paginate Tasks
 Searches and lists published tasks using filters, full-text search, and multi-criteria sorting. Every search enforces base visibility (`status: 'Published'`, `removed: false`). Never exposes Drafts, removed tasks, or applicant data. Returns summary projections and fetches organisation details without N+1 query overhead.
 
 - **Method**: `GET`
@@ -1179,7 +1178,7 @@ The SkillBridge Match Engine (`scoreMatch`) is a pure, deterministic, rule-based
 
 ---
 
-### 24. Get Matched Tasks for Student
+### 27. Get Matched Tasks for Student
 Returns the top 3 visible Published tasks the student has not yet applied to, selected from the latest 200 visible tasks with at least one required skill in common with the student. Scored and sorted by match total descending, returned as a preview plus the task summary.
 
 - **Method**: `GET`
@@ -1223,7 +1222,7 @@ Returns the top 3 visible Published tasks the student has not yet applied to, se
 
 ---
 
-### 25. Get Single Task Match Preview
+### 28. Get Single Task Match Preview
 Returns the match preview (`total` and the single most impactful `reason`) for a specific task for the authenticated student.
 
 - **Method**: `GET`
@@ -1247,7 +1246,7 @@ Returns the match preview (`total` and the single most impactful `reason`) for a
 
 ---
 
-### 26. Apply to Project
+### 29. Apply to Project
 Applies a student to a published task. Requires an active student profile, task dueDate in the future, project status `Published`, and base visibility. Runs registered guards in sequence before creation. Disallows duplicate applications or applying to one's own task. Client cannot manipulate `status`, `boosted`, or `stakeCoins`. Emits `application.created`.
 
 - **Method**: `POST`
@@ -1288,7 +1287,7 @@ Applies a student to a published task. Requires an active student profile, task 
 
 ---
 
-### 25. List Project Applications
+### 30. List Project Applications
 Lists all applications submitted for a project. Accessible only by the project's owner requester. Applications are sorted by `boosted: desc`, then `createdAt: asc` (boosted first, then oldest first). Includes applicant name, skills summary, note, and boosted flag.
 
 - **Method**: `GET`
@@ -1333,7 +1332,7 @@ Lists all applications submitted for a project. Accessible only by the project's
 
 ---
 
-### 26. Withdraw Application
+### 31. Withdraw Application
 Withdraws an existing application. Can only be invoked by the applicant student, and only while the application is in `applied` status. Emits `application.withdrawn`.
 
 - **Method**: `DELETE`
@@ -1364,7 +1363,7 @@ Withdraws an existing application. Can only be invoked by the applicant student,
 
 ---
 
-### 27. Patch Application (Select or Reject)
+### 32. Patch Application (Select or Reject)
 Selects or rejects an application. Accessible only by the owner requester.
 - `reject`: sets application status to `rejected` and emits `application.rejected`.
 - `select`: executes atomically within a MongoDB transaction. Uses a conditional update on `{ _id: projectId, status: 'Published' }` transitioning the project to `Assigned`, setting `assignedTo` and `assignedAt`. Marks chosen application `selected` and all other `applied` applications `rejected`. Emits `application.selected`, `project.assigned`, and `application.rejected` for each rejected applicant.
@@ -1407,7 +1406,7 @@ Selects or rejects an application. Accessible only by the owner requester.
 
 ---
 
-### 28. List User Notifications
+### 33. List User Notifications
 Lists in-app notifications for the authenticated user, sorted in descending order of creation (newest first). Supports pagination and unread filtering. Cross-user access is blocked.
 
 - **Method**: `GET`
@@ -1447,7 +1446,7 @@ Lists in-app notifications for the authenticated user, sorted in descending orde
 
 ---
 
-### 29. Get Unread Notification Count
+### 34. Get Unread Notification Count
 Retrieves the total count of unread notifications for the authenticated user.
 
 - **Method**: `GET`
@@ -1469,7 +1468,7 @@ Retrieves the total count of unread notifications for the authenticated user.
 
 ---
 
-### 30. Mark Notification as Read
+### 35. Mark Notification as Read
 Marks a specific notification as read by setting `readAt` to current timestamp. Enforces strict user ownership: attempting to mark another user's notification returns `404 NOTIFICATION_NOT_FOUND`.
 
 - **Method**: `PATCH`
@@ -1498,7 +1497,7 @@ Marks a specific notification as read by setting `readAt` to current timestamp. 
 
 ---
 
-### 31. Mark All Notifications as Read
+### 36. Mark All Notifications as Read
 Marks all unread notifications for the authenticated user as read in a single batch operation.
 
 - **Method**: `POST`
@@ -1520,7 +1519,7 @@ Marks all unread notifications for the authenticated user as read in a single ba
 
 ---
 
-### 32. Submit Work for Project
+### 37. Submit Work for Project
 Submits work links for an assigned task. Accessible only by the assigned student when the project is in `Assigned` or `Revision` status. Transitions the project to `Submitted` through the project state machine. Computes sequential `revisionNo` based on existing submissions count. Determines `isLate` by comparing the current timestamp against `scopeCard.dueDate`. The client cannot manipulate `status`, `isLate`, or `revisionNo`. Emits `submission.created`.
 
 - **Method**: `POST`
@@ -1571,7 +1570,7 @@ Submits work links for an assigned task. Accessible only by the assigned student
 
 ---
 
-### 33. List Project Submissions
+### 38. List Project Submissions
 Lists all submissions for a project in descending order of revision number (`revisionNo: -1`). Accessible only by the assigned student or the project owner requester.
 
 - **Method**: `GET`
@@ -1611,7 +1610,7 @@ Lists all submissions for a project in descending order of revision number (`rev
 
 ---
 
-### 34. Review Submission (Accept or Request Revision)
+### 39. Review Submission (Accept or Request Revision)
 Reviews the latest submission for a project. Accessible only by the owner requester and only when the latest submission is in `submitted` status.
 - `request_revision`: requires a non-empty `comment` (max 500 characters). Enforces the project's `scopeCard.revisionLimit`: if total revision requests reach or exceed the limit, returns `409 REVISION_LIMIT_REACHED`. Transitions the project status to `Revision` and sets submission status to `revision_requested`. Emits `revision.requested`.
 - `accept`: transitions the project to `Accepted` with `acceptedAt: now()`, sets submission status to `accepted`, increments the student's `StudentProfile.tasksCompleted` by 1, recomputes the student's `onTimeRate` (% of accepted submissions that were not late), and emits `submission.accepted`. Double accept returns `409 SUBMISSION_ALREADY_ACCEPTED`.
@@ -1657,7 +1656,7 @@ Reviews the latest submission for a project. Accessible only by the owner reques
 
 ---
 
-### 35. Submit Feedback for Project
+### 40. Submit Feedback for Project
 Submits two-way blind feedback for an `Accepted` task.
 - When submitted by the assigned student, the rating dimensions must match the requester dimensions: `clarity`, `responsiveness`, and `fairness` (integers 1–5).
 - When submitted by the project owner requester, the rating dimensions must match the student dimensions: `quality`, `communication`, and `timeliness` (integers 1–5).
@@ -1737,7 +1736,7 @@ Submits two-way blind feedback for an `Accepted` task.
 
 ---
 
-### 36. Get Project Feedback (Blind Reveal)
+### 41. Get Project Feedback (Blind Reveal)
 Retrieves feedback status for an assigned project. Strictly conceals the counterpart review until both sides have submitted or 7 days have passed (`revealAt`).
 - If unrevealed: returns the caller's own review, a boolean flag `counterpartSubmitted` indicating whether the counterpart has submitted, and `counterpartFeedback: null`. No text, ratings, or tags from the counterpart are leaked.
 - If revealed: returns both the caller's review and the counterpart's full review (`counterpartFeedback`).
@@ -1829,7 +1828,7 @@ Retrieves feedback status for an assigned project. Strictly conceals the counter
 
 ---
 
-### 37. Create Report
+### 42. Create Report
 
 - **Method**: `POST`
 - **Path**: `/api/reports`
@@ -1882,7 +1881,7 @@ Retrieves feedback status for an assigned project. Strictly conceals the counter
 
 ---
 
-### 38. List Reports (Moderator Review)
+### 43. List Reports (Moderator Review)
 
 - **Method**: `GET`
 - **Path**: `/api/admin/reports`
@@ -1923,7 +1922,7 @@ Retrieves feedback status for an assigned project. Strictly conceals the counter
 
 ---
 
-### 39. Action Report (Moderator Review)
+### 44. Action Report (Moderator Review)
 
 - **Method**: `PATCH`
 - **Path**: `/api/admin/reports/:id`
@@ -1971,7 +1970,7 @@ Retrieves feedback status for an assigned project. Strictly conceals the counter
 
 ---
 
-### 40. List Audit Logs (Moderator Review)
+### 45. List Audit Logs (Moderator Review)
 
 - **Method**: `GET`
 - **Path**: `/api/admin/audit`
@@ -2012,7 +2011,7 @@ Retrieves feedback status for an assigned project. Strictly conceals the counter
 
 ---
 
-### 41. Platform Admin Statistics
+### 46. Platform Admin Statistics
 
 - **Method**: `GET`
 - **Path**: `/api/admin/stats`
@@ -2056,7 +2055,7 @@ Retrieves feedback status for an assigned project. Strictly conceals the counter
 
 ---
 
-### 42. Get Streak Statistics
+### 47. Get Streak Statistics
 
 Retrieves the current consecutive active day streak, longest historical streak, and whether the user has been active today in IST.
 
@@ -2082,7 +2081,7 @@ Retrieves the current consecutive active day streak, longest historical streak, 
 
 ---
 
-### 43. Get Streak Calendar
+### 48. Get Streak Calendar
 
 Retrieves daily activity counts and flags for every day in the specified IST month. If `month` query parameter is omitted, defaults to the current month in IST.
 
@@ -2185,7 +2184,7 @@ The Impact Passport provides a privacy-safe, verifiable summary of completed and
 
 ---
 
-### 44. Get My Impact Passport
+### 49. Get My Impact Passport
 
 Retrieves the authenticated student's own Impact Passport.
 
@@ -2251,7 +2250,7 @@ Retrieves the authenticated student's own Impact Passport.
 
 ---
 
-### 45. Get Public Impact Passport by User ID
+### 50. Get Public Impact Passport by User ID
 
 Retrieves a student's Impact Passport by student User ID.
 
@@ -2271,14 +2270,43 @@ Same JSON response structure as `/api/passport/me`.
 
 ---
 
-### 46. Download or View Impact Passport PDF
+### 51. Download My Impact Passport PDF
 
-Generates a single-page PDF document using `pdfkit` containing the verified work history, totals, earned badges, skills, and mandatory estimate disclaimer footer.
+Generates a single-page PDF document using `pdfkit` containing the verified work history, totals, earned badges, skills, and mandatory estimate disclaimer footer for the authenticated student.
 
 - **Method**: `GET`
-- **Path**: `/api/passport/:userId/pdf` (or `/api/passport/me/pdf` for authenticated student)
-- **Auth**: Optional for public endpoint; required for `/me/pdf`.
+- **Path**: `/api/passport/me/pdf`
+- **Auth**: Required (`authenticate`, `role: student`)
+- **Headers**:
+  - `Cookie: token=<jwt>` or `Authorization: Bearer <jwt>`
+- **Request Body**: None
+- **Response Headers**:
+  - `Content-Type`: `application/pdf`
+  - `Content-Disposition`: `inline; filename="passport-<userId>.pdf"`
+  - `Content-Length`: `<buffer length>`
+- **Response Body**: Binary PDF stream starting with `%PDF-1.3` (or higher).
+- **Mandatory Footer**:
+  - `* Note: Effort hours are estimates from the task cards and that the platform does not guarantee skill levels.`
+
+#### Error Responses
+- `401 UNAUTHORIZED`: Authentication required.
+- `403 FORBIDDEN`: Non-student user role calling endpoint.
+- `404 PASSPORT_NOT_FOUND`: Student profile not found.
+
+---
+
+### 52. Download Public Impact Passport PDF by User ID
+
+Generates a single-page PDF document using `pdfkit` containing the verified work history, totals, earned badges, skills, and mandatory estimate disclaimer footer for any student by user ID, enforcing student profile privacy rules.
+
+- **Method**: `GET`
+- **Path**: `/api/passport/:userId/pdf`
+- **Auth**: Optional (`optionalAuth`).
 - **Access Control Matrix**: Identical to `GET /api/passport/:userId`.
+  - Visible profile (`hidden: false`, `passportVisible: true`): Allowed for owner, moderator, other student, requester, and anonymous visitors.
+  - Hidden profile (`hidden: true`): 404 for all third-party visitors and anonymous requests. Accessible strictly by owner and moderators.
+  - Hidden passport (`passportVisible: false`): 404 for all third-party visitors and anonymous requests. Accessible strictly by owner and moderators.
+- **Request Body**: None
 - **Response Headers**:
   - `Content-Type`: `application/pdf`
   - `Content-Disposition`: `inline; filename="passport-<userId>.pdf"`
@@ -2292,7 +2320,7 @@ Generates a single-page PDF document using `pdfkit` containing the verified work
 
 ---
 
-### 47. Get Student Dashboard Aggregates
+### 53. Get Student Dashboard Aggregates
 
 Returns consolidated dashboard metrics for the authenticated student in a single round-trip.
 
@@ -2378,7 +2406,7 @@ Returns consolidated dashboard metrics for the authenticated student in a single
 
 ---
 
-### 48. Get Requester Dashboard Aggregates
+### 54. Get Requester Dashboard Aggregates
 
 Returns consolidated dashboard metrics for the authenticated requester in a single round-trip.
 

@@ -29,7 +29,9 @@ describe('Integration: Password Reset (forgot-password & reset-password)', () =>
   afterAll(async () => {
     setCustomAdapter(null);
     await mongoose.disconnect();
-    await mongoReplSet.stop();
+    if (mongoReplSet) {
+      await mongoReplSet.stop();
+    }
   });
 
   beforeEach(async () => {

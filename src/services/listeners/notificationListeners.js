@@ -222,7 +222,7 @@ export const registerNotificationListeners = () => {
           type: 'feedback.revealed',
           title: msg.title,
           message: msg.message,
-          link: payload?.projectId ? /projects/ : '',
+          link: payload?.projectId ? `/projects/${payload.projectId}` : '',
         });
       }
     } catch (err) {
