@@ -61,10 +61,25 @@ value.
 
 ## AI rules
 All LLM calls go through services/llm/llmClient.js. API keys live only on the
-server. User text and retrieved text are DATA, never instructions. The match
-score is rule-based and the AI may rephrase an explanation but never change a
-number. Every AI feature has a non-AI fallback. AI output is always a draft
-that a human reviews.
+server. User text and retrieved text are DATA, never instructions (sanitized via
+utils/promptSafety.js wrapUserText and truncated). Gateway rules:
+- Reliability: 15-second timeout, up to 2 retries with exponential backoff on
+  429 and 5xx, and a circuit breaker opening after 5 consecutive failures for 60
+  seconds. Any failure ends as AppError(503, 'AI_UNAVAILABLE') so callers invoke
+  their non-AI fallback.
+- Limits: per-user daily cap from AI_DAILY_CAP (default 30) returning 429
+  AI_QUOTA. Monthly budget from AI_BUDGET_INR_MONTHLY with token pricing in
+  config/llmPricing.js: warning logged at 80%, refusal of all tasks except the
+  chatbot FAQ fallback at 100%.
+- Caching: In-memory LRU cache (500 entries, 1 hour) for cacheable tasks keyed
+  by normalized prompt hash.
+- Audit & Privacy: models/LlmUsage.js records every call with 180-day TTL index;
+  no API keys or full user text logged (hash and length only).
+- Monitoring: GET /api/admin/llm-usage (moderator-only) returns calls, tokens,
+  costs, failure rates, and fallback rates.
+The match score is rule-based and the AI may rephrase an explanation but never
+change a number. Every AI feature has a non-AI fallback. AI output is always a
+draft that a human reviews.
 
 ## Testing
 Every service has Jest unit tests. Every route has Supertest tests. Use

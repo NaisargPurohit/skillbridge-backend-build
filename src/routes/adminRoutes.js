@@ -9,7 +9,7 @@ import {
   listAuditQuerySchema,
 } from '../validators/reportValidators.js';
 import { listReports, actionReport } from '../controllers/reportController.js';
-import { getAuditLogs, getAdminStats } from '../controllers/adminController.js';
+import { getAuditLogs, getAdminStats, getLlmUsageStats } from '../controllers/adminController.js';
 
 const router = express.Router();
 
@@ -62,6 +62,14 @@ router.get(
   authenticate,
   requireRole('moderator'),
   getAdminStats
+);
+
+// Moderator LLM usage monitoring route
+router.get(
+  '/llm-usage',
+  authenticate,
+  requireRole('moderator'),
+  getLlmUsageStats
 );
 
 export default router;

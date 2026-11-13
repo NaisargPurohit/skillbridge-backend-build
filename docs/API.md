@@ -73,6 +73,23 @@ Server-side CAPTCHA verification protects public, abuse-prone authentication rou
   - Missing or invalid `captchaToken` returns `400 CAPTCHA_FAILED`.
   - In production mode, any verification provider outage fails closed (rejects with `400 CAPTCHA_FAILED`) and logs the failure.
 
+### 8. LLM Gateway & Safe AI Execution
+All platform AI features interact with LLMs through the centralized `services/llm/llmClient.js` gateway:
+- **Provider Abstraction**: Multi-provider support (Gemini, OpenAI, Claude, and deterministic Mock) selected by `LLM_PROVIDER` and `LLM_MODEL`.
+- **Reliability & Circuit Breaking**:
+  - 15-second per-request timeout.
+  - Up to 2 retries with exponential backoff on HTTP 429 and 5xx errors.
+  - Circuit breaker trips after 5 consecutive failures, opening for 60 seconds.
+  - Failures normalize to `503 AI_UNAVAILABLE` so callers fall back to deterministic non-AI routines.
+- **Quota & Budget Guards**:
+  - Daily per-user request cap (`AI_DAILY_CAP`, default 30) returns `429 AI_QUOTA`.
+  - Monthly platform budget (`AI_BUDGET_INR_MONTHLY` with `config/llmPricing.js`): logs warning at 80%, refuses tasks except chatbot FAQ fallback at 100%.
+- **In-Memory LRU Cache**: 500 entries with 1-hour TTL for tasks flagged cacheable, keyed by SHA-256 prompt hash.
+- **Prompt Safety & Privacy**:
+  - User inputs wrapped in `<user_data>` tags via `wrapUserText` enforcing data-only treatment.
+  - Overlong inputs truncated (`truncateInput`).
+  - No raw prompt text or secrets recorded in logs; `LlmUsage` tracks metadata, tokens, latency, cost, and SHA-256 hash with 180-day TTL.
+
 ---
 
 ## Standard Envelopes
@@ -2046,6 +2063,59 @@ Retrieves feedback status for an assigned project. Strictly conceals the counter
         "actioned": 15,
         "dismissed": 8
       }
+    }
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Requires moderator role.
+
+---
+
+### 46.1. Get LLM Usage Statistics
+
+Retrieves platform-wide AI/LLM metrics, token usage, costs in INR, failure rates, and fallback rates across date ranges, broken down by day and by task.
+
+- **Method**: `GET`
+- **Path**: `/api/admin/llm-usage?from={isoDate}&to={isoDate}`
+- **Auth**: Required (`authenticate`, `requireRole('moderator')`)
+- **Query Parameters**:
+  - `from` (optional): ISO 8601 start date.
+  - `to` (optional): ISO 8601 end date.
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "calls": 120,
+      "tokens": {
+        "promptTokens": 15000,
+        "completionTokens": 5000,
+        "totalTokens": 20000
+      },
+      "estimatedCost": 0.45,
+      "failureRate": 0.025,
+      "fallbackRate": 0.15,
+      "byDay": [
+        {
+          "day": "2026-11-13",
+          "calls": 45,
+          "tokens": { "promptTokens": 6000, "completionTokens": 2000, "totalTokens": 8000 },
+          "estimatedCost": 0.18,
+          "failureRate": 0.0,
+          "fallbackRate": 0.11
+        }
+      ],
+      "byTask": [
+        {
+          "task": "match_explanation",
+          "calls": 80,
+          "tokens": { "promptTokens": 10000, "completionTokens": 3000, "totalTokens": 13000 },
+          "estimatedCost": 0.30,
+          "failureRate": 0.0125,
+          "fallbackRate": 0.10
+        }
+      ]
     }
   }
   ```

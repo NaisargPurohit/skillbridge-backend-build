@@ -17,7 +17,16 @@ export const getAdminStats = asyncHandler(async (req, res) => {
   });
 });
 
+export const getLlmUsageStats = asyncHandler(async (req, res) => {
+  const stats = await adminService.getLlmUsageStats(req.query);
+  return res.status(200).json({
+    success: true,
+    data: stats,
+  });
+});
+
 export default {
   getAuditLogs,
   getAdminStats,
+  getLlmUsageStats,
 };
