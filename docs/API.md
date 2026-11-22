@@ -2933,5 +2933,56 @@ Drafts an honest, first-person cover note (max 120 words) for a student's applic
   - `403 FORBIDDEN`: Caller is not a student or project is in `Draft` status.
   - `404 PROJECT_NOT_FOUND`: Project not found or removed.
 
+---
+
+## 22. AI Scope Card Builder
+
+### 22.1 Generate Draft Scope Clarity Card
+Transforms a requester's rough free-text paragraph into a structured draft Scope Clarity Card. Gated to requesters with a verified organisation (no premium pass required as requesters have no coin balance in the current plan). Strictly enforces controlled vocabulary for required skills, strips malicious HTML/script tags, prevents hallucinated dates/compensation, flags missing required fields in `needsInput`, and falls back to a deterministic heuristic extractor if the AI provider fails or produces invalid JSON. The generated draft is never saved automatically.
+
+- **Method / Path**: `POST /api/ai/scope-card`
+- **Auth**: Required (`authenticate`, `requireRole('requester')`, `requireVerifiedOrg`, `aiLimiter`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+  - `Content-Type`: `application/json`
+- **Request Body**:
+  ```json
+  {
+    "text": "We need a clean 3-page landing page built with React and Tailwind. Deliverable is clean source code and documentation. Estimated effort is roughly 25 hours."
+  }
+  ```
+- **Response `200 OK`**:
+  ```json
+  {
+    "success": true,
+    "data": {
+      "card": {
+        "title": "Clean 3-Page Landing Page Built With React And Tailwind",
+        "deliverable": "Clean source code and documentation",
+        "background": "We need a clean 3-page landing page built with React and Tailwind.",
+        "requiredSkills": [
+          "react",
+          "tailwind-css"
+        ],
+        "effortHours": 25,
+        "compensation": null,
+        "revisionLimit": 2,
+        "notes": ""
+      },
+      "needsInput": [
+        "dueDate"
+      ],
+      "droppedSkills": [],
+      "source": "ai" // or "heuristic" upon AI failure or invalid JSON
+    }
+  }
+  ```
+- **Error Responses**:
+  - `400 VALIDATION_ERROR`: Text is missing, empty, or exceeds 2000 characters.
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Caller is not a requester.
+  - `403 ORG_NOT_VERIFIED`: Requester's organisation is not verified.
+  - `429 RATE_LIMITED`: Exceeded rate limit.
+
 
 

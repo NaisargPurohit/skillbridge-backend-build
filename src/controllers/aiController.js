@@ -3,6 +3,7 @@ import { AppError } from '../utils/errors.js';
 import { ChatSession } from '../models/ChatSession.js';
 import chatbotService from '../services/chatbotService.js';
 import proposalService from '../services/proposalService.js';
+import scopeCardBuilderService from '../services/scopeCardBuilderService.js';
 
 /**
  * Send message to AI help chatbot grounded in FAQ and server context.
@@ -71,9 +72,26 @@ export const createProposalDraft = asyncHandler(async (req, res) => {
   });
 });
 
+/**
+ * Turn requester's rough paragraph into draft Scope Clarity Card.
+ * POST /api/ai/scope-card
+ */
+export const createScopeCardDraft = asyncHandler(async (req, res) => {
+  const result = await scopeCardBuilderService.buildScopeCard(req.body.text, {
+    userId: req.user.id || req.user._id,
+    providerOverride: req.body.providerOverride || null,
+  });
+
+  res.status(200).json({
+    success: true,
+    data: result,
+  });
+});
+
 export default {
   chat,
   getSession,
   deleteSession,
   createProposalDraft,
+  createScopeCardDraft,
 };

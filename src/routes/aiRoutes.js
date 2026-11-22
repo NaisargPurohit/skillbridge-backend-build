@@ -1,14 +1,16 @@
 import express from 'express';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { requirePremium } from '../middleware/requirePremium.js';
+import { requireVerifiedOrg } from '../middleware/requireVerifiedOrg.js';
 import { aiLimiter } from '../middleware/rateLimit.js';
 import { validate } from '../middleware/validate.js';
-import { chatSchema, proposalSchema } from '../validators/aiValidators.js';
+import { chatSchema, proposalSchema, scopeCardSchema } from '../validators/aiValidators.js';
 import {
   chat,
   getSession,
   deleteSession,
   createProposalDraft,
+  createScopeCardDraft,
 } from '../controllers/aiController.js';
 
 const router = express.Router();
@@ -33,6 +35,17 @@ router.post(
   aiLimiterMiddleware,
   validate(proposalSchema, 'body'),
   createProposalDraft
+);
+
+// AI Scope Card Builder endpoint
+router.post(
+  '/scope-card',
+  authenticate,
+  requireRole('requester'),
+  requireVerifiedOrg,
+  aiLimiterMiddleware,
+  validate(scopeCardSchema, 'body'),
+  createScopeCardDraft
 );
 
 export default router;

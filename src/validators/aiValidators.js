@@ -15,7 +15,17 @@ export const proposalSchema = z.object({
   providerOverride: z.any().optional(),
 });
 
+export const scopeCardSchema = z.object({
+  text: z
+    .string({ required_error: 'Text is required' })
+    .trim()
+    .min(1, 'Text cannot be empty')
+    .max(2000, 'Text cannot exceed 2000 characters'),
+  providerOverride: z.any().optional(),
+});
+
 export default {
   chatSchema,
   proposalSchema,
+  scopeCardSchema,
 };
