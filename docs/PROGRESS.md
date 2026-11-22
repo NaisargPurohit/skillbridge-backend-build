@@ -139,6 +139,7 @@
   - Enforced withdrawal block after selection on paid tasks (`409 WITHDRAW_BLOCKED`) directing students to contact the requester.
   - Added student in-app notifications on stake release and forfeiture.
   - Implemented authenticated `GET /api/stakes/me` listing active, released, and forfeited stakes with summary counts.
+- Round 8 review fixes: postman, env example, test timeout
   - Built `POST /api/reports` for authenticated users with `reportLimiter` (20 req / 15 min), preventing users from reporting themselves or content they own (own user ID, project, organisation, or feedback), and preventing duplicate open reports.
   - Implemented moderator review endpoints (`GET /api/admin/reports?status&page`, `PATCH /api/admin/reports/:id`) guarded by `requireRole('moderator')`. Supported actions: `dismiss` (marks dismissed), `remove_content` (sets `Project.removed = true` and closes project when transition to `Closed` is legal), `suspend_user` (sets `User.suspended = true`, increments `tokenVersion`, and prevents suspending fellow moderators), and `warn` (dispatches in-app warning notification). Every action writes an append-only audit log entry and notifies the reporter of the outcome.
   - Implemented moderator audit log listing (`GET /api/admin/audit?page`) with pagination sorted by newest first, and platform statistics (`GET /api/admin/stats`) returning users by role, organisations by status, projects by status, and open reports.
