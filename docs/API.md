@@ -3329,6 +3329,137 @@ Returns comprehensive personal analytics and chart data for premium students ove
   - `403 FORBIDDEN`: Caller is not a student.
   - `403 PREMIUM_REQUIRED`: Caller lacks an active Premium Pass for `analytics`.
 
+---
+
+## 26. Saved Searches & Task Alerts
+
+### 26.1 Create Saved Search
+Saves a new task search with custom filter criteria for an authenticated premium student. Each user may create a maximum of 5 saved searches. When `alertsEnabled` is true, the student receives in-app notifications whenever a newly published task matches the search criteria.
+
+- **Method / Path**: `POST /api/saved-searches`
+- **Auth**: Required (`authenticate`, `requireRole('student')`, `requirePremium('saved_searches')`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+  - `Content-Type`: `application/json`
+- **Request Body**:
+```json
+{
+  "name": "Frontend Volunteer Projects",
+  "filters": {
+    "skill": "react, typescript",
+    "comp": "volunteer",
+    "effortMin": 5,
+    "effortMax": 20,
+    "green": true,
+    "sdg": "7, 13"
+  },
+  "alertsEnabled": true
+}
+```
+- **Response `201 Created`**:
+```json
+{
+  "success": true,
+  "data": {
+    "id": "664422001122334455667788",
+    "userId": "663311001122334455667799",
+    "name": "Frontend Volunteer Projects",
+    "filters": {
+      "skill": "react, typescript",
+      "comp": "volunteer",
+      "effortMin": 5,
+      "effortMax": 20,
+      "green": true,
+      "sdg": "7, 13"
+    },
+    "alertsEnabled": true,
+    "lastNotifiedAt": null,
+    "createdAt": "2026-05-15T12:00:00.000Z"
+  }
+}
+```
+- **Error Responses**:
+  - `400 VALIDATION_ERROR`: Missing or invalid name / filter criteria.
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Caller is not a student.
+  - `403 PREMIUM_REQUIRED`: Caller lacks an active Premium Pass for `saved_searches`.
+  - `409 SAVED_SEARCH_LIMIT`: User already has 5 saved searches.
+
+### 26.2 List Saved Searches
+Lists all saved searches created by the authenticated student, ordered newest first.
+
+- **Method / Path**: `GET /api/saved-searches`
+- **Auth**: Required (`authenticate`, `requireRole('student')`, `requirePremium('saved_searches')`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "664422001122334455667788",
+      "userId": "663311001122334455667799",
+      "name": "Frontend Volunteer Projects",
+      "filters": {
+        "skill": "react, typescript",
+        "comp": "volunteer"
+      },
+      "alertsEnabled": true,
+      "lastNotifiedAt": "2026-05-15T14:30:00.000Z",
+      "createdAt": "2026-05-15T12:00:00.000Z"
+    }
+  ]
+}
+```
+
+### 26.3 Update Saved Search
+Updates the name, filter criteria, or alert notification status of an existing saved search. Only the owner can modify their saved search.
+
+- **Method / Path**: `PATCH /api/saved-searches/:id`
+- **Auth**: Required (`authenticate`, `requireRole('student')`, `requirePremium('saved_searches')`)
+- **Request Body**:
+```json
+{
+  "name": "Updated Search Name",
+  "alertsEnabled": false
+}
+```
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "id": "664422001122334455667788",
+    "name": "Updated Search Name",
+    "alertsEnabled": false
+  }
+}
+```
+- **Error Responses**:
+  - `403 FORBIDDEN`: Caller is not the owner of this saved search.
+  - `404 SAVED_SEARCH_NOT_FOUND`: Saved search does not exist.
+
+### 26.4 Delete Saved Search
+Deletes an existing saved search owned by the authenticated student.
+
+- **Method / Path**: `DELETE /api/saved-searches/:id`
+- **Auth**: Required (`authenticate`, `requireRole('student')`, `requirePremium('saved_searches')`)
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "id": "664422001122334455667788",
+    "deleted": true
+  }
+}
+```
+- **Error Responses**:
+  - `403 FORBIDDEN`: Caller is not the owner of this saved search.
+  - `404 SAVED_SEARCH_NOT_FOUND`: Saved search does not exist.
+
+
 
 
 

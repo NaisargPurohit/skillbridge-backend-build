@@ -277,6 +277,15 @@
   - Computed all-time summary cards (`totalTasks`, `totalHours`, `averageRating`, `currentStreak`).
   - Implemented in-memory caching with 5-minute TTL and invalidation listeners on `submission.accepted` and `feedback.revealed`.
   - Built endpoint `GET /api/insights/analytics?months=6` protected by `authenticate`, `requireRole('student')`, `requirePremium('analytics')`, and `analyticsQuerySchema`.
+- Implemented Saved Searches and Alerts (Prompt 34):
+  - Created `SavedSearch` model (`src/models/SavedSearch.js`) with userId, name (max 50), filters, alertsEnabled (default true), lastNotifiedAt, and notifiedProjectIds array to prevent duplicate alerts.
+  - Enforced maximum limit of 5 saved searches per user (`409 SAVED_SEARCH_LIMIT`).
+  - Built endpoints `POST`, `GET`, `PATCH`, `DELETE /api/saved-searches` protected by `authenticate`, `requireRole('student')`, and `requirePremium('saved_searches')`.
+  - Enforced strict ownership checks blocking cross-user modification or deletion (`403 FORBIDDEN`).
+  - Created pure matching engine `src/services/savedSearchMatcher.js` (`matchesFilters`) implementing identical filtering semantics as MongoDB queries (q, skill, effortMin, effortMax, dueBefore, comp, green, sdg).
+  - Built parity test confirming 100% agreement between `matchesFilters` and real database queries across 50 randomly generated tasks and filters.
+  - Created event listener `savedSearchListeners.js` on `project.published`: queries only alert-enabled searches (`alertsEnabled: true`), verifies pass expiry (`isPremium`), checks early-access visibility, dispatches notification once per task, and updates `lastNotifiedAt`.
+  - Scaling Note: Alert matching currently queries all alert-enabled saved searches (`alertsEnabled: true`) and evaluates `matchesFilters` in memory per published project. For massive scale (>100k active saved searches), this should be partitioned into a background queue (e.g., BullMQ / Cloud Tasks / PubSub) with indexed inverted index matching or distributed batch workers.
 ## Known gaps
 
 - Feature code for domain entities (applications, submissions, feedback, reviews) will be developed in subsequent prompts.
