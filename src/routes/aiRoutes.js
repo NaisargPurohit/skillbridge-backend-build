@@ -4,7 +4,13 @@ import { requirePremium } from '../middleware/requirePremium.js';
 import { requireVerifiedOrg } from '../middleware/requireVerifiedOrg.js';
 import { aiLimiter } from '../middleware/rateLimit.js';
 import { validate } from '../middleware/validate.js';
-import { chatSchema, proposalSchema, scopeCardSchema, roadmapSchema } from '../validators/aiValidators.js';
+import {
+  chatSchema,
+  proposalSchema,
+  scopeCardSchema,
+  roadmapSchema,
+  resumeSchema,
+} from '../validators/aiValidators.js';
 import {
   chat,
   getSession,
@@ -12,6 +18,7 @@ import {
   createProposalDraft,
   createScopeCardDraft,
   createRoadmap,
+  createResumeDraft,
 } from '../controllers/aiController.js';
 
 const router = express.Router();
@@ -58,6 +65,17 @@ router.post(
   aiLimiterMiddleware,
   validate(roadmapSchema, 'body'),
   createRoadmap
+);
+
+// AI Resume and LinkedIn Generator endpoint
+router.post(
+  '/resume',
+  authenticate,
+  requireRole('student'),
+  requirePremium('resume'),
+  aiLimiterMiddleware,
+  validate(resumeSchema, 'body'),
+  createResumeDraft
 );
 
 export default router;

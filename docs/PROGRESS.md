@@ -37,7 +37,7 @@
 | 30     | AI match explanation generator                             | Pending | -          | LLM rephrasing with prompt guardrails and non-AI fallback                                                                                                               |
 | 31     | AI task drafting assistant                                 | Pending | -          | Task scope drafting assistant for requesters with non-AI fallback                                                                                                       |
 | 32     | Skill gap roadmap                                          | Done    | 2026-11-22 | feat(ai): skill gap roadmap. Built services/roadmapService.js (gapAnalysis, buildTemplateSummary, validateSummarySkills, generateRoadmapSummary, getRoadmap), POST /api/ai/roadmap gated by requireRole('student') and requirePremium('roadmap'), prompts/roadmap.v1.js, strict skill guard rejecting invented vocabulary, and template fallback on AI failure. |
-| 33     | Event bus listeners for project and coin events            | Pending | -          | services/listeners/ handlers for decoupled reactions                                                                                                                    |
+| 33     | Resume and LinkedIn generator                              | Done    | 2026-11-22 | feat(ai): resume and linkedin generator. Built services/resumeService.js (buildFacts, buildResumeTemplate, buildLinkedInTemplate, validateGuard, generateDraft), POST /api/ai/resume gated by requireRole('student') and requirePremium('resume'), prompts/resume.v1.js, strict number/org/skill guard, 409 NO_VERIFIED_WORK on 0 completed tasks, and deterministic template fallback. |
 | 34     | Event bus listeners for streaks, notifications, and badges | Pending | -          | Event listeners for user activity and rewards                                                                                                                           |
 | 35     | Scheduled jobs (cron)                                      | Pending | -          | Daily streak evaluations, pass expirations via node-cron                                                                                                                |
 | 36     | Transactional email service                                | Done    | 2026-11-12 | feat(email): transactional email service                                                                                                |
@@ -241,6 +241,12 @@
   - Implemented strict skill guard (`validateSummarySkills`) scanning against controlled vocabulary `SKILLS` and rejecting any unapproved skills, falling back to a deterministic 3-sentence template summary.
   - Built `POST /api/ai/roadmap` protected by `authenticate`, `requireRole('student')`, `requirePremium('roadmap')`, and `aiLimiter`.
   - Excluded invisible tasks (Draft, Closed, removed: true) from openTasks and stepTasks.
+- Implemented Resume and LinkedIn Generator (Prompt 33):
+  - Created `services/resumeService.js` building structured facts from verified Impact Passport data (`passportService.build`): skills, completed task titles, unique organisations, estimated hours, task count, and badges.
+  - Enforced 409 NO_VERIFIED_WORK with helpful message when student has zero completed tasks.
+  - Built deterministic base templates: bullet points for style `'resume'`, short cohesive paragraph for style `'linkedin'`.
+  - Implemented strict fact guard (`validateGuard`) verifying that every number, organisation name, and skill in the polished draft appears in the verified facts list; otherwise discards polish and returns the deterministic template draft.
+  - Built `POST /api/ai/resume` protected by `authenticate`, `requireRole('student')`, `requirePremium('resume')`, and `aiLimiter`.
 ## Known gaps
 
 - Streak milestone coins (7-day streak +10, 30-day streak +50) are deferred to Prompt 29.

@@ -75,6 +75,41 @@ export const generate = async ({
       }
       text = `Focusing on ${gapSkillsText} will open up many exciting new campus opportunities. Starting with your recommended stepping stone tasks lets you build practical confidence step by step. Developing these targeted capabilities will make your profile stand out to requesters.`;
     }
+  } else if (task === 'resume') {
+    if (lastMsg.includes('invent_number_test')) {
+      text = 'Completed 99 projects with 500 hours of development work.';
+    } else if (lastMsg.includes('invent_org_test')) {
+      text = 'Completed verified projects for Google and TechCorp with high quality.';
+    } else if (lastMsg.includes('invent_skill_test')) {
+      text = 'Completed verified projects applying python and machine-learning-basics.';
+    } else if (lastMsg.includes('fail_test')) {
+      throw new Error('Simulated gateway failure');
+    } else {
+      let isResume = true;
+      let orgs = 'Design Department';
+      let hours = 10;
+      let count = 1;
+      let skills = 'figma';
+      try {
+        const cleaned = lastMsg.replace(/<\/?user_data>/g, '');
+        const parsed = JSON.parse(cleaned);
+        isResume = parsed.style === 'resume';
+        if (parsed.facts) {
+          hours = parsed.facts.hours ?? hours;
+          count = parsed.facts.taskCount ?? count;
+          if (parsed.facts.organisations?.length) orgs = parsed.facts.organisations.join(', ');
+          if (parsed.facts.skills?.length) skills = parsed.facts.skills.join(', ');
+        }
+      } catch {
+        // fallback
+      }
+
+      if (isResume) {
+        text = `• Completed ${count} verified project for ${orgs} on SkillBridge.\n• Contributed approximately ${hours} estimated hours applying skills in ${skills}.`;
+      } else {
+        text = `Proud to share my verified micro-work milestone on SkillBridge! I completed ${count} verified project with ${orgs}, contributing approximately ${hours} estimated hours applying skills in ${skills}.`;
+      }
+    }
   } else {
     text = `Mock AI response for task [${task}]: deterministic output.`;
   }

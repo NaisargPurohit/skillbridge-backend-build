@@ -28,9 +28,18 @@ export const roadmapSchema = z.object({
   providerOverride: z.any().optional(),
 }).optional();
 
+export const resumeSchema = z.object({
+  style: z.enum(['resume', 'linkedin'], {
+    required_error: 'Style is required and must be resume or linkedin',
+    invalid_type_error: 'Style must be either resume or linkedin',
+  }),
+  providerOverride: z.any().optional(),
+});
+
 export default {
   chatSchema,
   proposalSchema,
   scopeCardSchema,
   roadmapSchema,
+  resumeSchema,
 };

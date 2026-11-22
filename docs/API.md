@@ -3027,6 +3027,52 @@ Suggests which skills a student should build next using real, visible open tasks
   - `403 PREMIUM_REQUIRED`: Caller lacks an active Premium Pass for `roadmap`.
   - `429 RATE_LIMITED`: AI rate limit exceeded.
 
+---
+
+## 24. AI Resume and LinkedIn Generator
+
+### 24.1 Generate Resume Section or LinkedIn Summary
+Drafts an honest, verified resume section (bullet points) or LinkedIn summary (short cohesive paragraph) strictly from the student's verified Impact Passport data (`passportService.build`). If the student has zero completed tasks, returns `409 NO_VERIFIED_WORK`. Always generates a deterministic template draft first, then optionally polishes the wording via the LLM gateway. Enforces a strict fact guard: every number, organisation name, and skill in the polished draft must appear in the verified facts list; otherwise, the polish is discarded and the deterministic template draft is returned.
+
+- **Method / Path**: `POST /api/ai/resume`
+- **Auth**: Required (`authenticate`, `requireRole('student')`, `requirePremium('resume')`, `aiLimiter`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+  - `Content-Type`: `application/json`
+- **Request Body**:
+```json
+{
+  "style": "resume" // or "linkedin"
+}
+```
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "draft": "• Completed 2 verified projects for Design Department, Tech Club on SkillBridge.\n• Contributed approximately 25 estimated hours applying skills in figma, html-css.\n• Delivered verified work including: Campus Portal Wireframe, Club Landing Page.\n• Earned platform badges: first_task, streak_7.",
+    "factsUsed": {
+      "skills": ["figma", "html-css"],
+      "completedTasks": ["Campus Portal Wireframe", "Club Landing Page"],
+      "organisations": ["Design Department", "Tech Club"],
+      "hours": 25,
+      "taskCount": 2,
+      "badges": ["first_task", "streak_7"]
+    },
+    "source": "ai", // or "template" on guard violation or AI outage
+    "disclaimer": "Draft based on your verified SkillBridge work. Review before using."
+  }
+}
+```
+- **Error Responses**:
+  - `400 VALIDATION_ERROR`: Invalid or missing `style` parameter.
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Caller is not a student.
+  - `403 PREMIUM_REQUIRED`: Caller lacks an active Premium Pass for `resume`.
+  - `409 NO_VERIFIED_WORK`: Student has no verified completed tasks on SkillBridge.
+  - `429 RATE_LIMITED`: AI rate limit exceeded.
+
+
 
 
 
