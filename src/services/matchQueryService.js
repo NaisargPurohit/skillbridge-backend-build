@@ -4,7 +4,8 @@ import { Application } from '../models/Application.js';
 import { ActivityDay } from '../models/ActivityDay.js';
 import { Organisation } from '../models/Organisation.js';
 import { buildVisibilityFilter } from './visibility.js';
-import { scoreMatch, toPreview } from './matchService.js';
+import { scoreMatch, toPreview, toFull } from './matchService.js';
+import { howToImprove, friendlyText } from './matchImprovementService.js';
 import { now, istDateString } from '../utils/time.js';
 import { AppError } from '../utils/errors.js';
 
@@ -197,9 +198,76 @@ export const getProjectMatchPreview = async (projectId, user, clockNow = null) =
   return toPreview(matchResult);
 };
 
+/**
+ * Returns full explainable match breakdown for a single project for a premium student.
+ * Includes every component with score, weight and details, matched/missing skills with levels,
+ * availability numbers, reliability inputs, simulated improvements, and friendly text.
+ *
+ * @param {string} projectId
+ * @param {Object} user - Authenticated student user
+ * @param {Object} [options={}]
+ * @returns {Promise<Object>}
+ */
+export const getProjectMatchFull = async (projectId, user, options = {}) => {
+  if (!user || (!user._id && !user.id)) {
+    throw new AppError(401, 'UNAUTHORIZED', 'Authentication required');
+  }
+
+  const userId = user._id || user.id;
+  const currentTime = options.now instanceof Date ? options.now : (options.now ? new Date(options.now) : now());
+  const project = await Project.findById(projectId).lean();
+
+  if (!project || project.removed) {
+    throw new AppError(404, 'PROJECT_NOT_FOUND', 'Project not found');
+  }
+
+  if (project.status === 'Draft') {
+    throw new AppError(403, 'FORBIDDEN', 'Cannot view match for draft project');
+  }
+
+  const profile = (await StudentProfile.findOne({ userId }).lean()) || {
+    skills: [],
+    weeklyHours: 0,
+    ratingCount: 0,
+    ratingAvg: 0,
+    onTimeRate: 0,
+    sdgInterests: [],
+    interests: [],
+  };
+
+  const activeDaysLast30 = await getActiveDaysLast30(userId, currentTime);
+
+  const matchResult = scoreMatch({
+    profile,
+    project,
+    activeDaysLast30,
+    now: currentTime,
+  });
+
+  const fullResult = toFull(matchResult);
+
+  const improvements = howToImprove(profile, project, {
+    activeDaysLast30,
+    now: currentTime,
+  });
+
+  const friendly = await friendlyText(matchResult, project, {
+    userId,
+    providerOverride: options.providerOverride || null,
+  });
+
+  return {
+    ...fullResult,
+    improvements,
+    friendlyText: friendly.text,
+    textSource: friendly.textSource,
+  };
+};
+
 export default {
   getActiveDaysLast30,
   getMatchesForStudent,
   getProjectMatchPreview,
+  getProjectMatchFull,
 };
 

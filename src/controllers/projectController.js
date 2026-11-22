@@ -86,6 +86,17 @@ export const getProjectMatch = asyncHandler(async (req, res) => {
   return ok(res, preview, 200);
 });
 
+/**
+ * Controller: Get full explainable match breakdown for a project (premium)
+ * GET /api/projects/:id/match/full
+ */
+export const getProjectMatchFull = asyncHandler(async (req, res) => {
+  const full = await matchQueryService.getProjectMatchFull(req.params.id, req.user, {
+    providerOverride: req.body?.providerOverride || req.query?.providerOverride || null,
+  });
+  return ok(res, full, 200);
+});
+
 export default {
   createDraft,
   updateProject,
@@ -95,4 +106,5 @@ export default {
   searchProjects,
   getProjectMatches,
   getProjectMatch,
+  getProjectMatchFull,
 };

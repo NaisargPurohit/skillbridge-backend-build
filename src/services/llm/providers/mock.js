@@ -13,12 +13,50 @@ export const generate = async ({
 
   let text;
   if (json) {
-    text = JSON.stringify({
-      task,
-      status: 'mock_completed',
-      summary: `Deterministic mock AI response for ${task}`,
-      points: ['Point 1', 'Point 2'],
-    });
+    if (task === 'scope_card') {
+      if (lastMsg.includes('malformed_json_test')) {
+        text = '{ malformed json: not valid json syntax';
+      } else if (lastMsg.includes('unknown_skill_test')) {
+        text = JSON.stringify({
+          title: 'Campus Design Project',
+          summary: 'UI redesign for student club',
+          deliverable: 'Figma mockups and asset kit',
+          acceptanceCriteria: ['Desktop wireframe', 'Mobile wireframe'],
+          skills: [
+            { name: 'figma', level: 2, weight: 2 },
+            { name: 'quantum-computing-ui', level: 1, weight: 1 },
+          ],
+          effortHours: 15,
+        });
+      } else {
+        text = JSON.stringify({
+          title: 'Campus Mobile App Redesign',
+          summary: 'Complete redesign of student activities mobile portal',
+          deliverable: 'Interactive Figma design and component library',
+          acceptanceCriteria: ['Design tokens created', 'Responsive prototype'],
+          skills: [
+            { name: 'figma', level: 2, weight: 2 },
+            { name: 'html-css', level: 2, weight: 1 },
+          ],
+          effortHours: 20,
+        });
+      }
+    } else {
+      text = JSON.stringify({
+        task,
+        status: 'mock_completed',
+        summary: `Deterministic mock AI response for ${task}`,
+        points: ['Point 1', 'Point 2'],
+      });
+    }
+  } else if (task === 'proposal_helper') {
+    if (lastMsg.includes('invent_skill_test')) {
+      text = 'I am writing to apply. I am an expert in python and machine-learning-basics, and will deliver your components.';
+    } else if (lastMsg.includes('fail_test')) {
+      throw new Error('Simulated gateway failure');
+    } else {
+      text = 'I am writing to apply for this task. I bring practical experience from my profile and look forward to delivering the scope by the agreed deadline.';
+    }
   } else {
     text = `Mock AI response for task [${task}]: deterministic output.`;
   }
