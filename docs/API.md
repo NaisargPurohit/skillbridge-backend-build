@@ -1513,6 +1513,45 @@ Selects or rejects an application. Accessible only by the owner requester.
 
 ---
 
+### 32b. Boost Application
+Lets a student boost one application per week. The caller must be the applicant, the application must be in status `applied`, and the associated project must be in status `Published`.
+Premium pass holders boost for free. Non-premium users pay the stand-alone price (10 SkillCoins) via `ledgerService.spend` (`reason: 'app_boost'`, `refId: applicationId`).
+Only one boost per user per week (IST ISO week); a second attempt returns `409 BOOST_LIMIT`.
+Sets `Application.boosted = true`. Charging and boosting are executed atomically within a single Mongoose transaction.
+
+- **Method**: `POST`
+- **Path**: `/api/applications/:id/boost`
+- **Auth**: Required (`student` role, applicant only)
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6724d1...",
+      "projectId": "6724c3...",
+      "studentId": "6724a8...",
+      "status": "applied",
+      "boosted": true,
+      "stakeCoins": 0,
+      "note": "Experienced React developer...",
+      "createdAt": "2026-11-03T18:00:00.000Z"
+    }
+  }
+  ```
+- **Errors**:
+  - `400 APPLICATION_NOT_APPLIED`: Application is not in `applied` status.
+  - `400 ALREADY_BOOSTED`: Application is already boosted.
+  - `400 PROJECT_NOT_PUBLISHED`: Associated project is not in `Published` status.
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Caller is not the applicant student.
+  - `404 APPLICATION_NOT_FOUND`: Application not found.
+  - `404 PROJECT_NOT_FOUND`: Project not found.
+  - `409 BOOST_LIMIT`: User has already boosted an application this week.
+  - `409 INSUFFICIENT_COINS`: Non-premium student does not have enough SkillCoins (10 required).
+
+---
+
 ### 33. List User Notifications
 Lists in-app notifications for the authenticated user, sorted in descending order of creation (newest first). Supports pagination and unread filtering. Cross-user access is blocked.
 

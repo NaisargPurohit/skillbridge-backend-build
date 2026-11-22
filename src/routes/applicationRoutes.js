@@ -5,11 +5,14 @@ import { patchApplicationSchema } from '../validators/applicationValidators.js';
 import {
   withdrawApplication,
   patchApplication,
+  boostApplication,
 } from '../controllers/applicationController.js';
 
 const router = express.Router();
 
 router.delete('/:id', authenticate, withdrawApplication);
+
+router.post('/:id/boost', authenticate, boostApplication);
 
 router.patch(
   '/:id',
