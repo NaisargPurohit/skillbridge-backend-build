@@ -884,6 +884,8 @@ Retrieves public view of a student profile (with email stripped). If the student
 - **Auth**: Optional (Public or authenticated)
 - **Parameters**:
   - `:id`: Student user ID or profile ID.
+- **Query Parameters**:
+  - `source` (optional): View origin enum `search|direct|application` (default `direct`).
 - **Request Body**: None
 - **Success Response** (`200 OK`):
   ```json
@@ -3071,6 +3073,90 @@ Drafts an honest, verified resume section (bullet points) or LinkedIn summary (s
   - `403 PREMIUM_REQUIRED`: Caller lacks an active Premium Pass for `resume`.
   - `409 NO_VERIFIED_WORK`: Student has no verified completed tasks on SkillBridge.
   - `429 RATE_LIMITED`: AI rate limit exceeded.
+
+---
+
+## 25. Profile View Insights & Privacy Disclosures
+
+### 25.1 Get Profile Views Summary
+Returns high-level profile view summary counts (last 7 days and last 30 days) for the authenticated student, along with a flag indicating whether the detailed list is locked. Free students see counts only; premium students can access the detailed list.
+
+- **Method / Path**: `GET /api/insights/profile-views/summary`
+- **Auth**: Required (`authenticate`, `requireRole('student')`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "count7d": 4,
+    "count30d": 12,
+    "isLocked": false,
+    "locked": false
+  }
+}
+```
+- **Error Responses**:
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Caller is not a student.
+
+### 25.2 Get Paginated Profile Views List
+Returns a paginated list of organisation views for students holding an active Premium Pass with the `profile_views` feature. To protect privacy, viewer personal names, individual accounts, and staff identities are never disclosed; only the organisation name, view timestamp, and source (`direct|search|application`) are returned.
+
+- **Method / Path**: `GET /api/insights/profile-views`
+- **Auth**: Required (`authenticate`, `requireRole('student')`, `requirePremium('profile_views')`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+- **Query Parameters**:
+  - `page` (optional): Page number (default `1`).
+  - `limit` (optional): Page limit (default `20`, max `50`).
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "organisationName": "Robotics Research Lab",
+        "viewedAt": "2026-11-20T10:15:30.000Z",
+        "source": "application"
+      }
+    ],
+    "page": 1,
+    "limit": 20,
+    "total": 1
+  }
+}
+```
+- **Error Responses**:
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Caller is not a student.
+  - `403 PREMIUM_REQUIRED`: Caller lacks an active Premium Pass for `profile_views`.
+
+### 25.3 Privacy Disclosures (Public)
+Public plain-language transparency disclosures explaining to requesters that organisation-level views are visible to students and how long view logs are retained.
+
+- **Method / Path**: `GET /api/privacy/disclosures`
+- **Auth**: Public (No authentication required)
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "disclosure": "When you view a student profile on SkillBridge as a verified requester, your verified organisation name is visible to that student in their profile view insights. Individual accounts and personal names are never revealed. Profile view records are retained for 30 days before automatic deletion.",
+    "text": "When you view a student profile on SkillBridge as a verified requester, your verified organisation name is visible to that student in their profile view insights. Individual accounts and personal names are never revealed. Profile view records are retained for 30 days before automatic deletion.",
+    "retentionDays": 30,
+    "granularity": "organisation",
+    "profileViews": {
+      "disclosure": "When you view a student profile on SkillBridge as a verified requester, your verified organisation name is visible to that student in their profile view insights. Individual accounts and personal names are never revealed. Profile view records are retained for 30 days before automatic deletion.",
+      "retentionDays": 30,
+      "granularity": "organisation"
+    }
+  }
+}
+```
+
 
 
 

@@ -288,9 +288,10 @@ export const updateVisibility = async (userId, { hidden, passportVisible }) => {
  *
  * @param {string} identifier User ID or Profile ID
  * @param {Object|null} viewer Authenticated viewer or null
+ * @param {string} [source='direct'] Source of the view: 'search'|'direct'|'application'
  * @returns {Promise<Object>}
  */
-export const getStudentProfileById = async (identifier, viewer = null) => {
+export const getStudentProfileById = async (identifier, viewer = null, source = 'direct') => {
   if (!mongoose.Types.ObjectId.isValid(identifier)) {
     throw new AppError(404, 'STUDENT_NOT_FOUND', 'Student profile not found');
   }
@@ -319,11 +320,14 @@ export const getStudentProfileById = async (identifier, viewer = null) => {
 
   // Emit profile.viewed on every successful view by someone other than the owner
   if (!isOwner) {
+    const validSource = ['search', 'direct', 'application'].includes(source)
+      ? source
+      : 'direct';
     emit(EVENTS.PROFILE_VIEWED, {
       studentId: studentUser._id.toString(),
       viewerId: viewer ? viewer._id.toString() : null,
       viewerRole: viewer ? viewer.role : 'anonymous',
-      source: 'direct',
+      source: validSource,
     });
   }
 
