@@ -2,6 +2,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { AppError } from '../utils/errors.js';
 import { ChatSession } from '../models/ChatSession.js';
 import chatbotService from '../services/chatbotService.js';
+import proposalService from '../services/proposalService.js';
 
 /**
  * Send message to AI help chatbot grounded in FAQ and server context.
@@ -55,8 +56,24 @@ export const deleteSession = asyncHandler(async (req, res) => {
   });
 });
 
+/**
+ * Draft an honest application cover note for a student.
+ * POST /api/ai/proposal
+ */
+export const createProposalDraft = asyncHandler(async (req, res) => {
+  const result = await proposalService.draftProposal(req.user.id, req.body.projectId, {
+    providerOverride: req.body.providerOverride || null,
+  });
+
+  res.status(200).json({
+    success: true,
+    data: result,
+  });
+});
+
 export default {
   chat,
   getSession,
   deleteSession,
+  createProposalDraft,
 };

@@ -10,6 +10,12 @@ export const chatSchema = z.object({
   providerOverride: z.any().optional(),
 });
 
+export const proposalSchema = z.object({
+  projectId: z.string({ required_error: 'Project ID is required' }).min(1, 'Project ID cannot be empty'),
+  providerOverride: z.any().optional(),
+});
+
 export default {
   chatSchema,
+  proposalSchema,
 };

@@ -2897,5 +2897,41 @@ Integrity mechanism requiring student coin stakes when applying to Paid tasks.
   - `401 UNAUTHORIZED`: Authentication required.
   - `404 NOT_FOUND`: Session not found or does not belong to the user.
 
+---
+
+## 21. AI Proposal Helper
+
+### 21.1 Draft Application Proposal
+Drafts an honest, first-person cover note (max 120 words) for a student's application to a published project. Requires an active Premium Pass with the `proposal_helper` feature. Strictly validates skills against the student profile and task requirements (rejecting invented skills). The draft is returned with a disclaimer and is never automatically saved or sent.
+
+- **Method / Path**: `POST /api/ai/proposal`
+- **Auth**: Required (`authenticate`, `requireRole('student')`, `requirePremium('proposal_helper')`, `aiLimiter`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+  - `Content-Type`: `application/json`
+- **Request Body**:
+```json
+{
+  "projectId": "64f1a2b3c4d5e6f7a8b9c0d3"
+}
+```
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "draft": "I am writing to apply for Autonomous Drone Navigation Dashboard. I have practical experience in Figma and HTML & CSS, and I look forward to delivering the Figma dashboard components by the deadline.",
+    "source": "ai", // or "template" upon skill validation failure or AI outage
+    "disclaimer": "AI-drafted. Review and edit before sending."
+  }
+}
+```
+- **Error Responses**:
+  - `400 VALIDATION_ERROR`: Project ID is missing or invalid.
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 PREMIUM_REQUIRED`: Caller lacks an active Premium Pass for `proposal_helper`. Details include available plans and pricing.
+  - `403 FORBIDDEN`: Caller is not a student or project is in `Draft` status.
+  - `404 PROJECT_NOT_FOUND`: Project not found or removed.
+
 
 
