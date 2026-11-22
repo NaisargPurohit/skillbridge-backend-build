@@ -50,6 +50,9 @@ export const applyToProject = async (projectId, user, data = {}) => {
   };
   const isVisible = await Project.findOne(visibilityQuery);
   if (!isVisible) {
+    if (project.visibleToAllAt && new Date(project.visibleToAllAt) > now()) {
+      throw new AppError(403, 'NOT_YET_VISIBLE', 'Task is in early access window for premium users');
+    }
     throw new AppError(403, 'PROJECT_NOT_VISIBLE', 'Project is not visible to the student');
   }
 

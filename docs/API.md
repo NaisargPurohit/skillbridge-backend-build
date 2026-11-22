@@ -1005,12 +1005,30 @@ Creates a new project in `Draft` status for an authenticated requester with a ve
   - `403 ORG_NOT_VERIFIED`: Requester's organisation is pending, rejected, or missing.
 
 ### 22. Get Project by ID
-Retrieves a project by ID. Published and subsequent status projects are visible to any authenticated user. Draft projects are restricted to the owner organisation and moderators. Removed projects are restricted to moderators.
+Retrieves a project by ID. Published and subsequent status projects are visible according to the visibility filter: moderators, the project's owner, and premium pass holders see every Published task; free students only see tasks with `visibleToAllAt <= now`. Draft projects are restricted to the owner organisation and moderators. Removed projects are restricted to moderators.
+For premium users viewing tasks before `visibleToAllAt`, a computed field `earlyAccess: true` is returned alongside `visibleToAllAt`. Non-premium users accessing a task directly before `visibleToAllAt` receive `404 PROJECT_NOT_FOUND`.
 
 - **Method**: `GET`
 - **Path**: `/api/projects/:id`
 - **Auth**: Required (any authenticated role)
 - **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6726...",
+      "status": "Published",
+      "publishedAt": "2026-11-02T16:10:00.000Z",
+      "visibleToAllAt": "2026-11-02T22:10:00.000Z",
+      "earlyAccess": true,
+      "scopeCard": { ... }
+    }
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication credentials missing or invalid.
+  - `403 FORBIDDEN`: Draft projects viewed by non-owners.
+  - `404 PROJECT_NOT_FOUND`: Project not found, removed, or in early-access window for non-premium viewers.
   ```json
   {
     "success": true,
@@ -1066,12 +1084,13 @@ Updates an existing project.
   - `404 PROJECT_NOT_FOUND`: Project not found.
 
 ### 24. Publish Project
-Validates the embedded Scope Clarity Card with strict rules (all fields required, valid vocabulary skills, `dueDate` at least 2 days in the future). Transitions status from `Draft` to `Published` via the project state machine, sets `publishedAt` and `visibleToAllAt`, and emits `project.published` event.
+Validates the embedded Scope Clarity Card with strict rules (all fields required, valid vocabulary skills, `dueDate` at least 2 days in the future). Transitions status from `Draft` to `Published` via the project state machine, sets `publishedAt` and `visibleToAllAt = publishedAt + EARLY_ACCESS_HOURS` (default 6h, from economy rules) except when the task is urgent and volunteer where `visibleToAllAt = publishedAt`, and emits `project.published` event.
+Requesters may set `isUrgent: true` at publish time.
 
 - **Method**: `POST`
 - **Path**: `/api/projects/:id/publish`
 - **Auth**: Required (Owner requester with verified organisation)
-- **Request Body**: Optional body with updates to apply prior to strict validation.
+- **Request Body**: Optional body with updates (e.g. `{ "isUrgent": true }` or Scope Card fields) to apply prior to strict validation.
 - **Success Response** (`200 OK`):
   ```json
   {
@@ -1079,8 +1098,9 @@ Validates the embedded Scope Clarity Card with strict rules (all fields required
     "data": {
       "id": "6726...",
       "status": "Published",
+      "isUrgent": false,
       "publishedAt": "2026-11-02T16:10:00.000Z",
-      "visibleToAllAt": "2026-11-02T16:10:00.000Z",
+      "visibleToAllAt": "2026-11-02T22:10:00.000Z",
       "scopeCard": { ... }
     }
   }
@@ -1389,6 +1409,7 @@ Applies a student to a published task. Requires an active student profile, task 
   - `400 PROJECT_EXPIRED`: Project dueDate has already passed.
   - `401 UNAUTHORIZED`: Authentication required.
   - `403 FORBIDDEN`: Non-student user or applicant owns the project.
+  - `403 NOT_YET_VISIBLE`: Task is in early access window for premium users.
   - `404 PROJECT_NOT_FOUND`: Project does not exist or was removed.
   - `409 ALREADY_APPLIED`: Student has already applied to this project.
 

@@ -1,6 +1,7 @@
 import { Project } from '../models/Project.js';
 import { Organisation } from '../models/Organisation.js';
 import { buildVisibilityFilter } from './visibility.js';
+import { isPremium } from './premiumService.js';
 import { paginate, pageResult } from '../utils/paginate.js';
 import { now } from '../utils/time.js';
 
@@ -104,6 +105,7 @@ export const searchProjects = async (query = {}, user = null, currentTime = now(
     _id: 1,
     orgId: 1,
     publishedAt: 1,
+    visibleToAllAt: 1,
     scopeCard: 1,
   };
 
@@ -138,10 +140,12 @@ export const searchProjects = async (query = {}, user = null, currentTime = now(
       : [];
 
   const orgMap = new Map(organisations.map((o) => [o._id.toString(), o]));
+  const isUserPrem = isPremium(user, currentTime);
 
   // Project summary response items only: never include applicant data
   const items = projects.map((p) => {
     const org = orgMap.get(p.orgId?.toString()) || {};
+    const isEarly = Boolean(isUserPrem && p.visibleToAllAt && new Date(p.visibleToAllAt) > currentTime);
     return {
       id: p._id.toString(),
       title: p.scopeCard?.title ?? '',
@@ -158,6 +162,8 @@ export const searchProjects = async (query = {}, user = null, currentTime = now(
         verified: org.status === 'verified',
       },
       publishedAt: p.publishedAt,
+      visibleToAllAt: p.visibleToAllAt ?? null,
+      earlyAccess: isEarly,
     };
   });
 
