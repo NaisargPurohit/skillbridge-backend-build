@@ -2217,7 +2217,7 @@ Retrieves platform-wide AI/LLM metrics, token usage, costs in INR, failure rates
 
 ### 47. Get Streak Statistics
 
-Retrieves the current consecutive active day streak, longest historical streak, and whether the user has been active today in IST.
+Retrieves the current consecutive active day streak, longest historical streak, whether the user has been active today in IST, whether a streak freeze is available for the current month, and the next streak milestone (7, 30, or null).
 
 - **Method**: `GET`
 - **Path**: `/api/streak`
@@ -2232,12 +2232,52 @@ Retrieves the current consecutive active day streak, longest historical streak, 
     "data": {
       "current": 3,
       "longest": 7,
-      "activeToday": true
+      "activeToday": true,
+      "freezeAvailable": true,
+      "nextMilestone": 7
     }
   }
   ```
 - **Errors**:
   - `401 UNAUTHORIZED`: Authentication required.
+
+---
+
+### 47.1 Freeze Streak Missed Day
+
+Marks one missed IST day (yesterday or the day before) as frozen so the user's streak continues without breaking. Gated to students holding an active Premium Pass with the `streak_freeze` feature. The streak before the missed day must be at least 3 days. Exactly one freeze is permitted per IST calendar month (`409 FREEZE_LIMIT`). A streak freeze preserves continuity without creating fake activity counts (count remains 0).
+
+- **Method**: `POST`
+- **Path**: `/api/streak/freeze`
+- **Auth**: Required (`authenticate`, `requirePremium('streak_freeze')`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+  - `Content-Type`: `application/json`
+- **Request Body**:
+  ```json
+  {
+    "date": "2026-11-21" // optional, defaults to eligible missed day (yesterday or day before)
+  }
+  ```
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "frozenDate": "2026-11-21",
+      "freezeUsed": true,
+      "currentStreak": 4,
+      "longestStreak": 7
+    }
+  }
+  ```
+- **Errors**:
+  - `400 INVALID_FREEZE_DATE`: Specified date is not yesterday or the day before in IST.
+  - `400 DAY_HAS_ACTIVITY`: Selected day already has logged activity or is already frozen.
+  - `400 STREAK_TOO_SHORT`: Streak before the missed day is fewer than 3 days.
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 PREMIUM_REQUIRED`: Caller lacks an active Premium Pass for `streak_freeze`.
+  - `409 FREEZE_LIMIT`: User has already used a streak freeze in the current IST calendar month.
 
 ---
 

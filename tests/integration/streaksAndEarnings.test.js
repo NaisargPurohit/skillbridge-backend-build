@@ -143,7 +143,7 @@ describe('Integration: Streaks, Activity Logging and Calendar Endpoints', () => 
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
-      expect(res.body.data).toEqual({
+      expect(res.body.data).toMatchObject({
         current: 3,
         longest: 3,
         activeToday: true,
@@ -192,7 +192,7 @@ describe('Integration: Streaks, Activity Logging and Calendar Endpoints', () => 
       // Active up to yesterday (June 01) -> current is 1
       // Longest was May 28-30 -> longest is 3
       // Not active today -> activeToday is false
-      expect(res.body.data).toEqual({
+      expect(res.body.data).toMatchObject({
         current: 1,
         longest: 3,
         activeToday: false,

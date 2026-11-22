@@ -7,6 +7,16 @@ export const streakCalendarQuerySchema = z.object({
     .optional(),
 });
 
+export const streakFreezeSchema = z
+  .object({
+    date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format')
+      .optional(),
+  })
+  .optional();
+
 export default {
   streakCalendarQuerySchema,
+  streakFreezeSchema,
 };
