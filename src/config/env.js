@@ -37,7 +37,7 @@ export const envSchema = z.object({
   LLM_PROVIDER: z.string().default('mock'),
   LLM_MODEL: z.string().default('gemini-1.5-flash'),
   LLM_API_KEY: z.string().default(''),
-  AI_DAILY_CAP: z.coerce.number().int().nonnegative().default(100),
+  AI_DAILY_CAP: z.coerce.number().int().nonnegative().default(30),
   AI_BUDGET_INR_MONTHLY: z.coerce.number().nonnegative().default(5000),
   EMAIL_PROVIDER: z.string().default('mock'),
   SMTP_URL: z.string().default(''),
@@ -65,4 +65,5 @@ export const validateEnv = (rawEnv = process.env) => {
 };
 
 export const config = validateEnv(process.env);
+export const env = config;
 export default config;

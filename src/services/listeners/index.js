@@ -5,6 +5,7 @@ import { registerNotificationListeners } from './notificationListeners.js';
 import { registerActivityListeners } from './activityListeners.js';
 import { registerEarningListeners } from './earningListeners.js';
 import { registerEmailListeners } from './emailListeners.js';
+import { registerStakeListeners } from './stakeListeners.js';
 
 export const registerListeners = () => {
   logger.info('Registering event bus listeners');
@@ -14,6 +15,7 @@ export const registerListeners = () => {
   registerActivityListeners();
   registerEarningListeners();
   registerEmailListeners();
+  registerStakeListeners();
 };
 
 export default {

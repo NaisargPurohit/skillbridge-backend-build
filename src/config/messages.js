@@ -96,6 +96,20 @@ export const messages = Object.freeze({
       ? `Task "${projectTitle}" is due within 48 hours. Please submit your work on time.`
       : 'Your assigned task is due within 48 hours. Please submit your work on time.',
   }),
+
+  stakeReleased: (projectTitle, amount = 30) => ({
+    title: 'Coin Stake Released',
+    message: projectTitle
+      ? `Your ${amount} SkillCoins stake for "${projectTitle}" has been returned to your balance.`
+      : `Your ${amount} SkillCoins stake has been returned to your balance.`,
+  }),
+
+  stakeForfeited: (projectTitle, amount = 30) => ({
+    title: 'Coin Stake Forfeited',
+    message: projectTitle
+      ? `Your ${amount} SkillCoins stake for "${projectTitle}" has been forfeited due to inactivity.`
+      : `Your ${amount} SkillCoins stake has been forfeited due to inactivity.`,
+  }),
 });
 
 export default messages;

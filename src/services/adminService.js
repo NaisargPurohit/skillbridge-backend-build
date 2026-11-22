@@ -3,6 +3,7 @@ import { User } from '../models/User.js';
 import { Organisation } from '../models/Organisation.js';
 import { Project } from '../models/Project.js';
 import { Report } from '../models/Report.js';
+import { LlmUsage } from '../models/LlmUsage.js';
 import { paginate, pageResult } from '../utils/paginate.js';
 
 /**
@@ -120,9 +121,141 @@ export const getStats = async () => {
   };
 };
 
+/**
+ * Aggregates LLM usage stats for moderators across a given date range.
+ *
+ * @param {Object} options
+ * @param {string|Date} [options.from]
+ * @param {string|Date} [options.to]
+ * @returns {Promise<{ calls: number, tokens: Object, estimatedCost: number, failureRate: number, fallbackRate: number, byDay: Array, byTask: Array }>}
+ */
+export const getLlmUsageStats = async ({ from, to } = {}) => {
+  const match = {};
+  if (from || to) {
+    match.createdAt = {};
+    if (from) match.createdAt.$gte = new Date(from);
+    if (to) match.createdAt.$lte = new Date(to);
+  }
+
+  const overallAgg = await LlmUsage.aggregate([
+    { $match: match },
+    {
+      $group: {
+        _id: null,
+        calls: { $sum: 1 },
+        promptTokens: { $sum: '$promptTokens' },
+        completionTokens: { $sum: '$completionTokens' },
+        estimatedCost: { $sum: '$estimatedCostINR' },
+        failedCalls: {
+          $sum: { $cond: [{ $eq: ['$status', 'failure'] }, 1, 0] },
+        },
+        fallbackCalls: {
+          $sum: { $cond: [{ $in: ['$status', ['cached', 'refused']] }, 1, 0] },
+        },
+      },
+    },
+  ]);
+
+  const summary = overallAgg[0] || {
+    calls: 0,
+    promptTokens: 0,
+    completionTokens: 0,
+    estimatedCost: 0,
+    failedCalls: 0,
+    fallbackCalls: 0,
+  };
+
+  const totalCalls = summary.calls || 0;
+  const failureRate = totalCalls > 0 ? Number((summary.failedCalls / totalCalls).toFixed(4)) : 0;
+  const fallbackRate = totalCalls > 0 ? Number((summary.fallbackCalls / totalCalls).toFixed(4)) : 0;
+
+  const byDayAgg = await LlmUsage.aggregate([
+    { $match: match },
+    {
+      $group: {
+        _id: {
+          $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: 'Asia/Kolkata' },
+        },
+        calls: { $sum: 1 },
+        promptTokens: { $sum: '$promptTokens' },
+        completionTokens: { $sum: '$completionTokens' },
+        estimatedCost: { $sum: '$estimatedCostINR' },
+        failedCalls: {
+          $sum: { $cond: [{ $eq: ['$status', 'failure'] }, 1, 0] },
+        },
+        fallbackCalls: {
+          $sum: { $cond: [{ $in: ['$status', ['cached', 'refused']] }, 1, 0] },
+        },
+      },
+    },
+    { $sort: { _id: 1 } },
+  ]);
+
+  const byDay = byDayAgg.map((item) => ({
+    day: item._id,
+    calls: item.calls,
+    tokens: {
+      promptTokens: item.promptTokens,
+      completionTokens: item.completionTokens,
+      totalTokens: item.promptTokens + item.completionTokens,
+    },
+    estimatedCost: Number(item.estimatedCost.toFixed(6)),
+    failureRate: item.calls > 0 ? Number((item.failedCalls / item.calls).toFixed(4)) : 0,
+    fallbackRate: item.calls > 0 ? Number((item.fallbackCalls / item.calls).toFixed(4)) : 0,
+  }));
+
+  const byTaskAgg = await LlmUsage.aggregate([
+    { $match: match },
+    {
+      $group: {
+        _id: '$task',
+        calls: { $sum: 1 },
+        promptTokens: { $sum: '$promptTokens' },
+        completionTokens: { $sum: '$completionTokens' },
+        estimatedCost: { $sum: '$estimatedCostINR' },
+        failedCalls: {
+          $sum: { $cond: [{ $eq: ['$status', 'failure'] }, 1, 0] },
+        },
+        fallbackCalls: {
+          $sum: { $cond: [{ $in: ['$status', ['cached', 'refused']] }, 1, 0] },
+        },
+      },
+    },
+    { $sort: { calls: -1 } },
+  ]);
+
+  const byTask = byTaskAgg.map((item) => ({
+    task: item._id,
+    calls: item.calls,
+    tokens: {
+      promptTokens: item.promptTokens,
+      completionTokens: item.completionTokens,
+      totalTokens: item.promptTokens + item.completionTokens,
+    },
+    estimatedCost: Number(item.estimatedCost.toFixed(6)),
+    failureRate: item.calls > 0 ? Number((item.failedCalls / item.calls).toFixed(4)) : 0,
+    fallbackRate: item.calls > 0 ? Number((item.fallbackCalls / item.calls).toFixed(4)) : 0,
+  }));
+
+  return {
+    calls: totalCalls,
+    tokens: {
+      promptTokens: summary.promptTokens,
+      completionTokens: summary.completionTokens,
+      totalTokens: summary.promptTokens + summary.completionTokens,
+    },
+    estimatedCost: Number(summary.estimatedCost.toFixed(6)),
+    failureRate,
+    fallbackRate,
+    byDay,
+    byTask,
+  };
+};
+
 export const adminService = {
   listAuditLogs,
   getStats,
+  getLlmUsageStats,
 };
 
 export default adminService;

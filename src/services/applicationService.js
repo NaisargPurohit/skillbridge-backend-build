@@ -69,7 +69,9 @@ export const applyToProject = async (projectId, user, data = {}) => {
   }
 
   // Client cannot set status, boosted, or stakeCoins
+  const applicationId = new mongoose.Types.ObjectId();
   const applicationData = {
+    _id: applicationId,
     projectId: project._id,
     studentId: user._id,
     note: (data.note || '').trim(),
@@ -79,17 +81,35 @@ export const applyToProject = async (projectId, user, data = {}) => {
     stakeCoins: 0,
   };
 
-  // Run all registered guards in sequence
-  await runGuards({ project, student: user, application: applicationData });
-
+  const session = await mongoose.startSession();
   let application;
+
   try {
-    application = await Application.create(applicationData);
-  } catch (err) {
-    if (err.code === 11000) {
-      throw new AppError(409, 'ALREADY_APPLIED', 'You have already applied to this project');
-    }
-    throw err;
+    await session.withTransaction(async () => {
+      const existingInTx = await Application.findOne({
+        projectId: project._id,
+        studentId: user._id,
+      }).session(session);
+
+      if (existingInTx) {
+        throw new AppError(409, 'ALREADY_APPLIED', 'You have already applied to this project');
+      }
+
+      // Run all registered guards in sequence
+      await runGuards({ project, student: user, application: applicationData, session });
+
+      try {
+        const [created] = await Application.create([applicationData], { session });
+        application = created;
+      } catch (err) {
+        if (err.code === 11000) {
+          throw new AppError(409, 'ALREADY_APPLIED', 'You have already applied to this project');
+        }
+        throw err;
+      }
+    });
+  } finally {
+    await session.endSession();
   }
 
   emit(EVENTS.APPLICATION_CREATED, {
@@ -118,6 +138,15 @@ export const withdrawApplication = async (applicationId, user) => {
 
   if (application.studentId.toString() !== user._id.toString()) {
     throw new AppError(403, 'FORBIDDEN', 'Only the applicant can withdraw this application');
+  }
+
+  // After selection a student cannot withdraw from a paid task (409 WITHDRAW_BLOCKED) and must contact the requester
+  if (application.status === 'selected' && application.stakeCoins > 0) {
+    throw new AppError(
+      409,
+      'WITHDRAW_BLOCKED',
+      'Cannot withdraw from a paid task after selection. Please contact the requester.'
+    );
   }
 
   if (application.status !== 'applied') {

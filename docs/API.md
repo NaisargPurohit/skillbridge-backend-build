@@ -73,6 +73,23 @@ Server-side CAPTCHA verification protects public, abuse-prone authentication rou
   - Missing or invalid `captchaToken` returns `400 CAPTCHA_FAILED`.
   - In production mode, any verification provider outage fails closed (rejects with `400 CAPTCHA_FAILED`) and logs the failure.
 
+### 8. LLM Gateway & Safe AI Execution
+All platform AI features interact with LLMs through the centralized `services/llm/llmClient.js` gateway:
+- **Provider Abstraction**: Multi-provider support (Gemini, OpenAI, Claude, and deterministic Mock) selected by `LLM_PROVIDER` and `LLM_MODEL`.
+- **Reliability & Circuit Breaking**:
+  - 15-second per-request timeout.
+  - Up to 2 retries with exponential backoff on HTTP 429 and 5xx errors.
+  - Circuit breaker trips after 5 consecutive failures, opening for 60 seconds.
+  - Failures normalize to `503 AI_UNAVAILABLE` so callers fall back to deterministic non-AI routines.
+- **Quota & Budget Guards**:
+  - Daily per-user request cap (`AI_DAILY_CAP`, default 30) returns `429 AI_QUOTA`.
+  - Monthly platform budget (`AI_BUDGET_INR_MONTHLY` with `config/llmPricing.js`): logs warning at 80%, refuses tasks except chatbot FAQ fallback at 100%.
+- **In-Memory LRU Cache**: 500 entries with 1-hour TTL for tasks flagged cacheable, keyed by SHA-256 prompt hash.
+- **Prompt Safety & Privacy**:
+  - User inputs wrapped in `<user_data>` tags via `wrapUserText` enforcing data-only treatment.
+  - Overlong inputs truncated (`truncateInput`).
+  - No raw prompt text or secrets recorded in logs; `LlmUsage` tracks metadata, tokens, latency, cost, and SHA-256 hash with 180-day TTL.
+
 ---
 
 ## Standard Envelopes
@@ -2055,6 +2072,59 @@ Retrieves feedback status for an assigned project. Strictly conceals the counter
 
 ---
 
+### 46.1. Get LLM Usage Statistics
+
+Retrieves platform-wide AI/LLM metrics, token usage, costs in INR, failure rates, and fallback rates across date ranges, broken down by day and by task.
+
+- **Method**: `GET`
+- **Path**: `/api/admin/llm-usage?from={isoDate}&to={isoDate}`
+- **Auth**: Required (`authenticate`, `requireRole('moderator')`)
+- **Query Parameters**:
+  - `from` (optional): ISO 8601 start date.
+  - `to` (optional): ISO 8601 end date.
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "calls": 120,
+      "tokens": {
+        "promptTokens": 15000,
+        "completionTokens": 5000,
+        "totalTokens": 20000
+      },
+      "estimatedCost": 0.45,
+      "failureRate": 0.025,
+      "fallbackRate": 0.15,
+      "byDay": [
+        {
+          "day": "2026-11-13",
+          "calls": 45,
+          "tokens": { "promptTokens": 6000, "completionTokens": 2000, "totalTokens": 8000 },
+          "estimatedCost": 0.18,
+          "failureRate": 0.0,
+          "fallbackRate": 0.11
+        }
+      ],
+      "byTask": [
+        {
+          "task": "match_explanation",
+          "calls": 80,
+          "tokens": { "promptTokens": 10000, "completionTokens": 3000, "totalTokens": 13000 },
+          "estimatedCost": 0.30,
+          "failureRate": 0.0125,
+          "fallbackRate": 0.10
+        }
+      ]
+    }
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Requires moderator role.
+
+---
+
 ### 47. Get Streak Statistics
 
 Retrieves the current consecutive active day streak, longest historical streak, and whether the user has been active today in IST.
@@ -2481,4 +2551,174 @@ Returns consolidated dashboard metrics for the authenticated requester in a sing
 #### Error Responses
 - `401 UNAUTHORIZED`: Authentication required.
 - `403 FORBIDDEN`: Non-requester user role calling endpoint.
+
+---
+
+## 18. Premium Pass Engine
+
+Endpoints and middleware gating premium platform features via SkillCoins.
+
+### 18.1 Get Premium Pricing & Features
+- **Method / Path**: `GET /api/premium/pricing`
+- **Auth**: Public / None
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "plans": [
+      {
+        "plan": "7d",
+        "days": 7,
+        "coins": 60,
+        "description": "7-day premium access"
+      },
+      {
+        "plan": "30d",
+        "days": 30,
+        "coins": 150,
+        "description": "30-day premium access"
+      }
+    ],
+    "features": [
+      { "key": "explainable_match", "name": "Explainable Match", "description": "AI and breakdown for task matches" },
+      { "key": "profile_views", "name": "Profile Views", "description": "See who viewed your student profile" },
+      { "key": "proposal_helper", "name": "Proposal Helper", "description": "AI assistant for drafting task proposals" },
+      { "key": "analytics", "name": "Analytics", "description": "In-depth performance and activity analytics" },
+      { "key": "roadmap", "name": "Roadmap", "description": "Personalised skill and learning roadmap" },
+      { "key": "resume", "name": "Resume Generator", "description": "Export verified skill and experience resume" },
+      { "key": "saved_searches", "name": "Saved Searches", "description": "Save search filters and get alerts" },
+      { "key": "team_tasks", "name": "Team Tasks", "description": "Collaborate with peers on team tasks" },
+      { "key": "streak_freeze", "name": "Streak Freeze", "description": "Protect your active streak during missed days" },
+      { "key": "early_access", "name": "Early Access", "description": "6-hour early access window to newly published tasks" }
+    ]
+  }
+}
+```
+
+### 18.2 Get Premium Status
+- **Method / Path**: `GET /api/premium/status`
+- **Auth**: Bearer token or HTTP-only auth cookie (`authenticate`)
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "isPremium": true,
+    "premiumUntil": "2026-11-20T12:00:00.000Z",
+    "balance": 40
+  }
+}
+```
+- **Error Responses**:
+  - `401 UNAUTHORIZED`: Authentication required.
+
+### 18.3 Purchase Premium Pass
+- **Method / Path**: `POST /api/premium/purchase`
+- **Auth**: Bearer token or HTTP-only auth cookie (`authenticate`)
+- **Headers**:
+  - `Idempotency-Key`: Required string (e.g. UUID)
+- **Request Body**:
+```json
+{
+  "plan": "7d"
+}
+```
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "isPremium": true,
+    "premiumUntil": "2026-11-20T12:00:00.000Z",
+    "balance": 40
+  }
+}
+```
+- **Error Responses**:
+  - `400 IDEMPOTENCY_KEY_REQUIRED`: Header `Idempotency-Key` missing or empty.
+  - `400 VALIDATION_ERROR`: Invalid plan (must be `7d` or `30d`).
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `409 INSUFFICIENT_COINS`: User balance is lower than plan cost.
+
+### 18.4 Premium Feature Guard Middleware (`requirePremium(featureKey)`)
+When an endpoint is protected with `requirePremium(featureKey)`, unauthenticated users receive `401 UNAUTHORIZED`. Students without an active pass receive `403 PREMIUM_REQUIRED`:
+```json
+{
+  "success": false,
+  "error": {
+    "code": "PREMIUM_REQUIRED",
+    "message": "Active premium pass required",
+    "details": {
+      "feature": "explainable_match",
+      "plans": [
+        { "plan": "7d", "days": 7, "coins": 60, "description": "7-day premium access" },
+        { "plan": "30d", "days": 30, "coins": 150, "description": "30-day premium access" }
+      ]
+    }
+  }
+}
+```
+Moderators bypass this check automatically.
+
+---
+
+## 19. Coin Stake for Paid Tasks
+
+Integrity mechanism requiring student coin stakes when applying to Paid tasks.
+
+### 19.1 Paid Task Stake Policy & Guards
+- **Coin Stake Requirement**: Applying to projects with `compensation: 'paid'` requires a 30-coin hold (`ECONOMY.PAID_WORK_STAKE`).
+- **Insufficient Coins**: If the student's balance is less than 30 coins, the API returns `409 INSUFFICIENT_COINS` and creates no application.
+- **Volunteer Tasks**: Volunteer tasks require zero stake coins and do not touch coin balances.
+- **Lifecycle Settlements**:
+  - **Release**: Hold is released (coins restored +30) on `application.rejected`, `application.withdrawn`, or `submission.accepted`.
+  - **Forfeit**: Hold is forfeited (coins lost, 0 delta) on `assignment.ghosted`.
+  - **Selection Lock**: Once selected for a paid task, students cannot withdraw (`409 WITHDRAW_BLOCKED`) and must contact the requester.
+- **Notifications**: Student receives an in-app notification when a stake is released or forfeited.
+
+### 19.2 Get My Stakes
+- **Method / Path**: `GET /api/stakes/me`
+- **Auth**: Required (`authenticate`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "active": [
+      {
+        "id": "64f1a2b3c4d5e6f7a8b9c0d1",
+        "applicationId": "64f1a2b3c4d5e6f7a8b9c0d2",
+        "projectId": "64f1a2b3c4d5e6f7a8b9c0d3",
+        "projectTitle": "Paid Web Development Task",
+        "amount": 30,
+        "status": "active",
+        "createdAt": "2026-11-13T10:00:00.000Z"
+      }
+    ],
+    "released": [
+      {
+        "id": "64f1a2b3c4d5e6f7a8b9c0d4",
+        "applicationId": "64f1a2b3c4d5e6f7a8b9c0d5",
+        "projectId": "64f1a2b3c4d5e6f7a8b9c0d6",
+        "projectTitle": "Completed Paid Task",
+        "amount": 30,
+        "status": "released",
+        "createdAt": "2026-11-10T10:00:00.000Z",
+        "releasedAt": "2026-11-12T14:00:00.000Z"
+      }
+    ],
+    "forfeited": [],
+    "totalHeld": 30,
+    "totalReleased": 30,
+    "totalForfeited": 0
+  }
+}
+```
+- **Error Responses**:
+  - `401 UNAUTHORIZED`: Authentication required.
+
+
 

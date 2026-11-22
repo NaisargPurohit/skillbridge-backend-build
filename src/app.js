@@ -24,6 +24,8 @@ import reportRoutes from './routes/reportRoutes.js';
 import streakRoutes from './routes/streakRoutes.js';
 import passportRoutes from './routes/passportRoutes.js';
 import dashboardRoutes from './routes/dashboardRoutes.js';
+import premiumRoutes from './routes/premiumRoutes.js';
+import stakeRoutes from './routes/stakeRoutes.js';
 
 export const createApp = () => {
   const app = express();
@@ -91,6 +93,8 @@ export const createApp = () => {
   app.use('/api/streak', streakRoutes);
   app.use('/api/passport', passportRoutes);
   app.use('/api/dashboard', dashboardRoutes);
+  app.use('/api/premium', premiumRoutes);
+  app.use('/api/stakes', stakeRoutes);
 
   // Unknown route handler returning 404 in standard envelope
   app.use('*', (req, res, next) => {
