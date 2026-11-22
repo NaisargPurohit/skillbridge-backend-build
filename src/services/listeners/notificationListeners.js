@@ -37,21 +37,27 @@ export const registerNotificationListeners = () => {
     }
   });
 
-  // 2. Project assigned -> notify the selected student
+  // 2. Project assigned -> notify the selected student(s)
   on(EVENTS.PROJECT_ASSIGNED, async (payload) => {
     try {
       const studentId = payload?.assignedTo || payload?.studentId;
       const projectId = payload?.projectId;
       if (!studentId || !projectId) return;
 
-      const project = await Project.findById(projectId).select('scopeCard.title');
+      const project = await Project.findById(projectId).select('scopeCard.title team');
       const msg = messages.projectAssigned(project?.scopeCard?.title);
-      await notify(studentId, {
-        type: 'project.assigned',
-        title: msg.title,
-        message: msg.message,
-        link: `/projects/${projectId}`,
-      });
+      const recipients = (Array.isArray(project?.team) && project.team.length > 0)
+        ? project.team
+        : [studentId];
+
+      for (const recId of recipients) {
+        await notify(recId, {
+          type: 'project.assigned',
+          title: msg.title,
+          message: msg.message,
+          link: `/projects/${projectId}`,
+        });
+      }
     } catch (err) {
       logger.error({ err: err.message, payload }, 'Failed to notify on project.assigned');
     }
@@ -199,12 +205,18 @@ export const registerNotificationListeners = () => {
 
       if (studentId) {
         const msg = messages.submissionAccepted(projectTitle);
-        await notify(studentId, {
-          type: 'submission.accepted',
-          title: msg.title,
-          message: msg.message,
-          link: projectId ? `/projects/${projectId}` : '',
-        });
+        const recipients = (Array.isArray(payload?.teamMembers) && payload.teamMembers.length > 0)
+          ? payload.teamMembers
+          : [studentId];
+
+        for (const recId of recipients) {
+          await notify(recId, {
+            type: 'submission.accepted',
+            title: msg.title,
+            message: msg.message,
+            link: projectId ? `/projects/${projectId}` : '',
+          });
+        }
       }
     } catch (err) {
       logger.error({ err: err.message, payload }, 'Failed to notify on submission.accepted');

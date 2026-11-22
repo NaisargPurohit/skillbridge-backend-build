@@ -28,7 +28,7 @@ export const draftProjectSchema = z
   .object({
     status: z.string().optional(), // Accepted but ignored by the service
     isUrgent: z.boolean().optional(),
-    teamSize: z.number().int().min(1).optional(),
+    teamSize: z.number().int().min(1).max(3).optional(),
     title: z.string().trim().max(100, 'Title cannot exceed 100 characters').optional(),
     summary: z.string().trim().max(400, 'Summary cannot exceed 400 characters').optional(),
     deliverable: z.string().trim().max(300, 'Deliverable cannot exceed 300 characters').optional(),
@@ -59,6 +59,7 @@ export const draftProjectSchema = z
         sdgTags: z.array(z.number().int().min(1).max(17)).optional(),
         isGreen: z.boolean().optional(),
         supervisorNote: z.string().trim().max(200).optional(),
+        teamSize: z.number().int().min(1).max(3).optional(),
       })
       .optional(),
   })
@@ -134,6 +135,7 @@ export const strictPublishSchema = z
     sdgTags: z.array(z.number().int().min(1).max(17)).optional().default([]),
     isGreen: z.boolean().optional().default(false),
     supervisorNote: z.string().trim().max(200).optional().default(''),
+    teamSize: z.number().int().min(1).max(3).optional().default(1),
   })
   .refine(
     (data) => {

@@ -1491,6 +1491,46 @@ Withdraws an existing application. Can only be invoked by the applicant student,
 
 ---
 
+### 31b. Confirm Team Task Invite
+Confirms participation in a team task application. An invited student confirms within 48 hours of invite creation. Lazy expiration marks overdue invites as expired. Notifies the lead upon confirmation.
+
+- **Method**: `POST`
+- **Path**: `/api/applications/:id/confirm`
+- **Auth**: Required (`student` role, invited team member only)
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "confirmed": true,
+      "application": {
+        "id": "6724d1...",
+        "projectId": "6724c3...",
+        "studentId": "6724a8...",
+        "teamMembers": ["6724b2..."],
+        "teamConfirmations": [
+          {
+            "userId": "6724b2...",
+            "status": "confirmed",
+            "confirmedAt": "2026-11-22T19:00:00.000Z",
+            "expiresAt": "2026-11-24T19:00:00.000Z"
+          }
+        ],
+        "status": "applied"
+      }
+    }
+  }
+  ```
+- **Errors**:
+  - `400 CANNOT_CONFIRM`: Application is not in `applied` status.
+  - `400 INVITE_EXPIRED`: The 48-hour confirmation window has expired.
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Caller is not an invited team member for this application.
+  - `404 APPLICATION_NOT_FOUND`: Application not found.
+
+---
+
 ### 32. Patch Application (Select or Reject)
 Selects or rejects an application. Accessible only by the owner requester.
 - `reject`: sets application status to `rejected` and emits `application.rejected`.

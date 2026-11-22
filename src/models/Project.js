@@ -93,6 +93,12 @@ const scopeCardSchema = new mongoose.Schema(
       maxlength: [200, 'Supervisor note cannot exceed 200 characters'],
       default: '',
     },
+    teamSize: {
+      type: Number,
+      min: 1,
+      max: 3,
+      default: 1,
+    },
   },
   { _id: false }
 );
@@ -153,6 +159,11 @@ const projectSchema = new mongoose.Schema(
       type: Number,
       default: 1,
       min: 1,
+      max: 3,
+    },
+    team: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+      default: [],
     },
     removed: {
       type: Boolean,

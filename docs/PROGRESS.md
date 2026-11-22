@@ -39,7 +39,7 @@
 | 32     | Skill gap roadmap                                          | Done    | 2026-11-22 | feat(ai): skill gap roadmap. Built services/roadmapService.js (gapAnalysis, buildTemplateSummary, validateSummarySkills, generateRoadmapSummary, getRoadmap), POST /api/ai/roadmap gated by requireRole('student') and requirePremium('roadmap'), prompts/roadmap.v1.js, strict skill guard rejecting invented vocabulary, and template fallback on AI failure. |
 | 33     | Resume and LinkedIn generator                              | Done    | 2026-11-22 | feat(ai): resume and linkedin generator. Built services/resumeService.js (buildFacts, buildResumeTemplate, buildLinkedInTemplate, validateGuard, generateDraft), POST /api/ai/resume gated by requireRole('student') and requirePremium('resume'), prompts/resume.v1.js, strict number/org/skill guard, 409 NO_VERIFIED_WORK on 0 completed tasks, and deterministic template fallback. |
 | 34     | Event bus listeners for streaks, notifications, and badges | Pending | -          | Event listeners for user activity and rewards                                                                                                                           |
-| 35     | Scheduled jobs (cron)                                      | Pending | -          | Daily streak evaluations, pass expirations via node-cron                                                                                                                |
+| 35     | Team tasks                                                 | Done    | 2026-11-22 | feat(teams): team tasks. Allowed scopeCard teamSize 1 to 3 (default 1). Team application flow with teamMemberIds, 48h confirmation via POST /api/applications/:id/confirm, lead-only requirePremium('team_tasks') guard, atomic project assignment with project.team, lead-only submissions, multi-member coin payout and tasksCompleted increment on accept, two-way N-member blind feedback (unique (projectId, fromUserId, toUserId)), and invite/confirmation/expiry notifications. |
 | 36     | Transactional email service                                | Done    | 2026-11-12 | feat(email): transactional email service                                                                                                |
 | 37     | Forgot password and reset                                  | Done    | 2026-11-12 | feat(auth): password reset                                                                                                              |
 | 38     | CAPTCHA verification                                       | Done    | 2026-11-12 | feat(security): captcha verification                                                                                                    |
@@ -297,6 +297,18 @@
   - On deletion: anonymized user credentials (`name: 'Deleted user'`, `email: 'deleted-<id>@invalid'`, scrambled password, incremented `tokenVersion`, cleared cookies), permanently purged personal collections (`StudentProfile`, `ProfileView`, `ChatSession`, `Notification`, `SavedSearch`), and strictly preserved ledger rows and completed task records without personal links.
   - Appended immutable audit log record `USER_ACCOUNT_DELETED` without personal PII.
   - Authored comprehensive documentation in `docs/PRIVACY.md` and updated `docs/API.md`.
+- Implemented Team Tasks (Prompt 35):
+  - Allowed `scopeCard.teamSize` from 1 to 3 (default 1), preserving identical behaviour for solo tasks (`teamSize: 1`).
+  - Implemented team application handling: lead applies with `teamMemberIds` (active students, non-duplicate, count equal to `teamSize - 1`, lead excluded).
+  - Gated team application creation to lead with active premium pass (`requirePremium('team_tasks')` on apply path for team tasks).
+  - Created team confirmation workflow via `POST /api/applications/:id/confirm` with 48-hour expiration window and lazy check auto-expiration.
+  - Blocked project selection until every invited team member has confirmed (`400 TEAM_NOT_CONFIRMED`).
+  - Enhanced atomic assignment: on select, `project.assignedTo` is the lead and `project.team` contains all members (`[lead, ...teamMembers]`).
+  - Enforced that only the lead can submit work (`POST /api/projects/:id/submit`).
+  - Extended submission acceptance: upon acceptance, `tasksCompleted` increments on `StudentProfile` for all members, and `task_accepted` (+20 coins) is paid out to every team member in `CoinLedger` alongside any first-task bonus.
+  - Extended feedback schema: transitioned unique compound index to `(projectId, fromUserId, toUserId)` so requester submits one review per team member and each member reviews requester once; automated blind reveal and project closure once all expected reviews ($2 \times N$) exist or 7-day timer elapses.
+  - Added in-app notifications for team invites, confirmations, and invite expirations.
+  - Authored comprehensive integration test suite `tests/integration/teamTasks.test.js` verifying schema validation, lead premium gate, confirmation/expiry flows, atomic assignment, payout to all members, feedback revelation, and solo task backward compatibility.
 ## Known gaps
 
 - Feature code for domain entities (applications, submissions, feedback, reviews) will be developed in subsequent prompts.

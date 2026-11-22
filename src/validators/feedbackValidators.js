@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { FEEDBACK_TAGS } from '../config/feedbackTags.js';
 
 export const submitFeedbackSchema = z.object({
+  toUserId: z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid user ID').optional(),
   ratings: z
     .record(z.string(), z.number().int({ message: 'Rating values must be integers' }).min(1, 'Rating must be at least 1').max(5, 'Rating cannot exceed 5'))
     .refine((obj) => Object.keys(obj).length > 0, {

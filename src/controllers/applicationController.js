@@ -58,10 +58,22 @@ export const boostApplication = asyncHandler(async (req, res) => {
   });
 });
 
+export const confirmTeamInvite = asyncHandler(async (req, res) => {
+  const result = await applicationService.confirmTeamInvite(
+    req.params.id,
+    req.user
+  );
+  res.status(200).json({
+    success: true,
+    data: result,
+  });
+});
+
 export default {
   applyToProject,
   withdrawApplication,
   listProjectApplications,
   patchApplication,
   boostApplication,
+  confirmTeamInvite,
 };

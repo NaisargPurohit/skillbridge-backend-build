@@ -1,5 +1,32 @@
 import mongoose from 'mongoose';
 
+const teamConfirmationSchema = new mongoose.Schema(
+  {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+    status: {
+      type: String,
+      enum: {
+        values: ['pending', 'confirmed', 'expired'],
+        message: 'Invalid confirmation status: {VALUE}',
+      },
+      default: 'pending',
+    },
+    confirmedAt: {
+      type: Date,
+      default: null,
+    },
+    expiresAt: {
+      type: Date,
+      required: true,
+    },
+  },
+  { _id: false }
+);
+
 const applicationSchema = new mongoose.Schema(
   {
     projectId: {
@@ -39,6 +66,10 @@ const applicationSchema = new mongoose.Schema(
     },
     teamMembers: {
       type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+      default: [],
+    },
+    teamConfirmations: {
+      type: [teamConfirmationSchema],
       default: [],
     },
     createdAt: {
