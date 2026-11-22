@@ -47,9 +47,21 @@ export const patchApplication = asyncHandler(async (req, res) => {
   });
 });
 
+export const boostApplication = asyncHandler(async (req, res) => {
+  const application = await applicationService.boostApplication(
+    req.params.id,
+    req.user
+  );
+  res.status(200).json({
+    success: true,
+    data: application,
+  });
+});
+
 export default {
   applyToProject,
   withdrawApplication,
   listProjectApplications,
   patchApplication,
+  boostApplication,
 };

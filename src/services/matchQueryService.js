@@ -4,6 +4,7 @@ import { Application } from '../models/Application.js';
 import { ActivityDay } from '../models/ActivityDay.js';
 import { Organisation } from '../models/Organisation.js';
 import { buildVisibilityFilter } from './visibility.js';
+import { isPremium } from './premiumService.js';
 import { scoreMatch, toPreview, toFull } from './matchService.js';
 import { howToImprove, friendlyText } from './matchImprovementService.js';
 import { now, istDateString } from '../utils/time.js';
@@ -127,9 +128,12 @@ export const getMatchesForStudent = async (user, clockNow = null) => {
       : [];
   const orgMap = new Map(organisations.map((o) => [o._id.toString(), o]));
 
+  const isUserPrem = isPremium(user, currentTime);
+
   // 9. Format each as a preview plus the task summary
   return top3.map(({ project, preview }) => {
     const org = orgMap.get(project.orgId?.toString()) || {};
+    const isEarly = Boolean(isUserPrem && project.visibleToAllAt && new Date(project.visibleToAllAt) > currentTime);
     return {
       total: preview.total,
       reason: preview.reason,
@@ -148,6 +152,8 @@ export const getMatchesForStudent = async (user, clockNow = null) => {
         verified: org.status === 'verified',
       },
       publishedAt: project.publishedAt,
+      visibleToAllAt: project.visibleToAllAt ?? null,
+      earlyAccess: isEarly,
     };
   });
 };
@@ -174,6 +180,12 @@ export const getProjectMatchPreview = async (projectId, user, clockNow = null) =
 
   if (project.status === 'Draft') {
     throw new AppError(403, 'FORBIDDEN', 'Cannot view match for draft project');
+  }
+
+  const visibilityQuery = { _id: projectId, ...buildVisibilityFilter(user, currentTime) };
+  const isVisible = await Project.findOne(visibilityQuery);
+  if (!isVisible) {
+    throw new AppError(404, 'PROJECT_NOT_FOUND', 'Project not found');
   }
 
   const profile = (await StudentProfile.findOne({ userId: user._id }).lean()) || {
@@ -223,6 +235,12 @@ export const getProjectMatchFull = async (projectId, user, options = {}) => {
 
   if (project.status === 'Draft') {
     throw new AppError(403, 'FORBIDDEN', 'Cannot view match for draft project');
+  }
+
+  const visibilityQuery = { _id: projectId, ...buildVisibilityFilter(user, currentTime) };
+  const isVisible = await Project.findOne(visibilityQuery);
+  if (!isVisible) {
+    throw new AppError(404, 'PROJECT_NOT_FOUND', 'Project not found');
   }
 
   const profile = (await StudentProfile.findOne({ userId }).lean()) || {

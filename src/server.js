@@ -5,6 +5,7 @@ import { runProductionSafetyChecks } from './config/productionChecks.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { registerListeners } from './services/listeners/index.js';
 import { registerPaidStakeGuard } from './services/stakeService.js';
+import { registerEarlyAccessGuard } from './services/visibility.js';
 import { startJobs, stopJobs } from './jobs/index.js';
 import { createApp } from './app.js';
 import { logger } from './utils/logger.js';
@@ -63,6 +64,7 @@ export const startServer = async () => {
     // 3. Register event bus listeners and apply guards
     registerListeners();
     registerPaidStakeGuard();
+    registerEarlyAccessGuard();
 
     // 4. Create express application
     const app = createApp();

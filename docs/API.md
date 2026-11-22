@@ -1005,12 +1005,30 @@ Creates a new project in `Draft` status for an authenticated requester with a ve
   - `403 ORG_NOT_VERIFIED`: Requester's organisation is pending, rejected, or missing.
 
 ### 22. Get Project by ID
-Retrieves a project by ID. Published and subsequent status projects are visible to any authenticated user. Draft projects are restricted to the owner organisation and moderators. Removed projects are restricted to moderators.
+Retrieves a project by ID. Published and subsequent status projects are visible according to the visibility filter: moderators, the project's owner, and premium pass holders see every Published task; free students only see tasks with `visibleToAllAt <= now`. Draft projects are restricted to the owner organisation and moderators. Removed projects are restricted to moderators.
+For premium users viewing tasks before `visibleToAllAt`, a computed field `earlyAccess: true` is returned alongside `visibleToAllAt`. Non-premium users accessing a task directly before `visibleToAllAt` receive `404 PROJECT_NOT_FOUND`.
 
 - **Method**: `GET`
 - **Path**: `/api/projects/:id`
 - **Auth**: Required (any authenticated role)
 - **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6726...",
+      "status": "Published",
+      "publishedAt": "2026-11-02T16:10:00.000Z",
+      "visibleToAllAt": "2026-11-02T22:10:00.000Z",
+      "earlyAccess": true,
+      "scopeCard": { ... }
+    }
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication credentials missing or invalid.
+  - `403 FORBIDDEN`: Draft projects viewed by non-owners.
+  - `404 PROJECT_NOT_FOUND`: Project not found, removed, or in early-access window for non-premium viewers.
   ```json
   {
     "success": true,
@@ -1066,12 +1084,13 @@ Updates an existing project.
   - `404 PROJECT_NOT_FOUND`: Project not found.
 
 ### 24. Publish Project
-Validates the embedded Scope Clarity Card with strict rules (all fields required, valid vocabulary skills, `dueDate` at least 2 days in the future). Transitions status from `Draft` to `Published` via the project state machine, sets `publishedAt` and `visibleToAllAt`, and emits `project.published` event.
+Validates the embedded Scope Clarity Card with strict rules (all fields required, valid vocabulary skills, `dueDate` at least 2 days in the future). Transitions status from `Draft` to `Published` via the project state machine, sets `publishedAt` and `visibleToAllAt = publishedAt + EARLY_ACCESS_HOURS` (default 6h, from economy rules) except when the task is urgent and volunteer where `visibleToAllAt = publishedAt`, and emits `project.published` event.
+Requesters may set `isUrgent: true` at publish time.
 
 - **Method**: `POST`
 - **Path**: `/api/projects/:id/publish`
 - **Auth**: Required (Owner requester with verified organisation)
-- **Request Body**: Optional body with updates to apply prior to strict validation.
+- **Request Body**: Optional body with updates (e.g. `{ "isUrgent": true }` or Scope Card fields) to apply prior to strict validation.
 - **Success Response** (`200 OK`):
   ```json
   {
@@ -1079,8 +1098,9 @@ Validates the embedded Scope Clarity Card with strict rules (all fields required
     "data": {
       "id": "6726...",
       "status": "Published",
+      "isUrgent": false,
       "publishedAt": "2026-11-02T16:10:00.000Z",
-      "visibleToAllAt": "2026-11-02T16:10:00.000Z",
+      "visibleToAllAt": "2026-11-02T22:10:00.000Z",
       "scopeCard": { ... }
     }
   }
@@ -1389,6 +1409,7 @@ Applies a student to a published task. Requires an active student profile, task 
   - `400 PROJECT_EXPIRED`: Project dueDate has already passed.
   - `401 UNAUTHORIZED`: Authentication required.
   - `403 FORBIDDEN`: Non-student user or applicant owns the project.
+  - `403 NOT_YET_VISIBLE`: Task is in early access window for premium users.
   - `404 PROJECT_NOT_FOUND`: Project does not exist or was removed.
   - `409 ALREADY_APPLIED`: Student has already applied to this project.
 
@@ -1510,6 +1531,45 @@ Selects or rejects an application. Accessible only by the owner requester.
   - `404 APPLICATION_NOT_FOUND`: Application not found.
   - `404 PROJECT_NOT_FOUND`: Project not found.
   - `409 TASK_ALREADY_ASSIGNED`: Project is no longer `Published` or has already been assigned to another student.
+
+---
+
+### 32b. Boost Application
+Lets a student boost one application per week. The caller must be the applicant, the application must be in status `applied`, and the associated project must be in status `Published`.
+Premium pass holders boost for free. Non-premium users pay the stand-alone price (10 SkillCoins) via `ledgerService.spend` (`reason: 'app_boost'`, `refId: applicationId`).
+Only one boost per user per week (IST ISO week); a second attempt returns `409 BOOST_LIMIT`.
+Sets `Application.boosted = true`. Charging and boosting are executed atomically within a single Mongoose transaction.
+
+- **Method**: `POST`
+- **Path**: `/api/applications/:id/boost`
+- **Auth**: Required (`student` role, applicant only)
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "6724d1...",
+      "projectId": "6724c3...",
+      "studentId": "6724a8...",
+      "status": "applied",
+      "boosted": true,
+      "stakeCoins": 0,
+      "note": "Experienced React developer...",
+      "createdAt": "2026-11-03T18:00:00.000Z"
+    }
+  }
+  ```
+- **Errors**:
+  - `400 APPLICATION_NOT_APPLIED`: Application is not in `applied` status.
+  - `400 ALREADY_BOOSTED`: Application is already boosted.
+  - `400 PROJECT_NOT_PUBLISHED`: Associated project is not in `Published` status.
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Caller is not the applicant student.
+  - `404 APPLICATION_NOT_FOUND`: Application not found.
+  - `404 PROJECT_NOT_FOUND`: Project not found.
+  - `409 BOOST_LIMIT`: User has already boosted an application this week.
+  - `409 INSUFFICIENT_COINS`: Non-premium student does not have enough SkillCoins (10 required).
 
 ---
 
@@ -3196,6 +3256,210 @@ Public plain-language transparency disclosures explaining to requesters that org
   }
 }
 ```
+
+### 25.4 Get Premium Personal Analytics
+Returns comprehensive personal analytics and chart data for premium students over the requested number of months (default 6, max 12). Includes continuous monthly buckets (IST) with zeros for empty months, SDG tag counts across completed tasks, monthly coins earned and spent, active days, and summary cards. Results are cached in memory for 5 minutes and invalidated on `submission.accepted` and `feedback.revealed`.
+
+- **Method / Path**: `GET /api/insights/analytics`
+- **Auth**: Required (`authenticate`, `requireRole('student')`, `requirePremium('analytics')`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+- **Query Parameters**:
+  - `months` (optional): Number of months to retrieve (integer, 1 to 12, default `6`).
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "monthlyBuckets": [
+      {
+        "month": "2026-04",
+        "tasksCompleted": 1,
+        "estimatedHours": 10,
+        "averageRatingReceived": 5,
+        "coinsEarned": 50,
+        "coinsSpent": 10,
+        "activeDaysPerMonth": 2,
+        "activeDays": 2
+      },
+      {
+        "month": "2026-05",
+        "tasksCompleted": 1,
+        "estimatedHours": 15,
+        "averageRatingReceived": 4.5,
+        "coinsEarned": 20,
+        "coinsSpent": 0,
+        "activeDaysPerMonth": 3,
+        "activeDays": 3
+      }
+    ],
+    "sdgSplit": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 1,
+      "5": 0,
+      "6": 0,
+      "7": 2,
+      "8": 0,
+      "9": 0,
+      "10": 0,
+      "11": 0,
+      "12": 0,
+      "13": 1,
+      "14": 0,
+      "15": 0,
+      "16": 0,
+      "17": 0
+    },
+    "summaryCards": {
+      "totalTasks": 2,
+      "totalHours": 25,
+      "averageRating": 4.67,
+      "currentStreak": 3
+    },
+    "hoursBasis": "estimated_from_scope_cards",
+    "hoursLabel": "Estimated from Scope Cards"
+  }
+}
+```
+- **Error Responses**:
+  - `400 VALIDATION_ERROR`: `months` parameter is outside 1-12 or not an integer.
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Caller is not a student.
+  - `403 PREMIUM_REQUIRED`: Caller lacks an active Premium Pass for `analytics`.
+
+---
+
+## 26. Saved Searches & Task Alerts
+
+### 26.1 Create Saved Search
+Saves a new task search with custom filter criteria for an authenticated premium student. Each user may create a maximum of 5 saved searches. When `alertsEnabled` is true, the student receives in-app notifications whenever a newly published task matches the search criteria.
+
+- **Method / Path**: `POST /api/saved-searches`
+- **Auth**: Required (`authenticate`, `requireRole('student')`, `requirePremium('saved_searches')`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+  - `Content-Type`: `application/json`
+- **Request Body**:
+```json
+{
+  "name": "Frontend Volunteer Projects",
+  "filters": {
+    "skill": "react, typescript",
+    "comp": "volunteer",
+    "effortMin": 5,
+    "effortMax": 20,
+    "green": true,
+    "sdg": "7, 13"
+  },
+  "alertsEnabled": true
+}
+```
+- **Response `201 Created`**:
+```json
+{
+  "success": true,
+  "data": {
+    "id": "664422001122334455667788",
+    "userId": "663311001122334455667799",
+    "name": "Frontend Volunteer Projects",
+    "filters": {
+      "skill": "react, typescript",
+      "comp": "volunteer",
+      "effortMin": 5,
+      "effortMax": 20,
+      "green": true,
+      "sdg": "7, 13"
+    },
+    "alertsEnabled": true,
+    "lastNotifiedAt": null,
+    "createdAt": "2026-05-15T12:00:00.000Z"
+  }
+}
+```
+- **Error Responses**:
+  - `400 VALIDATION_ERROR`: Missing or invalid name / filter criteria.
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Caller is not a student.
+  - `403 PREMIUM_REQUIRED`: Caller lacks an active Premium Pass for `saved_searches`.
+  - `409 SAVED_SEARCH_LIMIT`: User already has 5 saved searches.
+
+### 26.2 List Saved Searches
+Lists all saved searches created by the authenticated student, ordered newest first.
+
+- **Method / Path**: `GET /api/saved-searches`
+- **Auth**: Required (`authenticate`, `requireRole('student')`, `requirePremium('saved_searches')`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "664422001122334455667788",
+      "userId": "663311001122334455667799",
+      "name": "Frontend Volunteer Projects",
+      "filters": {
+        "skill": "react, typescript",
+        "comp": "volunteer"
+      },
+      "alertsEnabled": true,
+      "lastNotifiedAt": "2026-05-15T14:30:00.000Z",
+      "createdAt": "2026-05-15T12:00:00.000Z"
+    }
+  ]
+}
+```
+
+### 26.3 Update Saved Search
+Updates the name, filter criteria, or alert notification status of an existing saved search. Only the owner can modify their saved search.
+
+- **Method / Path**: `PATCH /api/saved-searches/:id`
+- **Auth**: Required (`authenticate`, `requireRole('student')`, `requirePremium('saved_searches')`)
+- **Request Body**:
+```json
+{
+  "name": "Updated Search Name",
+  "alertsEnabled": false
+}
+```
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "id": "664422001122334455667788",
+    "name": "Updated Search Name",
+    "alertsEnabled": false
+  }
+}
+```
+- **Error Responses**:
+  - `403 FORBIDDEN`: Caller is not the owner of this saved search.
+  - `404 SAVED_SEARCH_NOT_FOUND`: Saved search does not exist.
+
+### 26.4 Delete Saved Search
+Deletes an existing saved search owned by the authenticated student.
+
+- **Method / Path**: `DELETE /api/saved-searches/:id`
+- **Auth**: Required (`authenticate`, `requireRole('student')`, `requirePremium('saved_searches')`)
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "id": "664422001122334455667788",
+    "deleted": true
+  }
+}
+```
+- **Error Responses**:
+  - `403 FORBIDDEN`: Caller is not the owner of this saved search.
+  - `404 SAVED_SEARCH_NOT_FOUND`: Saved search does not exist.
+
+
 
 
 

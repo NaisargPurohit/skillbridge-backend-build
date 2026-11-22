@@ -3,6 +3,8 @@ import { Application } from '../models/Application.js';
 import { Organisation } from '../models/Organisation.js';
 import { transition } from './projectStateMachine.js';
 import { strictPublishSchema, updatePublishedProjectSchema } from '../validators/projectValidators.js';
+import { isPremium } from './premiumService.js';
+import { ECONOMY } from '../config/economy.js';
 import { AppError } from '../utils/errors.js';
 import { emit, EVENTS } from '../utils/events.js';
 import { now } from '../utils/time.js';
@@ -256,9 +258,17 @@ export const publishProject = async (projectId, user, org, optionalBody = {}) =>
   // Transition using the state machine
   transition(project, 'Published', user);
 
+  const isUrgent = optionalBody.isUrgent !== undefined ? Boolean(optionalBody.isUrgent) : Boolean(project.isUrgent);
+  const isVolunteer = (project.scopeCard?.compensation || 'volunteer') === 'volunteer';
+
   const publishedTime = now();
+  const visibleToAllAt = (isUrgent && isVolunteer)
+    ? publishedTime
+    : new Date(publishedTime.getTime() + ECONOMY.EARLY_ACCESS_HOURS * 60 * 60 * 1000);
+
+  project.isUrgent = isUrgent;
   project.publishedAt = publishedTime;
-  project.visibleToAllAt = publishedTime;
+  project.visibleToAllAt = visibleToAllAt;
 
   // Atomically update only if status is still Draft to guard against race conditions
   const updatedProject = await Project.findOneAndUpdate(
@@ -270,9 +280,10 @@ export const publishProject = async (projectId, user, org, optionalBody = {}) =>
     {
       $set: {
         status: 'Published',
+        isUrgent,
         scopeCard: project.scopeCard,
         publishedAt: publishedTime,
-        visibleToAllAt: publishedTime,
+        visibleToAllAt,
       },
     },
     { new: true, runValidators: true }
@@ -359,11 +370,11 @@ export const getProjectById = async (projectId, user) => {
 
   // Draft access check
   if (project.status === 'Draft') {
-    const isModerator = user.role === 'moderator';
-    const isCreator = project.createdBy.toString() === user._id.toString();
+    const isModerator = user?.role === 'moderator';
+    const isCreator = project.createdBy.toString() === user?._id?.toString();
 
     let isOrgOwner = false;
-    if (user.role === 'requester') {
+    if (user?.role === 'requester') {
       const org = await Organisation.findOne({ ownerId: user._id });
       if (org && org._id.toString() === project.orgId.toString()) {
         isOrgOwner = true;
@@ -373,6 +384,25 @@ export const getProjectById = async (projectId, user) => {
     if (!isModerator && !isCreator && !isOrgOwner) {
       throw new AppError(403, 'FORBIDDEN', 'Draft projects can only be viewed by the owner');
     }
+    return project;
+  }
+
+  // Published access check
+  if (project.status === 'Published') {
+    const currentTime = now();
+    const isModerator = user?.role === 'moderator';
+    const isCreator = project.createdBy.toString() === user?._id?.toString();
+    const isUserPrem = isPremium(user, currentTime);
+    const isPastEarlyAccess = !project.visibleToAllAt || new Date(project.visibleToAllAt) <= currentTime;
+
+    if (!isModerator && !isCreator && !isUserPrem && !isPastEarlyAccess) {
+      throw new AppError(404, 'PROJECT_NOT_FOUND', 'Project not found');
+    }
+
+    const isEarly = Boolean(isUserPrem && project.visibleToAllAt && new Date(project.visibleToAllAt) > currentTime);
+    const resObj = project.toJSON ? project.toJSON() : (project.toObject ? project.toObject() : { ...project });
+    resObj.earlyAccess = isEarly;
+    return resObj;
   }
 
   return project;

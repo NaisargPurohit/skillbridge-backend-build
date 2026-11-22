@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { Application } from '../models/Application.js';
+import { BoostUsage } from '../models/BoostUsage.js';
 import { Project } from '../models/Project.js';
 import { User } from '../models/User.js';
 import { StudentProfile } from '../models/StudentProfile.js';
@@ -7,9 +8,12 @@ import { Organisation } from '../models/Organisation.js';
 import { transitionTable } from './projectStateMachine.js';
 import { buildVisibilityFilter } from './visibility.js';
 import { runGuards } from './applyGuards.js';
+import { isPremium } from './premiumService.js';
+import { spend } from './ledgerService.js';
+import { ECONOMY } from '../config/economy.js';
 import { AppError } from '../utils/errors.js';
 import { emit, EVENTS } from '../utils/events.js';
-import { now } from '../utils/time.js';
+import { now, istWeekKey } from '../utils/time.js';
 
 /**
  * Creates an application for a student on a published project.
@@ -46,6 +50,9 @@ export const applyToProject = async (projectId, user, data = {}) => {
   };
   const isVisible = await Project.findOne(visibilityQuery);
   if (!isVisible) {
+    if (project.visibleToAllAt && new Date(project.visibleToAllAt) > now()) {
+      throw new AppError(403, 'NOT_YET_VISIBLE', 'Task is in early access window for premium users');
+    }
     throw new AppError(403, 'PROJECT_NOT_VISIBLE', 'Project is not visible to the student');
   }
 
@@ -426,9 +433,117 @@ export const patchApplication = async (applicationId, user, { action }) => {
   }
 };
 
+/**
+ * Boosts an application for a student.
+ * Charge and boost in one transaction. Premium pass holders boost for free.
+ * Only one boost per user per week (IST week).
+ *
+ * @param {string} applicationId
+ * @param {Object} user - Authenticated user
+ * @param {Date|string|number} [clock=null]
+ * @returns {Promise<import('../models/Application.js').Application>}
+ */
+export const boostApplication = async (applicationId, user, clock = null) => {
+  const application = await Application.findById(applicationId);
+  if (!application) {
+    throw new AppError(404, 'APPLICATION_NOT_FOUND', 'Application not found');
+  }
+
+  if (application.studentId.toString() !== user._id.toString()) {
+    throw new AppError(403, 'FORBIDDEN', 'Only the applicant can boost this application');
+  }
+
+  if (application.status !== 'applied') {
+    throw new AppError(
+      400,
+      'APPLICATION_NOT_APPLIED',
+      `Cannot boost application with status '${application.status}'`
+    );
+  }
+
+  if (application.boosted) {
+    throw new AppError(400, 'ALREADY_BOOSTED', 'Application is already boosted');
+  }
+
+  const project = await Project.findById(application.projectId);
+  if (!project || project.removed) {
+    throw new AppError(404, 'PROJECT_NOT_FOUND', 'Project not found');
+  }
+
+  if (project.status !== 'Published') {
+    throw new AppError(
+      400,
+      'PROJECT_NOT_PUBLISHED',
+      `Cannot boost application for project with status '${project.status}'`
+    );
+  }
+
+  const currentTime = clock ? new Date(clock) : now();
+  const weekKey = istWeekKey(currentTime);
+
+  const existingBoost = await BoostUsage.findOne({ userId: user._id, weekKey });
+  if (existingBoost) {
+    throw new AppError(409, 'BOOST_LIMIT', 'Only one boost per user per week');
+  }
+
+  const freshUser = await User.findById(user._id);
+  const userIsPremium = isPremium(freshUser, currentTime);
+
+  const session = await mongoose.startSession();
+  let updatedApplication;
+
+  try {
+    await session.withTransaction(async () => {
+      const existingInTx = await BoostUsage.findOne({ userId: user._id, weekKey }).session(session);
+      if (existingInTx) {
+        throw new AppError(409, 'BOOST_LIMIT', 'Only one boost per user per week');
+      }
+
+      if (!userIsPremium) {
+        await spend(
+          user._id,
+          ECONOMY.APPLICATION_BOOST_COST,
+          'app_boost',
+          application._id.toString(),
+          { applicationId: application._id.toString(), weekKey },
+          { session }
+        );
+      }
+
+      await BoostUsage.create(
+        [
+          {
+            userId: user._id,
+            weekKey,
+            applicationId: application._id,
+            createdAt: currentTime,
+          },
+        ],
+        { session }
+      );
+
+      updatedApplication = await Application.findByIdAndUpdate(
+        application._id,
+        { $set: { boosted: true } },
+        { new: true, session }
+      );
+    });
+  } catch (err) {
+    if (err.code === 11000 || err.message?.includes('E11000')) {
+      throw new AppError(409, 'BOOST_LIMIT', 'Only one boost per user per week');
+    }
+    throw err;
+  } finally {
+    await session.endSession();
+  }
+
+  return updatedApplication;
+};
+
 export default {
   applyToProject,
   withdrawApplication,
   listProjectApplications,
   patchApplication,
+  boostApplication,
 };

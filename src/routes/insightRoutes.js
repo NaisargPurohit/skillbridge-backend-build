@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { requirePremium } from '../middleware/requirePremium.js';
-import { getSummary, getViews } from '../controllers/insightController.js';
+import { validate } from '../middleware/validate.js';
+import { getSummary, getViews, getPersonalAnalytics } from '../controllers/insightController.js';
+import { analyticsQuerySchema } from '../validators/insightValidators.js';
 
 const router = Router();
 
@@ -19,6 +21,15 @@ router.get(
   requireRole('student'),
   requirePremium('profile_views'),
   getViews
+);
+
+router.get(
+  '/analytics',
+  authenticate,
+  requireRole('student'),
+  requirePremium('analytics'),
+  validate(analyticsQuerySchema, 'query'),
+  getPersonalAnalytics
 );
 
 export default router;
