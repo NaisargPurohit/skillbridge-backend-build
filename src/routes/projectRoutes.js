@@ -1,6 +1,7 @@
 import express from 'express';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { requireVerifiedOrg } from '../middleware/requireVerifiedOrg.js';
+import { requirePremium } from '../middleware/requirePremium.js';
 import { validate } from '../middleware/validate.js';
 import { draftProjectSchema, projectSearchQuerySchema } from '../validators/projectValidators.js';
 import { applySchema } from '../validators/applicationValidators.js';
@@ -15,6 +16,7 @@ import {
   searchProjects,
   getProjectMatches,
   getProjectMatch,
+  getProjectMatchFull,
 } from '../controllers/projectController.js';
 import {
   applyToProject,
@@ -51,6 +53,13 @@ router.post(
 // Match endpoints for students
 router.get('/matches', authenticate, requireRole('student'), getProjectMatches);
 router.get('/:id/match', authenticate, requireRole('student'), getProjectMatch);
+router.get(
+  '/:id/match/full',
+  authenticate,
+  requireRole('student'),
+  requirePremium('explainable_match'),
+  getProjectMatchFull
+);
 
 router.get('/:id', authenticate, getProjectById);
 

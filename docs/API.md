@@ -1263,6 +1263,94 @@ Returns the match preview (`total` and the single most impactful `reason`) for a
 
 ---
 
+### 28.1 Get Full Explainable Match Breakdown (Premium)
+Returns the complete explainable match breakdown for a published task. Requires an active Premium Pass with the `explainable_match` feature. Free users receive `403 PREMIUM_REQUIRED` with pass pricing. Includes every scoring component (skill, availability, reliability, interest, activity), matched and missing skills with required levels, hours needed versus available, simulated score improvements, and AI/template friendly text guarded against number tampering.
+
+- **Method**: `GET`
+- **Path**: `/api/projects/:id/match/full`
+- **Auth**: Required (`student` role, `requirePremium('explainable_match')`)
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "total": 56,
+      "components": {
+        "skill": {
+          "score": 62.5,
+          "weight": 0.5,
+          "details": {
+            "matched": [
+              { "name": "figma", "studentLevel": 4, "requiredLevel": 2, "weight": 2 },
+              { "name": "html-css", "studentLevel": 1, "requiredLevel": 2, "weight": 1 }
+            ],
+            "missing": [
+              { "name": "javascript", "studentLevel": 0, "requiredLevel": 3, "weight": 1 }
+            ]
+          }
+        },
+        "availability": {
+          "score": 33.33,
+          "weight": 0.15,
+          "details": {
+            "weeklyHours": 5,
+            "effortHours": 15,
+            "weeksRemaining": 1,
+            "requiredWeeklyHours": 15,
+            "pastDue": false
+          }
+        },
+        "reliability": {
+          "score": 80,
+          "weight": 0.15,
+          "details": {
+            "ratingAvg": 4.0,
+            "ratingCount": 4,
+            "onTimeRate": 80,
+            "isNewStudent": false
+          }
+        },
+        "interest": {
+          "score": 25,
+          "weight": 0.1,
+          "details": {
+            "matchedSdgs": [13],
+            "matchedSkills": [],
+            "studentHasInterests": true
+          }
+        },
+        "activity": {
+          "score": 50,
+          "weight": 0.1,
+          "details": {
+            "activeDaysLast30": 15
+          }
+        }
+      },
+      "reasons": [
+        "Matched figma (level 4/2), html-css (level 1/2); missing javascript (level 3)",
+        "Availability is limited: 5 hours/week vs 15 hours/week needed",
+        "Consistent track record with 4.0 rating and 80% on-time completion"
+      ],
+      "improvements": [
+        { "action": "add_skill", "skill": "javascript", "toLevel": 3, "gain": 13 },
+        { "action": "increase_availability", "weeklyHours": 15, "toHours": 15, "gain": 10 },
+        { "action": "add_skill", "skill": "html-css", "toLevel": 2, "gain": 6 }
+      ],
+      "friendlyText": "You have an overall match score of 56% for Autonomous Drone Navigation. Matched figma, html-css; missing javascript.",
+      "textSource": "template" // "ai" if generated and numbers preserved; "template" if fallback
+    }
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication credentials missing or invalid.
+  - `403 PREMIUM_REQUIRED`: Caller lacks an active Premium Pass for `explainable_match`. Details include available plans and pricing.
+  - `403 FORBIDDEN`: Caller is not a student or task is in `Draft` status.
+  - `404 PROJECT_NOT_FOUND`: Project ID does not exist or task is marked removed.
+
+---
+
 ### 29. Apply to Project
 Applies a student to a published task. Requires an active student profile, task dueDate in the future, project status `Published`, and base visibility. Runs registered guards in sequence before creation. Disallows duplicate applications or applying to one's own task. Client cannot manipulate `status`, `boosted`, or `stakeCoins`. Emits `application.created`.
 
