@@ -240,7 +240,8 @@ describe('E2E: Complete SkillBridge Core Journey', () => {
     // Publish task
     const publishRes = await request(app)
       .post(`/api/projects/${projectId}/publish`)
-      .set('Authorization', `Bearer ${requesterToken}`);
+      .set('Authorization', `Bearer ${requesterToken}`)
+      .send({ isUrgent: true });
 
     expect(publishRes.status).toBe(200);
     expect(publishRes.body.data.status).toBe('Published');

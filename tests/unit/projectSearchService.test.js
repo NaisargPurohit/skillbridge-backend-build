@@ -17,10 +17,11 @@ describe('Unit: Project Search Service (services/projectSearchService.js)', () =
   describe('buildProjectFilter', () => {
     test('defaults to visibility filter when no query is passed', () => {
       const filter = buildProjectFilter({});
-      expect(filter).toEqual({
+      expect(filter).toMatchObject({
         status: 'Published',
         removed: false,
       });
+      expect(filter.$or).toBeDefined();
     });
 
     test('adds $text search when q is provided', () => {

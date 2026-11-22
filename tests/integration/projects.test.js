@@ -630,7 +630,8 @@ describe('Integration: Projects, Scope Clarity Card and State Machine', () => {
 
       await request(app)
         .post(`/api/projects/${projectId}/publish`)
-        .set('Authorization', `Bearer ${verifiedRequesterToken}`);
+        .set('Authorization', `Bearer ${verifiedRequesterToken}`)
+        .send({ isUrgent: true });
 
       const res = await request(app)
         .get(`/api/projects/${projectId}`)
