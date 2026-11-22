@@ -1,0 +1,158 @@
+[
+  {
+    "id": "workflow-overview",
+    "question": "How does the project workflow work on SkillBridge?",
+    "answer": "SkillBridge projects follow a strict linear lifecycle: Draft -> Published -> Assigned -> Submitted -> (Revision <-> Submitted) -> Accepted -> Closed. Requesters publish tasks with a Scope Clarity Card, students apply, one student is atomically assigned, work is submitted, revisions may be requested up to the limit, and upon acceptance, feedback is exchanged and coins are awarded.",
+    "keywords": ["workflow", "lifecycle", "status", "draft", "published", "assigned", "submitted", "revision", "accepted", "closed", "steps"]
+  },
+  {
+    "id": "scope-clarity-card",
+    "question": "What is a Scope Clarity Card?",
+    "answer": "A Scope Clarity Card is a mandatory structured specification for every project. It defines the fixed deliverable, clear acceptance criteria, required skills with proficiency levels, estimated effort in hours, due date, and a non-negotiable revision limit (up to 3 revisions).",
+    "keywords": ["scope", "clarity", "card", "deliverable", "criteria", "effort", "deadline", "revision", "limit"]
+  },
+  {
+    "id": "applying-to-tasks",
+    "question": "How do students apply to campus tasks?",
+    "answer": "Students can browse published projects and apply by submitting a short, honest cover note explaining their approach. The platform verifies student eligibility and ensures the student does not exceed the maximum of 3 concurrent active tasks.",
+    "keywords": ["apply", "applying", "application", "cover", "note", "student", "browse", "tasks"]
+  },
+  {
+    "id": "active-task-limits",
+    "question": "How many active tasks can a student work on at once?",
+    "answer": "A student can have at most 3 active tasks in progress at any given time (tasks in Assigned, Submitted, or Revision status). This rule ensures high quality, reliable delivery, and prevents student burnout.",
+    "keywords": ["active", "tasks", "limit", "concurrent", "maximum", "capacity", "burnout"]
+  },
+  {
+    "id": "atomic-assignment",
+    "question": "How does task assignment work?",
+    "answer": "Requesters review applications and select a single student. Assignment is executed atomically in a database transaction: the chosen student's application status becomes selected, the task moves to Assigned, and other applicants are notified that the position has been filled.",
+    "keywords": ["assignment", "assign", "select", "applicant", "atomic", "transaction", "selected"]
+  },
+  {
+    "id": "submissions-and-links",
+    "question": "How do students submit completed work?",
+    "answer": "Students submit their work through the platform by providing external links (such as Google Drive, GitHub, or Figma) and a summary of completed deliverables. SkillBridge never hosts raw binary file uploads directly.",
+    "keywords": ["submission", "submit", "work", "deliverables", "links", "github", "drive", "files"]
+  },
+  {
+    "id": "revisions-policy",
+    "question": "How do revision requests work?",
+    "answer": "If a submission does not fully meet the agreed criteria in the Scope Clarity Card, the requester may request a revision. The number of revisions is strictly capped by the revisionLimit on the card (default 2, maximum 3). Once reached, the requester must either accept or initiate moderator mediation.",
+    "keywords": ["revision", "request", "resubmit", "limit", "modifications", "changes"]
+  },
+  {
+    "id": "task-acceptance",
+    "question": "What happens when a task is accepted?",
+    "answer": "When the requester accepts the submission, the task transitions to Accepted. The student receives +20 SkillCoins (plus a +15 bonus if it is their first completed task), their completed task count increases, any held stake is released, and two-way blind feedback is initiated.",
+    "keywords": ["acceptance", "accepted", "complete", "completion", "reward", "finish"]
+  },
+  {
+    "id": "blind-feedback-reveal",
+    "question": "How does the two-way blind feedback and ratings reveal work?",
+    "answer": "After a task is accepted, both student and requester submit private ratings across specific dimensions. Ratings remain completely hidden until both parties have submitted their review or exactly 7 days elapse, whichever happens first. This blind reveal mechanism guarantees honest, unbiased evaluations.",
+    "keywords": ["feedback", "blind", "reveal", "ratings", "stars", "reviews", "evaluation", "unbiased"]
+  },
+  {
+    "id": "skillcoins-overview",
+    "question": "What are SkillCoins and what is their value?",
+    "answer": "SkillCoins are virtual campus points with absolutely no monetary or cash value. They cannot be transferred between users or redeemed for money. SkillCoins are earned through genuine contributions and spent on platform features like the Premium Pass and stand-alone application boosts.",
+    "keywords": ["skillcoins", "coins", "virtual", "points", "currency", "cash", "money", "value", "transfer"]
+  },
+  {
+    "id": "earning-skillcoins",
+    "question": "How can students earn SkillCoins?",
+    "answer": "Students earn SkillCoins through platform milestones: +100 signup bonus upon registration, +10 for completing their profile, +15 for their first accepted task, +20 for every accepted task, +5 for receiving high feedback (4 or 5 stars), +10 for a 7-day login streak, and +50 for a 30-day streak.",
+    "keywords": ["earn", "earning", "rewards", "signup", "bonus", "milestones", "points", "coins"]
+  },
+  {
+    "id": "daily-coin-cap",
+    "question": "What is the daily SkillCoin earning cap?",
+    "answer": "To preserve economy balance, students are subject to a daily earning cap of 40 SkillCoins from regular activities. One-time awards like the signup bonus and profile completion bonus are exempt from this daily cap.",
+    "keywords": ["daily", "cap", "limit", "40", "maximum", "earning", "coins"]
+  },
+  {
+    "id": "premium-pass",
+    "question": "What is the Premium Pass and how do I unlock it?",
+    "answer": "The Premium Pass unlocks advanced platform tools: explainable match score breakdowns, the AI proposal helper, and a 6-hour early access window on newly published tasks. A 7-day pass costs 60 SkillCoins, and a 30-day pass costs 150 SkillCoins.",
+    "keywords": ["premium", "pass", "unlock", "pricing", "cost", "60", "150", "features", "perks"]
+  },
+  {
+    "id": "early-access-window",
+    "question": "What is the 6-hour early access window?",
+    "answer": "Students with an active Premium Pass can view and apply to newly published projects 6 hours before they become visible to non-premium students. This gives premium students an early opportunity to review requirements and submit applications.",
+    "keywords": ["early", "access", "window", "6", "hours", "premium", "first", "look"]
+  },
+  {
+    "id": "paid-tasks-overview",
+    "question": "How do Paid tasks work on SkillBridge?",
+    "answer": "For tasks labelled Paid, the sponsoring college or verified organisation pays the student stipend directly outside the application. SkillBridge records the stipend amount and Paid label for transparency, but the platform NEVER handles, processes, or escrows monetary funds.",
+    "keywords": ["paid", "stipend", "money", "compensation", "inr", "outside", "college", "payment", "cash"]
+  },
+  {
+    "id": "paid-task-coin-stake",
+    "question": "Why is there a 30-coin stake for Paid tasks?",
+    "answer": "To protect requesters and ensure reliable commitments on high-value paid opportunities, applying to a Paid task requires a 30 SkillCoin stake. The 30 coins are held in reserve during application and assignment. The stake is fully released back to the student upon successful completion or application rejection.",
+    "keywords": ["stake", "30", "paid", "hold", "reserve", "commitment", "deposit"]
+  },
+  {
+    "id": "stake-forfeit-rules",
+    "question": "When is a student coin stake forfeited?",
+    "answer": "A held 30-coin stake is forfeited only if an assigned student ghosts the project — meaning the student becomes inactive for more than 3 days past the due date with zero submissions. If the student withdraws before selection, is rejected, or completes the task, the stake is fully refunded.",
+    "keywords": ["forfeit", "ghosting", "ghost", "refund", "returned", "inactive", "overdue"]
+  },
+  {
+    "id": "impact-passport",
+    "question": "What is the Impact Passport?",
+    "answer": "The Impact Passport is a verified digital credential showcasing a student's campus micro-work track record. It compiles verified skill ratings, completed projects, cumulative hours, sustainability (SDG) contributions, and organization endorsements into a downloadable PDF summary.",
+    "keywords": ["impact", "passport", "portfolio", "credential", "pdf", "resume", "verified", "skills", "record"]
+  },
+  {
+    "id": "privacy-policy",
+    "question": "How is user privacy protected on SkillBridge?",
+    "answer": "SkillBridge enforces strict privacy standards. Sensitive student contact details (email, phone, roll number) are never exposed to other students or requesters. Only verified display names, skills, and aggregate ratings are visible. Internal audit and LLM logs do not store sensitive credentials.",
+    "keywords": ["privacy", "protection", "security", "email", "phone", "confidential", "data"]
+  },
+  {
+    "id": "data-retention-policy",
+    "question": "What is the data retention policy for chat and AI logs?",
+    "answer": "AI help chatbot sessions expire automatically after 90 days via a MongoDB TTL index. LLM audit usage records expire automatically after 180 days. Deleted accounts purge personal data, while anonymized historical project records are retained for college accreditation.",
+    "keywords": ["retention", "expiry", "ttl", "delete", "purge", "90", "180", "days", "history"]
+  },
+  {
+    "id": "streaks-and-activity",
+    "question": "How do daily activity streaks work?",
+    "answer": "Students earn activity streaks by actively participating on the platform each calendar day in the Asia/Kolkata timezone (logging in, submitting applications, or delivering work). Hitting a 7-day streak awards 10 bonus coins, and reaching a 30-day streak awards 50 bonus coins.",
+    "keywords": ["streaks", "activity", "daily", "streak", "consecutive", "days", "bonus"]
+  },
+  {
+    "id": "platform-limitations",
+    "question": "What does SkillBridge NOT do?",
+    "answer": "SkillBridge does not process bank payments, credit cards, or cash transactions; does not host direct binary file uploads; does not support real-time websockets or microservices; and never provides professional legal, medical, financial, or tax advice.",
+    "keywords": ["not", "limitations", "scope", "payments", "microservices", "websockets", "uploads", "advice"]
+  },
+  {
+    "id": "moderator-verification",
+    "question": "How are organisations verified on SkillBridge?",
+    "answer": "Campus and community organisations cannot post published tasks until their profile and documentation are verified by a designated campus moderator. Moderators review the organisation's legitimacy and log their verification decision in the immutable audit log.",
+    "keywords": ["moderator", "verification", "verified", "organisations", "approval", "review", "audit"]
+  },
+  {
+    "id": "dispute-mediation",
+    "question": "What happens if there is a dispute between a student and requester?",
+    "answer": "If a requester and student reach an impasse on revisions or scope compliance, either party can flag the task for moderator review. A campus moderator inspects the Scope Clarity Card and submissions, and has authority to arbitrate, release escrowed stakes, or close the task.",
+    "keywords": ["dispute", "mediation", "moderator", "conflict", "impasse", "arbitration", "flag"]
+  },
+  {
+    "id": "match-score-calculation",
+    "question": "How is the match score calculated between students and tasks?",
+    "answer": "Match scores are computed deterministically using an explainable algorithm across four weighted components: required skills overlap (50%), student availability vs effort (20%), past completion reliability (20%), and recent platform activity (10%). Match scores are never altered by AI.",
+    "keywords": ["match", "score", "algorithm", "skills", "availability", "reliability", "activity", "percent"]
+  },
+  {
+    "id": "application-boost",
+    "question": "What is an application boost and how does it work?",
+    "answer": "Students can spend 10 SkillCoins to apply a stand-alone boost to one application per week. A boosted application highlights the student's submission in the requester's applicant list, giving extra visibility for competitive tasks.",
+    "keywords": ["boost", "application", "highlight", "visibility", "10", "coins", "weekly"]
+  }
+]

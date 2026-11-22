@@ -1,0 +1,62 @@
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { AppError } from '../utils/errors.js';
+import { ChatSession } from '../models/ChatSession.js';
+import chatbotService from '../services/chatbotService.js';
+
+/**
+ * Send message to AI help chatbot grounded in FAQ and server context.
+ * POST /api/ai/chat
+ */
+export const chat = asyncHandler(async (req, res) => {
+  const result = await chatbotService.handleChatMessage(req.user.id, req.body);
+  res.status(200).json({
+    success: true,
+    data: result,
+  });
+});
+
+/**
+ * Get user's own chat session by ID.
+ * GET /api/ai/chat/:sessionId
+ */
+export const getSession = asyncHandler(async (req, res) => {
+  const { sessionId } = req.params;
+  const session = await ChatSession.findById(sessionId);
+
+  if (!session || session.userId.toString() !== req.user.id.toString()) {
+    throw new AppError(404, 'NOT_FOUND', 'Chat session not found');
+  }
+
+  res.status(200).json({
+    success: true,
+    data: session.toJSON(),
+  });
+});
+
+/**
+ * Delete user's own chat session by ID.
+ * DELETE /api/ai/chat/:sessionId
+ */
+export const deleteSession = asyncHandler(async (req, res) => {
+  const { sessionId } = req.params;
+  const session = await ChatSession.findById(sessionId);
+
+  if (!session || session.userId.toString() !== req.user.id.toString()) {
+    throw new AppError(404, 'NOT_FOUND', 'Chat session not found');
+  }
+
+  await ChatSession.deleteOne({ _id: sessionId });
+
+  res.status(200).json({
+    success: true,
+    data: {
+      message: 'Chat session deleted successfully',
+    },
+  });
+});
+
+export default {
+  chat,
+  getSession,
+  deleteSession,
+};

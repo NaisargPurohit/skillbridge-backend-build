@@ -2720,5 +2720,94 @@ Integrity mechanism requiring student coin stakes when applying to Paid tasks.
 - **Error Responses**:
   - `401 UNAUTHORIZED`: Authentication required.
 
+---
+
+## 20. AI Help Chatbot
+
+### 20.1 Send Message to Help Chatbot
+- **Method / Path**: `POST /api/ai/chat`
+- **Auth**: Required (`authenticate`, `aiLimiter`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+  - `Content-Type`: `application/json`
+- **Request Body**:
+```json
+{
+  "sessionId": "64f1a2b3c4d5e6f7a8b9c0d1", // optional
+  "message": "How do I earn SkillCoins on SkillBridge?" // max 500 characters
+}
+```
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "reply": "Students earn SkillCoins through platform milestones: +100 signup bonus upon registration, +10 for completing their profile...",
+    "source": "ai", // or "faq" upon AI failure or quota limit
+    "sessionId": "64f1a2b3c4d5e6f7a8b9c0d1",
+    "suggestions": [
+      "What is the daily SkillCoin earning cap?",
+      "What is the Premium Pass and how do I unlock it?",
+      "How does the project workflow work on SkillBridge?"
+    ]
+  }
+}
+```
+- **Error Responses**:
+  - `400 VALIDATION_ERROR`: Message is missing, empty, or exceeds 500 characters.
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `404 NOT_FOUND`: Session ID does not exist or belongs to another user.
+  - `429 RATE_LIMITED`: Exceeded rate limit.
+
+### 20.2 Get Chat Session
+- **Method / Path**: `GET /api/ai/chat/:sessionId`
+- **Auth**: Required (`authenticate`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "id": "64f1a2b3c4d5e6f7a8b9c0d1",
+    "userId": "64f1a2b3c4d5e6f7a8b9c0d0",
+    "messages": [
+      {
+        "role": "user",
+        "content": "How do I earn SkillCoins?",
+        "createdAt": "2026-11-22T10:00:00.000Z"
+      },
+      {
+        "role": "assistant",
+        "content": "You can earn SkillCoins...",
+        "createdAt": "2026-11-22T10:00:01.000Z"
+      }
+    ],
+    "expiresAt": "2027-02-20T10:00:00.000Z"
+  }
+}
+```
+- **Error Responses**:
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `404 NOT_FOUND`: Session not found or does not belong to the user.
+
+### 20.3 Delete Chat Session
+- **Method / Path**: `DELETE /api/ai/chat/:sessionId`
+- **Auth**: Required (`authenticate`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Chat session deleted successfully"
+  }
+}
+```
+- **Error Responses**:
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `404 NOT_FOUND`: Session not found or does not belong to the user.
+
 
 
