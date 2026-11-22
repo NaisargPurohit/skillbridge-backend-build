@@ -1,0 +1,1574 @@
+openapi: 3.0.3
+info:
+  title: SkillBridge Backend API
+  version: 1.0.0
+  description: >
+    API documentation for SkillBridge: campus micro-work platform connecting students
+    with verified campus and community organisations for small, fixed-scope tasks.
+servers:
+  - url: /api
+    description: Current Base Path
+
+paths:
+  /health:
+    get:
+      summary: Liveness probe
+      description: Returns 200 OK and uptime as long as the HTTP server process is running.
+      responses:
+        '200':
+          description: Service is alive
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+
+  /health/ready:
+    get:
+      summary: Readiness probe
+      description: Verifies database ping, background job scheduler status, and LLM configuration.
+      responses:
+        '200':
+          description: Service is ready to serve requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessEnvelope'
+        '503':
+          description: Service unavailable (e.g. database offline)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /auth/register:
+    post:
+      summary: Register a new user
+      description: Public registration for student or requester accounts. Rejects moderator role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password, role]
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+                role:
+                  type: string
+                  enum: [student, requester]
+                college:
+                  type: string
+                captchaToken:
+                  type: string
+      responses:
+        '201':
+          description: User registered successfully
+        '400':
+          description: Validation error or weak password
+        '409':
+          description: Email already registered
+
+  /auth/login:
+    post:
+      summary: Authenticate user
+      description: Verifies email and password; sets httpOnly JWT cookie and returns user record.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Login successful
+        '401':
+          description: Invalid email or password
+
+  /auth/logout:
+    post:
+      summary: Log out user
+      description: Clears authentication JWT cookie.
+      responses:
+        '200':
+          description: Logout successful
+
+  /auth/forgot-password:
+    post:
+      summary: Initiate password reset
+      description: Sends secure password reset email. Always returns 202 Accepted to prevent email enumeration.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+                captchaToken:
+                  type: string
+      responses:
+        '202':
+          description: Reset request accepted
+
+  /auth/reset-password:
+    post:
+      summary: Complete password reset
+      description: Consumes single-use token, resets password, and increments tokenVersion to revoke old sessions.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token:
+                  type: string
+                password:
+                  type: string
+                  minLength: 8
+      responses:
+        '200':
+          description: Password reset successful
+        '400':
+          description: Invalid or expired reset token
+
+  /me:
+    get:
+      summary: Get current user session
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current user profile
+        '401':
+          description: Unauthorized
+
+  /admin/orgs:
+    get:
+      summary: List organisations for moderation
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [pending, verified, rejected]
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Paginated organisations list
+        '403':
+          description: Moderator role required
+
+  /admin/orgs/{id}/verify:
+    patch:
+      summary: Verify or reject organisation
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [verify, reject]
+                rejectionReason:
+                  type: string
+      responses:
+        '200':
+          description: Organisation status updated
+        '403':
+          description: Moderator role required or self-verification attempted
+
+  /admin/reports:
+    get:
+      summary: List moderation reports
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [open, actioned, dismissed]
+        - in: query
+          name: page
+          schema:
+            type: integer
+        - in: query
+          name: limit
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paginated reports
+
+  /admin/reports/{id}:
+    patch:
+      summary: Action a moderation report
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, note]
+              properties:
+                action:
+                  type: string
+                  enum: [dismiss, remove_content, suspend_user, warn]
+                note:
+                  type: string
+      responses:
+        '200':
+          description: Report actioned
+
+  /admin/audit:
+    get:
+      summary: Query platform audit log
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+        - in: query
+          name: limit
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paginated audit log records
+
+  /admin/stats:
+    get:
+      summary: Aggregate platform statistics
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Aggregate counts of users, organisations, projects, reports
+
+  /admin/llm-usage:
+    get:
+      summary: Moderator LLM usage and cost analytics
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: from
+          schema:
+            type: string
+            format: date-time
+        - in: query
+          name: to
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: LLM usage metrics, costs, and token breakdowns
+
+  /orgs:
+    post:
+      summary: Create organisation profile
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, type, description, contactEmail]
+              properties:
+                name:
+                  type: string
+                type:
+                  type: string
+                  enum: [department, club, ngo, other]
+                description:
+                  type: string
+                  maxLength: 600
+                contactEmail:
+                  type: string
+                  format: email
+                website:
+                  type: string
+                  format: uri
+      responses:
+        '201':
+          description: Organisation created in pending status
+        '409':
+          description: Requester already owns an organisation
+
+  /orgs/me:
+    get:
+      summary: Get requester organisation profile
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Requester organisation profile
+    put:
+      summary: Update requester organisation profile
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                type:
+                  type: string
+                  enum: [department, club, ngo, other]
+                description:
+                  type: string
+                contactEmail:
+                  type: string
+                website:
+                  type: string
+      responses:
+        '200':
+          description: Organisation updated
+
+  /wallet:
+    get:
+      summary: Get coin balance and recent transactions
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Wallet balance and latest 10 ledger entries
+
+  /wallet/history:
+    get:
+      summary: Paginated coin ledger history
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+        - in: query
+          name: limit
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paginated coin transaction history
+
+  /skills:
+    get:
+      summary: Controlled skill vocabulary search
+      parameters:
+        - in: query
+          name: q
+          schema:
+            type: string
+        - in: query
+          name: category
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of approved skills
+
+  /students/me:
+    get:
+      summary: Get own student profile
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Student profile with contact details
+    put:
+      summary: Update own student profile
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                bio:
+                  type: string
+                skills:
+                  type: array
+                  items:
+                    type: object
+                    required: [name, level]
+                    properties:
+                      name:
+                        type: string
+                      level:
+                        type: integer
+                        minimum: 1
+                        maximum: 5
+                weeklyHours:
+                  type: integer
+                links:
+                  type: array
+                sdgInterests:
+                  type: array
+                  items:
+                    type: integer
+      responses:
+        '200':
+          description: Profile updated
+
+  /students/me/visibility:
+    patch:
+      summary: Toggle profile visibility and passport display
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                hidden:
+                  type: boolean
+                passportVisible:
+                  type: boolean
+      responses:
+        '200':
+          description: Visibility updated
+
+  /students/{id}:
+    get:
+      summary: View student public profile
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Public student profile
+        '404':
+          description: Student not found or hidden from public view
+
+  /projects:
+    get:
+      summary: Search and filter published projects
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: q
+          schema:
+            type: string
+        - in: query
+          name: skill
+          schema:
+            type: string
+        - in: query
+          name: comp
+          schema:
+            type: string
+            enum: [volunteer, paid]
+        - in: query
+          name: sort
+          schema:
+            type: string
+            enum: [newest, due, effort]
+        - in: query
+          name: page
+          schema:
+            type: integer
+        - in: query
+          name: limit
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paginated published projects
+    post:
+      summary: Create draft project
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scopeCard]
+              properties:
+                scopeCard:
+                  type: object
+      responses:
+        '201':
+          description: Draft project created
+        '403':
+          description: Verified organisation required
+
+  /projects/matches:
+    get:
+      summary: Top 3 task matches for student
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Top 3 matching tasks with score preview
+
+  /projects/{id}/match:
+    get:
+      summary: Match score preview for a project
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Rule-based match preview (total score and reason)
+
+  /projects/{id}/match/full:
+    get:
+      summary: Full explainable match breakdown
+      description: Gated by active premium pass ('explainable_match').
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Component breakdown, howToImprove simulations, friendly text
+        '403':
+          description: Active premium pass required
+
+  /projects/{id}:
+    get:
+      summary: Get project by ID
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Project details
+        '403':
+          description: Early access restricted to premium pass holders
+        '404':
+          description: Project not found or draft inaccessible
+    put:
+      summary: Update draft project
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Draft project updated
+        '409':
+          description: Only draft projects can be edited
+    delete:
+      summary: Delete draft project
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Draft project deleted
+
+  /projects/{id}/publish:
+    post:
+      summary: Publish draft project
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Project published
+
+  /projects/{id}/apply:
+    post:
+      summary: Apply to project
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+                teamMemberIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '201':
+          description: Application submitted
+        '403':
+          description: Early access restriction or team tasks premium pass required
+        '409':
+          description: Already applied or insufficient stake coins
+
+  /projects/{id}/applications:
+    get:
+      summary: List applications for requester project
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of applicants with skills summary and boost ranking
+
+  /projects/{id}/submit:
+    post:
+      summary: Submit work for assigned project
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [links]
+              properties:
+                links:
+                  type: array
+                note:
+                  type: string
+      responses:
+        '201':
+          description: Work submitted
+        '403':
+          description: Only assigned student or team lead can submit
+
+  /projects/{id}/submissions:
+    get:
+      summary: List project submissions
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of project submissions
+
+  /projects/{id}/feedback:
+    get:
+      summary: Get project feedback reviews
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Project feedback (blind until both parties submit or 7 days pass)
+    post:
+      summary: Submit feedback for accepted project
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ratings]
+              properties:
+                toUserId:
+                  type: string
+                ratings:
+                  type: object
+                tags:
+                  type: array
+                comment:
+                  type: string
+      responses:
+        '201':
+          description: Feedback submitted
+        '409':
+          description: Feedback already submitted or project not in Accepted status
+
+  /applications/{id}:
+    delete:
+      summary: Withdraw an application
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Application withdrawn and stake released
+        '409':
+          description: Cannot withdraw after selection (WITHDRAW_BLOCKED)
+    patch:
+      summary: Select or reject an applicant
+      description: Selection is atomic inside a MongoDB transaction.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [select, reject]
+      responses:
+        '200':
+          description: Applicant selected or rejected
+        '409':
+          description: Task already assigned
+
+  /applications/{id}/confirm:
+    post:
+      summary: Confirm team task invitation
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Team invitation confirmed
+        '400':
+          description: Invitation expired or already settled
+
+  /applications/{id}/boost:
+    post:
+      summary: Boost an application
+      description: Docks 10 coins (or free with active premium pass). Limited to 1 boost per IST week.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Application boosted
+        '409':
+          description: Weekly boost limit reached
+
+  /submissions/{id}:
+    patch:
+      summary: Review submission (accept or request revision)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [accept, request_revision]
+                comment:
+                  type: string
+      responses:
+        '200':
+          description: Submission accepted or revision requested
+        '409':
+          description: Revision limit reached or submission already accepted
+
+  /notifications:
+    get:
+      summary: List user notifications
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: unreadOnly
+          schema:
+            type: boolean
+        - in: query
+          name: page
+          schema:
+            type: integer
+        - in: query
+          name: limit
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paginated notifications
+
+  /notifications/unread-count:
+    get:
+      summary: Get unread notifications count
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Count of unread notifications
+
+  /notifications/read-all:
+    post:
+      summary: Mark all notifications as read
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: All notifications marked as read
+
+  /notifications/{id}/read:
+    patch:
+      summary: Mark single notification as read
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Notification marked as read
+
+  /reports:
+    post:
+      summary: Submit a moderation report
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targetType, targetId, reason]
+              properties:
+                targetType:
+                  type: string
+                  enum: [project, user, feedback, organisation]
+                targetId:
+                  type: string
+                reason:
+                  type: string
+                  enum: [spam, unsafe, misleading, harassment, other]
+                details:
+                  type: string
+      responses:
+        '201':
+          description: Report logged
+
+  /streak:
+    get:
+      summary: Get current and longest streak
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Streak metrics, activeToday status, and nextMilestone
+
+  /streak/calendar:
+    get:
+      summary: Get monthly active days calendar
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: month
+          schema:
+            type: string
+            example: '2026-11'
+      responses:
+        '200':
+          description: Monthly calendar of active and frozen days
+
+  /streak/freeze:
+    post:
+      summary: Freeze a missed streak day
+      description: Gated by active premium pass ('streak_freeze'). Max 1 freeze per IST month.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date]
+              properties:
+                date:
+                  type: string
+                  example: '2026-11-21'
+      responses:
+        '200':
+          description: Day frozen and streak preserved
+        '409':
+          description: Freeze limit reached or ineligible streak
+
+  /passport/me:
+    get:
+      summary: Get student verified Impact Passport
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Student verified tasks, ratings, and stats
+
+  /passport/me/pdf:
+    get:
+      summary: Download Impact Passport PDF
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Binary PDF document
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+
+  /passport/{userId}:
+    get:
+      summary: View student Impact Passport by ID
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Student verified work summary
+        '404':
+          description: Passport hidden or student not found
+
+  /passport/{userId}/pdf:
+    get:
+      summary: Download student Impact Passport PDF by ID
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Binary PDF document
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+
+  /dashboard/student:
+    get:
+      summary: Student aggregate dashboard
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Aggregated student metrics in O(1) constant queries
+
+  /dashboard/requester:
+    get:
+      summary: Requester aggregate dashboard
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Aggregated requester metrics in O(1) constant queries
+
+  /premium/pricing:
+    get:
+      summary: Get premium pass pricing
+      responses:
+        '200':
+          description: 7-day (60 coins) and 30-day (150 coins) pricing plans
+
+  /premium/status:
+    get:
+      summary: Get user premium pass status
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Premium status, expiry timestamp, active features
+
+  /premium/purchase:
+    post:
+      summary: Purchase premium pass with SkillCoins
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plan]
+              properties:
+                plan:
+                  type: string
+                  enum: [7d, 30d]
+      responses:
+        '200':
+          description: Premium pass purchased or extended
+        '409':
+          description: Insufficient SkillCoins
+
+  /stakes/me:
+    get:
+      summary: List student coin stakes for Paid tasks
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Active, released, and forfeited stakes
+
+  /ai/chat:
+    post:
+      summary: Help chatbot query
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                sessionId:
+                  type: string
+                message:
+                  type: string
+                  maxLength: 500
+      responses:
+        '200':
+          description: Chatbot answer with sources
+
+  /ai/chat/{sessionId}:
+    get:
+      summary: Get chat conversation history
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: sessionId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Chat session history
+        '404':
+          description: Session not found
+    delete:
+      summary: Delete chat conversation
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: sessionId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Chat session deleted
+
+  /ai/proposal:
+    post:
+      summary: Generate application proposal draft
+      description: Gated by active premium pass ('proposal_helper').
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [projectId]
+              properties:
+                projectId:
+                  type: string
+      responses:
+        '200':
+          description: Draft proposal under 120 words
+
+  /ai/scope-card:
+    post:
+      summary: Generate structured scope card from unformatted text
+      description: Requester with verified organisation only.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  maxLength: 2000
+      responses:
+        '200':
+          description: Extracted structured scope card and missing fields checklist
+
+  /ai/roadmap:
+    post:
+      summary: Generate skill gap roadmap
+      description: Gated by active premium pass ('roadmap').
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Skill gap analysis with stepping-stone task recommendations
+
+  /ai/resume:
+    post:
+      summary: Generate resume or LinkedIn bullets from verified work
+      description: Gated by active premium pass ('resume').
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [style]
+              properties:
+                style:
+                  type: string
+                  enum: [resume, linkedin]
+      responses:
+        '200':
+          description: Verified work bullet points
+        '409':
+          description: Student has zero completed tasks (NO_VERIFIED_WORK)
+
+  /insights/profile-views/summary:
+    get:
+      summary: 30-day profile view summary
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: 30-day total views and unique viewer organisation count
+
+  /insights/profile-views:
+    get:
+      summary: Detailed profile viewer organisations
+      description: Gated by active premium pass ('profile_views').
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of verified viewer organisations with timestamps
+
+  /insights/analytics:
+    get:
+      summary: Student personal performance analytics
+      description: Gated by active premium pass ('analytics').
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: months
+          schema:
+            type: integer
+            default: 6
+      responses:
+        '200':
+          description: Monthly metrics for tasks, hours, ratings, coins, and streak
+
+  /privacy/disclosures:
+    get:
+      summary: Platform privacy disclosures
+      responses:
+        '200':
+          description: Transparency disclosure information
+
+  /privacy/retention:
+    get:
+      summary: Data retention schedules
+      responses:
+        '200':
+          description: Retention schedules across all database collections
+
+  /privacy/export:
+    get:
+      summary: Export all personal account data
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Complete JSON archive of user account, applications, work, ledger
+
+  /privacy/delete-account:
+    post:
+      summary: Anonymize and delete account
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirmation]
+              properties:
+                confirmation:
+                  type: string
+                  example: 'DELETE'
+      responses:
+        '200':
+          description: Account deleted and personal data erased
+        '409':
+          description: Active tasks in progress block deletion (ACTIVE_WORK)
+
+  /saved-searches:
+    get:
+      summary: List student saved searches
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of saved searches
+    post:
+      summary: Create saved search
+      description: Gated by active premium pass ('saved_searches'). Max 5 per student.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                filters:
+                  type: object
+                alertsEnabled:
+                  type: boolean
+      responses:
+        '201':
+          description: Saved search created
+        '409':
+          description: Maximum 5 saved searches reached
+
+  /saved-searches/{id}:
+    patch:
+      summary: Update saved search
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                filters:
+                  type: object
+                alertsEnabled:
+                  type: boolean
+      responses:
+        '200':
+          description: Saved search updated
+    delete:
+      summary: Delete saved search
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Saved search deleted
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: token
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    SuccessEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+
+    ErrorEnvelope:
+      type: object
+      required: [success, error]
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              example: 'FORBIDDEN'
+            message:
+              type: string
+              example: 'You do not have access to this resource'
+            details:
+              type: array
+              items:
+                type: object
