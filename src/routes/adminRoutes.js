@@ -7,6 +7,7 @@ import {
   listReportsQuerySchema,
   actionReportSchema,
   listAuditQuerySchema,
+  listLlmUsageQuerySchema,
 } from '../validators/reportValidators.js';
 import { listReports, actionReport } from '../controllers/reportController.js';
 import { getAuditLogs, getAdminStats, getLlmUsageStats } from '../controllers/adminController.js';
@@ -69,6 +70,7 @@ router.get(
   '/llm-usage',
   authenticate,
   requireRole('moderator'),
+  validate(listLlmUsageQuerySchema, 'query'),
   getLlmUsageStats
 );
 

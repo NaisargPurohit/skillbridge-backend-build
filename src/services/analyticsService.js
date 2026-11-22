@@ -102,7 +102,7 @@ export const getPersonalAnalytics = async (userId, { months = 6, clock = null } 
     Project.aggregate([
       {
         $match: {
-          assignedTo: studentObjectId,
+          $or: [{ assignedTo: studentObjectId }, { team: studentObjectId }],
           status: { $in: ['Accepted', 'Closed'] },
           $expr: {
             $gte: [{ $ifNull: ['$acceptedAt', '$updatedAt'] }, earliestDate],
@@ -199,7 +199,7 @@ export const getPersonalAnalytics = async (userId, { months = 6, clock = null } 
     Project.aggregate([
       {
         $match: {
-          assignedTo: studentObjectId,
+          $or: [{ assignedTo: studentObjectId }, { team: studentObjectId }],
           status: { $in: ['Accepted', 'Closed'] },
         },
       },
@@ -216,7 +216,7 @@ export const getPersonalAnalytics = async (userId, { months = 6, clock = null } 
     Project.aggregate([
       {
         $match: {
-          assignedTo: studentObjectId,
+          $or: [{ assignedTo: studentObjectId }, { team: studentObjectId }],
           status: { $in: ['Accepted', 'Closed'] },
         },
       },

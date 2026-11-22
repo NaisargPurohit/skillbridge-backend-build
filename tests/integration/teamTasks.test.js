@@ -829,4 +829,81 @@ describe('Integration: Team Tasks (Prompt 35)', () => {
       expect(allSoloReviews.every((r) => r.revealedAt !== null)).toBe(true);
     });
   });
+
+  describe('8. Team Member Submissions, Dashboard & Passport Access (Prompt 41 Regression)', () => {
+    it('allows confirmed team member to view submissions, active dashboard tasks, and completed passport work', async () => {
+      // 1. Create an Assigned team project
+      const teamTaskProject = await Project.create({
+        orgId: requesterOrg._id,
+        createdBy: requesterUser._id,
+        status: 'Assigned',
+        assignedTo: leadStudent._id,
+        team: [leadStudent._id, memberStudent1._id],
+        teamSize: 2,
+        assignedAt: new Date(),
+        scopeCard: {
+          title: 'Autonomous Rover UI',
+          summary: 'Build control dashboard for rover',
+          deliverable: 'Web dashboard',
+          acceptanceCriteria: ['Responsive controls'],
+          skills: [{ name: 'react', level: 2 }],
+          effortHours: 15,
+          dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+          compensation: 'volunteer',
+          revisionLimit: 2,
+          teamSize: 2,
+        },
+      });
+
+      // Seed a submission
+      await request(app)
+        .post(`/api/projects/${teamTaskProject._id}/submit`)
+        .set('Authorization', `Bearer ${leadToken}`)
+        .send({
+          links: [{ label: 'PR', url: 'https://github.com/rover/pr/1' }],
+          note: 'Team sprint 1 delivered',
+        });
+
+      // 2. Team member (not lead) can view submissions list
+      const memberSubListRes = await request(app)
+        .get(`/api/projects/${teamTaskProject._id}/submissions`)
+        .set('Authorization', `Bearer ${memberToken1}`);
+
+      expect(memberSubListRes.status).toBe(200);
+      expect(memberSubListRes.body.success).toBe(true);
+      expect(memberSubListRes.body.data).toHaveLength(1);
+      expect(memberSubListRes.body.data[0].note).toBe('Team sprint 1 delivered');
+
+      // 3. Outsider student is forbidden
+      const outsiderSubRes = await request(app)
+        .get(`/api/projects/${teamTaskProject._id}/submissions`)
+        .set('Authorization', `Bearer ${outsiderToken}`);
+
+      expect(outsiderSubRes.status).toBe(403);
+      expect(outsiderSubRes.body.error.code).toBe('FORBIDDEN');
+
+      // 4. Team member's dashboard displays the active team task
+      const memberDashRes = await request(app)
+        .get('/api/dashboard/student')
+        .set('Authorization', `Bearer ${memberToken1}`);
+
+      expect(memberDashRes.status).toBe(200);
+      const activeTitles = memberDashRes.body.data.activeTasks.map((t) => t.title);
+      expect(activeTitles).toContain('Autonomous Rover UI');
+
+      // 5. Accept project and verify it appears in team member's impact passport
+      teamTaskProject.status = 'Accepted';
+      teamTaskProject.acceptedAt = new Date();
+      await teamTaskProject.save();
+
+      const memberPassportRes = await request(app)
+        .get('/api/passport/me')
+        .set('Authorization', `Bearer ${memberToken1}`);
+
+      expect(memberPassportRes.status).toBe(200);
+      expect(memberPassportRes.body.success).toBe(true);
+      const passportTitles = memberPassportRes.body.data.tasks.map((t) => t.title);
+      expect(passportTitles).toContain('Autonomous Rover UI');
+    });
+  });
 });

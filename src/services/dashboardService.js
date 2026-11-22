@@ -35,7 +35,7 @@ export const getStudentDashboard = async (user, clockNow = null) => {
 
     // 2. Active tasks (Assigned, Submitted, Revision)
     Project.find({
-      assignedTo: userObjectId,
+      $or: [{ assignedTo: userObjectId }, { team: userObjectId }],
       status: { $in: ['Assigned', 'Submitted', 'Revision'] },
       removed: { $ne: true },
     })
@@ -69,7 +69,7 @@ export const getStudentDashboard = async (user, clockNow = null) => {
 
     // 4. Upcoming deadlines (due within 7 days from now)
     Project.find({
-      assignedTo: userObjectId,
+      $or: [{ assignedTo: userObjectId }, { team: userObjectId }],
       status: { $in: ['Assigned', 'Submitted', 'Revision'] },
       removed: { $ne: true },
       'scopeCard.dueDate': { $gte: currentTime, $lte: sevenDaysLater },

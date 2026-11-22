@@ -80,6 +80,9 @@ export const listSubmissions = async (projectId, user) => {
   }
 
   const isAssigned = project.assignedTo && project.assignedTo.toString() === user._id.toString();
+  const isTeamMember =
+    Array.isArray(project.team) &&
+    project.team.some((id) => id.toString() === user._id.toString());
 
   let isOwner = false;
   if (user.role === 'requester') {
@@ -89,7 +92,7 @@ export const listSubmissions = async (projectId, user) => {
     }
   }
 
-  if (!isAssigned && !isOwner && user.role !== 'moderator') {
+  if (!isAssigned && !isTeamMember && !isOwner && user.role !== 'moderator') {
     throw new AppError(403, 'FORBIDDEN', 'You do not have access to view submissions for this project');
   }
 

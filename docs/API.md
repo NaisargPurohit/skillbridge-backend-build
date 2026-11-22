@@ -1778,11 +1778,11 @@ Submits work links for an assigned task. Accessible only by the assigned student
 ---
 
 ### 38. List Project Submissions
-Lists all submissions for a project in descending order of revision number (`revisionNo: -1`). Accessible only by the assigned student or the project owner requester.
+Lists all submissions for a project in descending order of revision number (`revisionNo: -1`). Accessible only by the assigned student, confirmed team members on `project.team`, or the project owner requester.
 
 - **Method**: `GET`
 - **Path**: `/api/projects/:id/submissions`
-- **Auth**: Required (Assigned student or owner requester)
+- **Auth**: Required (Assigned student, confirmed team members, or owner requester)
 - **Request Body**: None
 - **Success Response** (`200 OK`):
   ```json

@@ -170,5 +170,17 @@ describe('Integration: Admin LLM Usage Monitoring Endpoint', () => {
       expect(res.body.data.byTask).toHaveLength(1);
       expect(res.body.data.byTask[0].task).toBe('faq');
     });
+
+    it('rejects invalid query date format with 400 VALIDATION_ERROR', async () => {
+      const res = await request(app)
+        .get('/api/admin/llm-usage')
+        .query({
+          from: 'invalid-date-format',
+        })
+        .set('Authorization', `Bearer ${moderatorToken}`);
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    });
   });
 });

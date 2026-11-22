@@ -33,9 +33,9 @@ export const build = async (userId, clockNow = null) => {
 
   const currentTime = clockNow instanceof Date ? clockNow : (clockNow ? new Date(clockNow) : now());
 
-  // Collect Accepted or Closed projects assigned to this student (verified work only)
+  // Collect Accepted or Closed projects assigned to this student or where student was on the team (verified work only)
   const projects = await Project.find({
-    assignedTo: user._id,
+    $or: [{ assignedTo: user._id }, { team: user._id }],
     status: { $in: ['Accepted', 'Closed'] },
     removed: { $ne: true },
   })
