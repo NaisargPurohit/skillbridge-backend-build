@@ -110,6 +110,27 @@ export const messages = Object.freeze({
       ? `Your ${amount} SkillCoins stake for "${projectTitle}" has been forfeited due to inactivity.`
       : `Your ${amount} SkillCoins stake has been forfeited due to inactivity.`,
   }),
+
+  teamInvite: (projectTitle, leadName) => ({
+    title: 'Team Task Invitation',
+    message: leadName
+      ? `${leadName} invited you to join a team for "${projectTitle || 'a task'}".`
+      : `You have been invited to join a team for "${projectTitle || 'a task'}".`,
+  }),
+
+  teamConfirmation: (projectTitle, memberName) => ({
+    title: 'Team Member Confirmed',
+    message: memberName
+      ? `${memberName} confirmed joining your team for "${projectTitle || 'a task'}".`
+      : `A team member confirmed joining your team for "${projectTitle || 'a task'}".`,
+  }),
+
+  teamInviteExpired: (projectTitle) => ({
+    title: 'Team Invitation Expired',
+    message: projectTitle
+      ? `The team invitation for "${projectTitle}" has expired.`
+      : 'A team invitation has expired.',
+  }),
 });
 
 export default messages;

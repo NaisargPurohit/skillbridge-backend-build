@@ -1,7 +1,5 @@
 import mongoose from 'mongoose';
-import { config } from '../config/env.js';
-
-const retentionDays = config?.NOTIFICATION_RETENTION_DAYS || 60;
+import { RETENTION } from '../config/retention.js';
 
 const notificationSchema = new mongoose.Schema(
   {
@@ -55,10 +53,10 @@ const notificationSchema = new mongoose.Schema(
 // Compound index for querying user notifications sorted by recency and filtered by read status
 notificationSchema.index({ userId: 1, readAt: 1, createdAt: -1 });
 
-// TTL index to automatically purge notifications older than the retention period
+// TTL index to automatically purge notifications older than the retention period reading from retention config
 notificationSchema.index(
   { createdAt: 1 },
-  { expireAfterSeconds: retentionDays * 24 * 60 * 60 }
+  { expireAfterSeconds: RETENTION.NOTIFICATIONS_SECONDS }
 );
 
 export const Notification = mongoose.model('Notification', notificationSchema);

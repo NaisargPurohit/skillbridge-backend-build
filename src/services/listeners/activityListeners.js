@@ -42,12 +42,18 @@ export const registerActivityListeners = () => {
     }
   });
 
-  // 4. Submission accepted -> student active
+  // 4. Submission accepted -> student(s) active
   on(EVENTS.SUBMISSION_ACCEPTED, async (payload) => {
     try {
       const studentId = payload?.studentId || payload?.userId;
-      if (studentId) {
-        await activityService.log(studentId, 'submission.accepted');
+      if (!studentId) return;
+
+      const recipients = (Array.isArray(payload?.teamMembers) && payload.teamMembers.length > 0)
+        ? payload.teamMembers
+        : [studentId];
+
+      for (const recId of recipients) {
+        await activityService.log(recId, 'submission.accepted');
       }
     } catch (err) {
       logger.error({ err: err.message, payload }, 'Failed to log activity on submission.accepted');

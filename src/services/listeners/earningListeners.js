@@ -27,33 +27,39 @@ export const registerEarningListeners = () => {
     }
   });
 
-  // 2. submission.accepted awards the student +20 (reason: task_accepted, refId: projectId, capped: true)
-  // and +15 once for the first accepted task (reason: first_task, refId: userId, capped: false)
+  // 2. submission.accepted awards each team member +20 (reason: task_accepted, refId: projectId, capped: true)
+  // and +15 once for their first accepted task (reason: first_task, refId: userId, capped: false)
   on(EVENTS.SUBMISSION_ACCEPTED, async (payload) => {
     try {
       const studentId = payload?.studentId || payload?.userId;
       const projectId = payload?.projectId;
       if (!studentId || !projectId) return;
 
-      // Award task_accepted (+20, capped: true)
-      await ledgerService.earn(
-        studentId,
-        ECONOMY.ACCEPTED_TASK,
-        'task_accepted',
-        String(projectId),
-        { submissionId: payload?.submissionId },
-        { capped: true }
-      );
+      const recipients = Array.isArray(payload?.teamMembers) && payload.teamMembers.length > 0
+        ? payload.teamMembers
+        : [studentId];
 
-      // Award first_task (+15, capped: false, pays once per user lifetime via refId: studentId)
-      await ledgerService.earn(
-        studentId,
-        ECONOMY.FIRST_ACCEPTED_TASK,
-        'first_task',
-        String(studentId),
-        { projectId: String(projectId) },
-        { capped: false }
-      );
+      for (const recipientId of recipients) {
+        // Award task_accepted (+20, capped: true)
+        await ledgerService.earn(
+          recipientId,
+          ECONOMY.ACCEPTED_TASK,
+          'task_accepted',
+          String(projectId),
+          { submissionId: payload?.submissionId },
+          { capped: true }
+        );
+
+        // Award first_task (+15, capped: false, pays once per user lifetime via refId: studentId)
+        await ledgerService.earn(
+          recipientId,
+          ECONOMY.FIRST_ACCEPTED_TASK,
+          'first_task',
+          String(recipientId),
+          { projectId: String(projectId) },
+          { capped: false }
+        );
+      }
     } catch (err) {
       logger.error({ err: err.message, payload }, 'Failed to award coins on submission.accepted');
     }

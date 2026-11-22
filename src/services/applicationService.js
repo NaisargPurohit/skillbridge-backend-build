@@ -9,6 +9,9 @@ import { transitionTable } from './projectStateMachine.js';
 import { buildVisibilityFilter } from './visibility.js';
 import { runGuards } from './applyGuards.js';
 import { isPremium } from './premiumService.js';
+import { PREMIUM_PLANS } from '../config/premiumFeatures.js';
+import { messages } from '../config/messages.js';
+import { notify } from './notificationService.js';
 import { spend } from './ledgerService.js';
 import { ECONOMY } from '../config/economy.js';
 import { AppError } from '../utils/errors.js';
@@ -75,6 +78,64 @@ export const applyToProject = async (projectId, user, data = {}) => {
     throw new AppError(409, 'ALREADY_APPLIED', 'You have already applied to this project');
   }
 
+  // Team validation
+  const projectTeamSize = project.scopeCard?.teamSize || project.teamSize || 1;
+  const requestedMemberIds = (data.teamMemberIds || data.teamMembers || []).map((id) => id.toString());
+
+  if (projectTeamSize === 1) {
+    if (requestedMemberIds.length > 0) {
+      throw new AppError(400, 'INVALID_TEAM_SIZE', 'Solo tasks do not accept team members');
+    }
+  } else {
+    // 1. Lead requires premium (requirePremium('team_tasks') on apply path)
+    const leadUser = await User.findById(user._id).select('premiumUntil role');
+    if (!leadUser || (leadUser.role !== 'moderator' && !isPremium(leadUser))) {
+      throw new AppError(403, 'PREMIUM_REQUIRED', 'Active premium pass required', {
+        feature: 'team_tasks',
+        plans: PREMIUM_PLANS,
+      });
+    }
+
+    // 2. Count equals teamSize minus 1
+    const expectedMembersCount = projectTeamSize - 1;
+    if (requestedMemberIds.length !== expectedMembersCount) {
+      throw new AppError(
+        400,
+        'INVALID_TEAM_SIZE',
+        `Team task requires exactly ${expectedMembersCount} team member${expectedMembersCount > 1 ? 's' : ''}`
+      );
+    }
+
+    // 3. No duplicates
+    if (new Set(requestedMemberIds).size !== requestedMemberIds.length) {
+      throw new AppError(400, 'DUPLICATE_TEAM_MEMBERS', 'Duplicate team members are not allowed');
+    }
+
+    // 4. Lead cannot be listed as a member
+    if (requestedMemberIds.includes(user._id.toString())) {
+      throw new AppError(400, 'INVALID_TEAM_MEMBERS', 'Lead cannot be listed as a team member');
+    }
+
+    // 5. Must be active student users
+    const memberUsers = await User.find({
+      _id: { $in: requestedMemberIds },
+      role: 'student',
+      suspended: { $ne: true },
+    }).select('_id name');
+
+    if (memberUsers.length !== requestedMemberIds.length) {
+      throw new AppError(400, 'INVALID_TEAM_MEMBER', 'All team members must be active student users');
+    }
+  }
+
+  const currentTime = now();
+  const expiresAt = new Date(currentTime.getTime() + 48 * 60 * 60 * 1000);
+  const teamConfirmations = requestedMemberIds.map((mId) => ({
+    userId: new mongoose.Types.ObjectId(mId),
+    status: 'pending',
+    expiresAt,
+  }));
+
   // Client cannot set status, boosted, or stakeCoins
   const applicationId = new mongoose.Types.ObjectId();
   const applicationData = {
@@ -82,7 +143,8 @@ export const applyToProject = async (projectId, user, data = {}) => {
     projectId: project._id,
     studentId: user._id,
     note: (data.note || '').trim(),
-    teamMembers: Array.isArray(data.teamMembers) ? data.teamMembers : [],
+    teamMembers: requestedMemberIds.map((id) => new mongoose.Types.ObjectId(id)),
+    teamConfirmations,
     status: 'applied',
     boosted: false,
     stakeCoins: 0,
@@ -125,6 +187,19 @@ export const applyToProject = async (projectId, user, data = {}) => {
     studentId: user._id.toString(),
     application,
   });
+
+  // Notify invited team members
+  if (requestedMemberIds.length > 0) {
+    for (const memberId of requestedMemberIds) {
+      const msg = messages.teamInvite(project.scopeCard?.title, user.name);
+      await notify(memberId, {
+        type: 'team.invite',
+        title: msg.title,
+        message: msg.message,
+        link: `/applications/${application._id}`,
+      });
+    }
+  }
 
   return application;
 };
@@ -184,6 +259,95 @@ export const withdrawApplication = async (applicationId, user) => {
 };
 
 /**
+ * Lazy check helper to mark expired pending team confirmations.
+ *
+ * @param {import('../models/Application.js').Application} application
+ * @param {Date} [currentTime=now()]
+ * @returns {Promise<import('../models/Application.js').Application>}
+ */
+export const checkAndExpireConfirmations = async (application, currentTime = now()) => {
+  let modified = false;
+  if (Array.isArray(application.teamConfirmations) && application.teamConfirmations.length > 0) {
+    const curDate = currentTime instanceof Date ? currentTime : new Date(currentTime);
+    for (const conf of application.teamConfirmations) {
+      if (conf.status === 'pending' && curDate > new Date(conf.expiresAt)) {
+        conf.status = 'expired';
+        modified = true;
+      }
+    }
+    if (modified) {
+      await application.save();
+      const project = await Project.findById(application.projectId).select('scopeCard.title');
+      const msg = messages.teamInviteExpired(project?.scopeCard?.title);
+      await notify(application.studentId, {
+        type: 'team.invite_expired',
+        title: msg.title,
+        message: msg.message,
+      });
+    }
+  }
+  return application;
+};
+
+/**
+ * Confirms a team invite for an invited student.
+ *
+ * @param {string} applicationId
+ * @param {Object} user - Authenticated student user
+ * @param {Date|null} [clock=null]
+ * @returns {Promise<{ confirmed: boolean, application: Object }>}
+ */
+export const confirmTeamInvite = async (applicationId, user, clock = null) => {
+  const application = await Application.findById(applicationId);
+  if (!application) {
+    throw new AppError(404, 'APPLICATION_NOT_FOUND', 'Application not found');
+  }
+
+  if (application.status !== 'applied') {
+    throw new AppError(
+      400,
+      'CANNOT_CONFIRM',
+      `Cannot confirm application with status '${application.status}'`
+    );
+  }
+
+  const currentTime = clock instanceof Date ? clock : (clock ? new Date(clock) : now());
+  await checkAndExpireConfirmations(application, currentTime);
+
+  const memberConf = (application.teamConfirmations || []).find(
+    (c) => c.userId.toString() === user._id.toString()
+  );
+
+  if (!memberConf) {
+    throw new AppError(403, 'FORBIDDEN', 'You are not an invited team member for this application');
+  }
+
+  if (memberConf.status === 'expired') {
+    throw new AppError(400, 'INVITE_EXPIRED', 'Team invitation has expired');
+  }
+
+  if (memberConf.status === 'confirmed') {
+    return { confirmed: true, application };
+  }
+
+  memberConf.status = 'confirmed';
+  memberConf.confirmedAt = currentTime;
+  await application.save();
+
+  // Send notification to lead
+  const project = await Project.findById(application.projectId).select('scopeCard.title');
+  const msg = messages.teamConfirmation(project?.scopeCard?.title, user.name);
+  await notify(application.studentId, {
+    type: 'team.confirmed',
+    title: msg.title,
+    message: msg.message,
+    link: `/projects/${application.projectId}/applications`,
+  });
+
+  return { confirmed: true, application };
+};
+
+/**
  * Lists applications for a project. Requester owner only.
  * Returns applicants with name, skills summary, note, boosted.
  * Sorted boosted first, then oldest first.
@@ -235,6 +399,7 @@ export const listProjectApplications = async (projectId, user) => {
       status: app.status,
       stakeCoins: app.stakeCoins || 0,
       teamMembers: app.teamMembers || [],
+      teamConfirmations: app.teamConfirmations || [],
       createdAt: app.createdAt,
       applicant: {
         id: u?._id?.toString(),
@@ -352,14 +517,34 @@ export const patchApplication = async (applicationId, user, { action }) => {
           );
         }
 
+        // Lazy check expiry of confirmations and verify all members confirmed
+        const selectTime = now();
+        if (Array.isArray(currentApp.teamConfirmations) && currentApp.teamConfirmations.length > 0) {
+          for (const conf of currentApp.teamConfirmations) {
+            if (conf.status === 'pending' && selectTime > new Date(conf.expiresAt)) {
+              conf.status = 'expired';
+            }
+          }
+          const allConfirmed = currentApp.teamConfirmations.every((c) => c.status === 'confirmed');
+          if (!allConfirmed) {
+            throw new AppError(
+              400,
+              'TEAM_NOT_CONFIRMED',
+              'All team members must confirm before this application can be selected'
+            );
+          }
+        }
+
         // Conditional atomic findOneAndUpdate on {_id, status: 'Published'}
-        const assignedTime = now();
+        const assignedTime = selectTime;
+        const allTeam = [currentApp.studentId, ...(currentApp.teamMembers || [])];
         const updatedProject = await Project.findOneAndUpdate(
           { _id: currentApp.projectId, status: 'Published' },
           {
             $set: {
               status: 'Assigned',
               assignedTo: currentApp.studentId,
+              team: allTeam,
               assignedAt: assignedTime,
             },
           },
@@ -543,6 +728,8 @@ export const boostApplication = async (applicationId, user, clock = null) => {
 export default {
   applyToProject,
   withdrawApplication,
+  confirmTeamInvite,
+  checkAndExpireConfirmations,
   listProjectApplications,
   patchApplication,
   boostApplication,

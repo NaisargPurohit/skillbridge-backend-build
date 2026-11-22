@@ -129,7 +129,11 @@ export const submitFeedback = async (userId, projectId, payload, clockNow = null
   }
 
   const org = await Organisation.findById(project.orgId);
-  const isStudent = project.assignedTo && project.assignedTo.toString() === userId.toString();
+  const teamMemberIds = (Array.isArray(project.team) && project.team.length > 0)
+    ? project.team.map((m) => m.toString())
+    : (project.assignedTo ? [project.assignedTo.toString()] : []);
+
+  const isStudent = teamMemberIds.includes(userId.toString());
   const isRequester =
     (project.createdBy && project.createdBy.toString() === userId.toString()) ||
     (org && org.ownerId && org.ownerId.toString() === userId.toString());
@@ -146,13 +150,32 @@ export const submitFeedback = async (userId, projectId, payload, clockNow = null
     );
   }
 
-  const existingFeedback = await Feedback.findOne({ projectId: project._id, fromUserId: userId });
+  const fromRole = isStudent ? 'student' : 'requester';
+  let toUserId;
+  if (isStudent) {
+    toUserId = project.createdBy;
+  } else {
+    if (payload.toUserId) {
+      if (!teamMemberIds.includes(payload.toUserId.toString())) {
+        throw new AppError(400, 'INVALID_RECIPIENT', 'Target user is not an assigned member of this project');
+      }
+      toUserId = payload.toUserId;
+    } else {
+      if (teamMemberIds.length > 1) {
+        throw new AppError(400, 'RECIPIENT_REQUIRED', 'toUserId is required when submitting feedback for a team task');
+      }
+      toUserId = project.assignedTo;
+    }
+  }
+
+  const existingFeedback = await Feedback.findOne({
+    projectId: project._id,
+    fromUserId: userId,
+    toUserId,
+  });
   if (existingFeedback) {
     throw new AppError(409, 'ALREADY_SUBMITTED', 'You have already submitted feedback for this project');
   }
-
-  const fromRole = isStudent ? 'student' : 'requester';
-  const toUserId = isStudent ? project.createdBy : project.assignedTo;
 
   validateDimensions(fromRole, payload.ratings);
 
@@ -211,10 +234,11 @@ export const submitFeedback = async (userId, projectId, payload, clockNow = null
     ratings: payload.ratings,
   });
 
-  // Check if both reviews now exist
+  // Check if all expected reviews now exist (for solo tasks: 2; for team of N: 2 * N)
+  const expectedReviewsCount = teamMemberIds.length * 2;
   const allReviews = await Feedback.find({ projectId: project._id });
-  if (allReviews.length >= 2) {
-    // Both reviews exist -> reveal both immediately
+  if (allReviews.length >= expectedReviewsCount) {
+    // All expected reviews exist -> reveal all immediately
     await Feedback.updateMany(
       { projectId: project._id },
       { $set: { revealedAt: currentTime } }
@@ -233,8 +257,8 @@ export const submitFeedback = async (userId, projectId, payload, clockNow = null
         // Student reviewed requester -> update Organisation
         await updateOrganisationRating(project.orgId, rev.overall);
       } else if (rev.fromRole === 'requester') {
-        // Requester reviewed student -> update StudentProfile
-        await updateStudentRating(project.assignedTo, rev.overall);
+        // Requester reviewed student -> update StudentProfile for that specific student
+        await updateStudentRating(rev.toUserId, rev.overall);
       }
     }
 
@@ -265,26 +289,37 @@ export const getProjectFeedback = async (userId, projectId, clockNow = null) => 
   }
 
   const org = await Organisation.findById(project.orgId);
-  const isStudent = project.assignedTo && project.assignedTo.toString() === userId.toString();
+  const teamMemberIds = (Array.isArray(project.team) && project.team.length > 0)
+    ? project.team.map((m) => m.toString())
+    : (project.assignedTo ? [project.assignedTo.toString()] : []);
+
+  const isStudent = teamMemberIds.includes(userId.toString());
   const isRequester =
     (project.createdBy && project.createdBy.toString() === userId.toString()) ||
     (org && org.ownerId && org.ownerId.toString() === userId.toString());
 
   if (!isStudent && !isRequester) {
-    throw new AppError(403, 'FORBIDDEN', 'Only the assigned student or project owner can view feedback');
+    throw new AppError(403, 'FORBIDDEN', 'Only assigned team members or project owner can view feedback');
   }
 
   const currentTime = clockNow instanceof Date ? clockNow : (clockNow ? new Date(clockNow) : now());
   const reviews = await Feedback.find({ projectId: project._id });
 
-  const myReview = reviews.find((r) => r.fromUserId.toString() === userId.toString());
-  const counterpartReview = reviews.find((r) => r.fromUserId.toString() !== userId.toString());
+  let myReview;
+  let counterpartReview;
+  if (isStudent) {
+    myReview = reviews.find((r) => r.fromUserId.toString() === userId.toString());
+    counterpartReview = reviews.find(
+      (r) => r.toUserId.toString() === userId.toString() && r.fromRole === 'requester'
+    );
+  } else {
+    myReview = reviews.find((r) => r.fromUserId.toString() === userId.toString());
+    counterpartReview = reviews.find((r) => r.fromRole === 'student');
+  }
 
   const isRevealed = Boolean(
-    (myReview && myReview.revealedAt) ||
-    (counterpartReview && counterpartReview.revealedAt) ||
-    (myReview?.revealAt && currentTime >= myReview.revealAt) ||
-    (counterpartReview?.revealAt && currentTime >= counterpartReview.revealAt) ||
+    reviews.some((r) => r.revealedAt) ||
+    reviews.some((r) => r.revealAt && currentTime >= r.revealAt) ||
     project.status === 'Closed'
   );
 
@@ -354,7 +389,7 @@ export const revealDueFeedback = async (clockNow = null) => {
         if (rev.fromRole === 'student') {
           await updateOrganisationRating(project.orgId, rev.overall);
         } else if (rev.fromRole === 'requester') {
-          await updateStudentRating(project.assignedTo, rev.overall);
+          await updateStudentRating(rev.toUserId, rev.overall);
         }
       }
 

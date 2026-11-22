@@ -68,12 +68,15 @@ export const createDraft = async (user, org, data = {}) => {
   if (scopeData.isGreen !== undefined) scopeCard.isGreen = scopeData.isGreen;
   if (scopeData.supervisorNote !== undefined) scopeCard.supervisorNote = scopeData.supervisorNote.trim();
 
+  const resolvedTeamSize = data.teamSize ?? scopeData.teamSize ?? 1;
+  scopeCard.teamSize = resolvedTeamSize;
+
   const project = await Project.create({
     orgId: org._id,
     createdBy: user._id,
     status: 'Draft', // Client status is explicitly ignored
     isUrgent: data.isUrgent ?? false,
-    teamSize: data.teamSize ?? 1,
+    teamSize: resolvedTeamSize,
     scopeCard,
   });
 
@@ -120,8 +123,13 @@ export const updateProject = async (projectId, user, org, data = {}) => {
     if (scopeData.isGreen !== undefined) project.scopeCard.isGreen = scopeData.isGreen;
     if (scopeData.supervisorNote !== undefined) project.scopeCard.supervisorNote = scopeData.supervisorNote.trim();
 
+    const resolvedUpdatedTeamSize = data.teamSize !== undefined ? data.teamSize : scopeData.teamSize;
+    if (resolvedUpdatedTeamSize !== undefined) {
+      project.teamSize = resolvedUpdatedTeamSize;
+      project.scopeCard.teamSize = resolvedUpdatedTeamSize;
+    }
+
     if (data.isUrgent !== undefined) project.isUrgent = data.isUrgent;
-    if (data.teamSize !== undefined) project.teamSize = data.teamSize;
 
     // Client-sent status is ignored!
     await project.save();

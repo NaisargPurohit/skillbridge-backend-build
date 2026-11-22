@@ -1491,6 +1491,46 @@ Withdraws an existing application. Can only be invoked by the applicant student,
 
 ---
 
+### 31b. Confirm Team Task Invite
+Confirms participation in a team task application. An invited student confirms within 48 hours of invite creation. Lazy expiration marks overdue invites as expired. Notifies the lead upon confirmation.
+
+- **Method**: `POST`
+- **Path**: `/api/applications/:id/confirm`
+- **Auth**: Required (`student` role, invited team member only)
+- **Request Body**: None
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "confirmed": true,
+      "application": {
+        "id": "6724d1...",
+        "projectId": "6724c3...",
+        "studentId": "6724a8...",
+        "teamMembers": ["6724b2..."],
+        "teamConfirmations": [
+          {
+            "userId": "6724b2...",
+            "status": "confirmed",
+            "confirmedAt": "2026-11-22T19:00:00.000Z",
+            "expiresAt": "2026-11-24T19:00:00.000Z"
+          }
+        ],
+        "status": "applied"
+      }
+    }
+  }
+  ```
+- **Errors**:
+  - `400 CANNOT_CONFIRM`: Application is not in `applied` status.
+  - `400 INVITE_EXPIRED`: The 48-hour confirmation window has expired.
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Caller is not an invited team member for this application.
+  - `404 APPLICATION_NOT_FOUND`: Application not found.
+
+---
+
 ### 32. Patch Application (Select or Reject)
 Selects or rejects an application. Accessible only by the owner requester.
 - `reject`: sets application status to `rejected` and emits `application.rejected`.
@@ -3440,6 +3480,114 @@ Updates the name, filter criteria, or alert notification status of an existing s
   - `403 FORBIDDEN`: Caller is not the owner of this saved search.
   - `404 SAVED_SEARCH_NOT_FOUND`: Saved search does not exist.
 
+---
+
+## 27. Privacy, Data Retention, Export & Deletion
+
+### 27.1 Get Retention Policies (Public)
+Returns configured data retention numbers in days and plain-language descriptions for display on the Privacy Policy page.
+
+- **Method / Path**: `GET /api/privacy/retention`
+- **Auth**: Public (No authentication required)
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "retention": {
+      "profileViews": 30,
+      "chatSessions": 90,
+      "notifications": 60,
+      "emailLogs": 90,
+      "llmUsage": 180,
+      "auditLog": 365
+    },
+    "days": {
+      "profileViews": 30,
+      "chatSessions": 90,
+      "notifications": 60,
+      "emailLogs": 90,
+      "llmUsage": 180,
+      "auditLog": 365
+    },
+    "policies": [
+      {
+        "key": "profileViews",
+        "category": "Profile views",
+        "days": 30,
+        "description": "Profile view insights are retained for 30 days to protect student and requester privacy."
+      }
+    ],
+    "summary": [
+      {
+        "category": "Profile views",
+        "days": 30,
+        "policy": "Profile views are retained for 30 days, then automatically and permanently purged."
+      }
+    ]
+  }
+}
+```
+
+### 27.2 Export Personal Data
+Returns a complete JSON export of all personal platform records belonging to the authenticated caller.
+
+- **Method / Path**: `GET /api/privacy/export`
+- **Auth**: Required (`authenticate`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "user": {
+      "id": "664422001122334455667788",
+      "name": "Alex Student",
+      "email": "alex@campus.edu",
+      "role": "student"
+    },
+    "profile": { ... },
+    "applications": [ ... ],
+    "submissions": [ ... ],
+    "feedback": [ ... ],
+    "ledger": [ ... ],
+    "notifications": [ ... ],
+    "exportedAt": "2026-11-22T18:00:00.000Z"
+  }
+}
+```
+
+### 27.3 Delete Account & Right to Erasure
+Permanently deletes and anonymises the caller's account and personal collections. Strictly blocked if active tasks exist.
+
+- **Method / Path**: `POST /api/privacy/delete-account`
+- **Auth**: Required (`authenticate`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+- **Request Body**:
+```json
+{
+  "password": "UserPassword123!",
+  "confirm": "DELETE"
+}
+```
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Account deleted and personal data anonymised successfully",
+    "userId": "664422001122334455667788"
+  }
+}
+```
+- **Error Responses**:
+  - `400 VALIDATION_ERROR`: Password missing or confirmation string is not `'DELETE'`.
+  - `401 INVALID_CREDENTIALS`: Password does not match.
+  - `409 ACTIVE_WORK`: Cannot delete account while participating in active tasks (`Assigned`, `Submitted`, `Revision`).
+
+
 ### 26.4 Delete Saved Search
 Deletes an existing saved search owned by the authenticated student.
 
@@ -3458,6 +3606,114 @@ Deletes an existing saved search owned by the authenticated student.
 - **Error Responses**:
   - `403 FORBIDDEN`: Caller is not the owner of this saved search.
   - `404 SAVED_SEARCH_NOT_FOUND`: Saved search does not exist.
+
+---
+
+## 27. Privacy, Data Retention, Export & Deletion
+
+### 27.1 Get Retention Policies (Public)
+Returns configured data retention numbers in days and plain-language descriptions for display on the Privacy Policy page.
+
+- **Method / Path**: `GET /api/privacy/retention`
+- **Auth**: Public (No authentication required)
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "retention": {
+      "profileViews": 30,
+      "chatSessions": 90,
+      "notifications": 60,
+      "emailLogs": 90,
+      "llmUsage": 180,
+      "auditLog": 365
+    },
+    "days": {
+      "profileViews": 30,
+      "chatSessions": 90,
+      "notifications": 60,
+      "emailLogs": 90,
+      "llmUsage": 180,
+      "auditLog": 365
+    },
+    "policies": [
+      {
+        "key": "profileViews",
+        "category": "Profile views",
+        "days": 30,
+        "description": "Profile view insights are retained for 30 days to protect student and requester privacy."
+      }
+    ],
+    "summary": [
+      {
+        "category": "Profile views",
+        "days": 30,
+        "policy": "Profile views are retained for 30 days, then automatically and permanently purged."
+      }
+    ]
+  }
+}
+```
+
+### 27.2 Export Personal Data
+Returns a complete JSON export of all personal platform records belonging to the authenticated caller.
+
+- **Method / Path**: `GET /api/privacy/export`
+- **Auth**: Required (`authenticate`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "user": {
+      "id": "664422001122334455667788",
+      "name": "Alex Student",
+      "email": "alex@campus.edu",
+      "role": "student"
+    },
+    "profile": { ... },
+    "applications": [ ... ],
+    "submissions": [ ... ],
+    "feedback": [ ... ],
+    "ledger": [ ... ],
+    "notifications": [ ... ],
+    "exportedAt": "2026-11-22T18:00:00.000Z"
+  }
+}
+```
+
+### 27.3 Delete Account & Right to Erasure
+Permanently deletes and anonymises the caller's account and personal collections. Strictly blocked if active tasks exist.
+
+- **Method / Path**: `POST /api/privacy/delete-account`
+- **Auth**: Required (`authenticate`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+- **Request Body**:
+```json
+{
+  "password": "UserPassword123!",
+  "confirm": "DELETE"
+}
+```
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Account deleted and personal data anonymised successfully",
+    "userId": "664422001122334455667788"
+  }
+}
+```
+- **Error Responses**:
+  - `400 VALIDATION_ERROR`: Password missing or confirmation string is not `'DELETE'`.
+  - `401 INVALID_CREDENTIALS`: Password does not match.
+  - `409 ACTIVE_WORK`: Cannot delete account while participating in active tasks (`Assigned`, `Submitted`, `Revision`).
+
 
 
 

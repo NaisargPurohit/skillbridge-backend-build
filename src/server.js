@@ -8,6 +8,7 @@ import { registerPaidStakeGuard } from './services/stakeService.js';
 import { registerEarlyAccessGuard } from './services/visibility.js';
 import { startJobs, stopJobs } from './jobs/index.js';
 import { createApp } from './app.js';
+import { checkRetentionIndexes } from './services/privacyService.js';
 import { logger } from './utils/logger.js';
 
 let isShuttingDown = false;
@@ -60,6 +61,9 @@ export const startServer = async () => {
 
     // 2. Connect to MongoDB database
     await connectDB();
+
+    // Verify TTL indexes against retention config
+    checkRetentionIndexes(logger);
 
     // 3. Register event bus listeners and apply guards
     registerListeners();

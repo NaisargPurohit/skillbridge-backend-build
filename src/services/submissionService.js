@@ -200,26 +200,33 @@ export const reviewSubmission = async (submissionId, user, { action, comment } =
     submission.decidedAt = decisionTime;
     await submission.save();
 
-    // Increment tasksCompleted and calculate updated onTimeRate
-    const studentProfile = await StudentProfile.findOne({ userId: submission.studentId });
-    if (studentProfile) {
-      const allAccepted = await Submission.find({
-        studentId: submission.studentId,
-        status: 'accepted',
-      }).lean();
+    // Increment tasksCompleted and calculate updated onTimeRate for every team member
+    const allMembers = (Array.isArray(project.team) && project.team.length > 0)
+      ? project.team
+      : [submission.studentId];
 
-      const totalAccepted = allAccepted.length;
-      const onTimeAccepted = allAccepted.filter((s) => !s.isLate).length;
-      const onTimeRate = totalAccepted > 0 ? Math.round((onTimeAccepted / totalAccepted) * 100) : 100;
+    for (const memberId of allMembers) {
+      const memberProfile = await StudentProfile.findOne({ userId: memberId });
+      if (memberProfile) {
+        const allAccepted = await Submission.find({
+          studentId: memberId,
+          status: 'accepted',
+        }).lean();
 
-      studentProfile.tasksCompleted = (studentProfile.tasksCompleted || 0) + 1;
-      studentProfile.onTimeRate = onTimeRate;
-      await studentProfile.save();
+        const totalAccepted = allAccepted.length;
+        const onTimeAccepted = allAccepted.filter((s) => !s.isLate).length;
+        const onTimeRate = totalAccepted > 0 ? Math.round((onTimeAccepted / totalAccepted) * 100) : (submission.isLate ? 0 : 100);
+
+        memberProfile.tasksCompleted = (memberProfile.tasksCompleted || 0) + 1;
+        memberProfile.onTimeRate = onTimeRate;
+        await memberProfile.save();
+      }
     }
 
     emit(EVENTS.SUBMISSION_ACCEPTED, {
       projectId: project._id.toString(),
       studentId: submission.studentId.toString(),
+      teamMembers: allMembers.map((m) => m.toString()),
       requesterUserId: user._id.toString(),
       isLate: submission.isLate,
       submissionId: submission._id.toString(),

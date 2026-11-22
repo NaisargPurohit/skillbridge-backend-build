@@ -6,11 +6,14 @@ import {
   withdrawApplication,
   patchApplication,
   boostApplication,
+  confirmTeamInvite,
 } from '../controllers/applicationController.js';
 
 const router = express.Router();
 
 router.delete('/:id', authenticate, withdrawApplication);
+
+router.post('/:id/confirm', authenticate, requireRole('student'), confirmTeamInvite);
 
 router.post('/:id/boost', authenticate, boostApplication);
 

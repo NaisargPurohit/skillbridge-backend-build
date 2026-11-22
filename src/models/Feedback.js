@@ -81,8 +81,8 @@ const feedbackSchema = new mongoose.Schema(
   }
 );
 
-// Unique index: only one review per user per project
-feedbackSchema.index({ projectId: 1, fromUserId: 1 }, { unique: true });
+// Unique index: only one review per user per recipient per project (supports both solo and team reviews)
+feedbackSchema.index({ projectId: 1, fromUserId: 1, toUserId: 1 }, { unique: true });
 
 // Query optimization index for scheduled due feedback revelation
 feedbackSchema.index({ revealedAt: 1, revealAt: 1 });

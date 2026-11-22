@@ -5,6 +5,7 @@ import { AppError } from '../utils/errors.js';
 import { User } from '../models/User.js';
 import { Project } from '../models/Project.js';
 import { Organisation } from '../models/Organisation.js';
+import { RETENTION } from '../config/retention.js';
 import { ChatSession } from '../models/ChatSession.js';
 import { getBalance } from './ledgerService.js';
 import { isPremium } from './premiumService.js';
@@ -250,7 +251,7 @@ export const handleChatMessage = async (
     session.messages = session.messages.slice(-20);
   }
 
-  session.expiresAt = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
+  session.expiresAt = new Date(Date.now() + RETENTION.CHAT_SESSIONS_SECONDS * 1000);
   await session.save();
 
   return {

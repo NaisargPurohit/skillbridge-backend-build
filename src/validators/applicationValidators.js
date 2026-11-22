@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const applySchema = z.object({
   note: z.string().trim().max(500, 'Note cannot exceed 500 characters').optional().default(''),
   teamMembers: z.array(z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid user ID')).optional().default([]),
+  teamMemberIds: z.array(z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid user ID')).optional(),
   // Any extra fields like status, boosted, stakeCoins are stripped/ignored
 }).strip();
 
