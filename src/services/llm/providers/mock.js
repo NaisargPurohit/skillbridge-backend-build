@@ -57,6 +57,24 @@ export const generate = async ({
     } else {
       text = 'I am writing to apply for this task. I bring practical experience from my profile and look forward to delivering the scope by the agreed deadline.';
     }
+  } else if (task === 'roadmap') {
+    if (lastMsg.includes('invent_skill_test')) {
+      text = 'You should focus on python and machine-learning-basics to grow. Starting with beginner projects will help you practice these areas. Keep working hard to achieve your career goals.';
+    } else if (lastMsg.includes('fail_test')) {
+      throw new Error('Simulated gateway failure');
+    } else {
+      let gapSkillsText = 'your identified skill gaps';
+      try {
+        const cleaned = lastMsg.replace(/<\/?user_data>/g, '');
+        const parsed = JSON.parse(cleaned);
+        if (parsed && Array.isArray(parsed.gaps) && parsed.gaps.length > 0) {
+          gapSkillsText = parsed.gaps.map((g) => g.skill).join(' and ');
+        }
+      } catch {
+        // fallback
+      }
+      text = `Focusing on ${gapSkillsText} will open up many exciting new campus opportunities. Starting with your recommended stepping stone tasks lets you build practical confidence step by step. Developing these targeted capabilities will make your profile stand out to requesters.`;
+    }
   } else {
     text = `Mock AI response for task [${task}]: deterministic output.`;
   }

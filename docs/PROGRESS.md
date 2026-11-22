@@ -36,7 +36,7 @@
 | 29     | Rule-based match scoring engine                            | Pending | -          | Deterministic scoring algorithm comparing skills and project tags                                                                                                       |
 | 30     | AI match explanation generator                             | Pending | -          | LLM rephrasing with prompt guardrails and non-AI fallback                                                                                                               |
 | 31     | AI task drafting assistant                                 | Pending | -          | Task scope drafting assistant for requesters with non-AI fallback                                                                                                       |
-| 32     | Email notification service and templates                   | Pending | -          | Nodemailer transport with mock provider fallback                                                                                                                        |
+| 32     | Skill gap roadmap                                          | Done    | 2026-11-22 | feat(ai): skill gap roadmap. Built services/roadmapService.js (gapAnalysis, buildTemplateSummary, validateSummarySkills, generateRoadmapSummary, getRoadmap), POST /api/ai/roadmap gated by requireRole('student') and requirePremium('roadmap'), prompts/roadmap.v1.js, strict skill guard rejecting invented vocabulary, and template fallback on AI failure. |
 | 33     | Event bus listeners for project and coin events            | Pending | -          | services/listeners/ handlers for decoupled reactions                                                                                                                    |
 | 34     | Event bus listeners for streaks, notifications, and badges | Pending | -          | Event listeners for user activity and rewards                                                                                                                           |
 | 35     | Scheduled jobs (cron)                                      | Pending | -          | Daily streak evaluations, pass expirations via node-cron                                                                                                                |
@@ -235,6 +235,12 @@
     - Added safe null-check on `mongoReplSet` in `tests/integration/passwordReset.test.js` `afterAll` hook to prevent unhandled TypeError if connection is interrupted.
     - Core freeze checkpoint fixes: enforced production environment guard in `scripts/seed.js` with refusal unit test in `tests/unit/seed.test.js`, documented exact source line numbers for the 4 premium hooks in `docs/CORE_FREEZE_REPORT.md`, and split `GET /api/passport/me/pdf` into Section 51 of `docs/API.md` for complete 1-to-1 matching across all 54 mounted routes.
 - Requesters have no coins in the current plan, so the AI Scope Card Builder (Prompt 28, POST /api/ai/scope-card) is available to requesters with a verified organisation without a premium pass. The team may change it later.
+- Implemented Skill Gap Roadmap (Prompt 32):
+  - Created `services/roadmapService.js` with pure deterministic `gapAnalysis(profile, openTasks)` comparing student skills against visible Published tasks, ranking by demand count descending, tie-breaking by skill name, capping at top 5 gaps, and attaching up to 3 stepping-stone tasks (required level <= student level + 1).
+  - Built `src/prompts/roadmap.v1.js` instructing the LLM gateway to draft an encouraging 3-sentence summary mentioning only the computed gaps.
+  - Implemented strict skill guard (`validateSummarySkills`) scanning against controlled vocabulary `SKILLS` and rejecting any unapproved skills, falling back to a deterministic 3-sentence template summary.
+  - Built `POST /api/ai/roadmap` protected by `authenticate`, `requireRole('student')`, `requirePremium('roadmap')`, and `aiLimiter`.
+  - Excluded invisible tasks (Draft, Closed, removed: true) from openTasks and stepTasks.
 ## Known gaps
 
 - Streak milestone coins (7-day streak +10, 30-day streak +50) are deferred to Prompt 29.

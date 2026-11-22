@@ -24,8 +24,13 @@ export const scopeCardSchema = z.object({
   providerOverride: z.any().optional(),
 });
 
+export const roadmapSchema = z.object({
+  providerOverride: z.any().optional(),
+}).optional();
+
 export default {
   chatSchema,
   proposalSchema,
   scopeCardSchema,
+  roadmapSchema,
 };

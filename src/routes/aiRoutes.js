@@ -4,13 +4,14 @@ import { requirePremium } from '../middleware/requirePremium.js';
 import { requireVerifiedOrg } from '../middleware/requireVerifiedOrg.js';
 import { aiLimiter } from '../middleware/rateLimit.js';
 import { validate } from '../middleware/validate.js';
-import { chatSchema, proposalSchema, scopeCardSchema } from '../validators/aiValidators.js';
+import { chatSchema, proposalSchema, scopeCardSchema, roadmapSchema } from '../validators/aiValidators.js';
 import {
   chat,
   getSession,
   deleteSession,
   createProposalDraft,
   createScopeCardDraft,
+  createRoadmap,
 } from '../controllers/aiController.js';
 
 const router = express.Router();
@@ -46,6 +47,17 @@ router.post(
   aiLimiterMiddleware,
   validate(scopeCardSchema, 'body'),
   createScopeCardDraft
+);
+
+// AI Skill Gap Roadmap endpoint
+router.post(
+  '/roadmap',
+  authenticate,
+  requireRole('student'),
+  requirePremium('roadmap'),
+  aiLimiterMiddleware,
+  validate(roadmapSchema, 'body'),
+  createRoadmap
 );
 
 export default router;
