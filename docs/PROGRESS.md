@@ -269,6 +269,14 @@
   - Search (`searchProjects`), matches (`matchQueryService`), and detail (`getProjectById`) use `buildVisibilityFilter` and return computed `earlyAccess: true` alongside `visibleToAllAt` for premium viewers before the window opens.
   - Detail endpoint returns `404 PROJECT_NOT_FOUND` on direct URL access by free users before `visibleToAllAt`.
   - Registered `earlyAccessGuard` in `applyGuards` blocking non-premium students from applying before `visibleToAllAt` with `403 NOT_YET_VISIBLE`.
+- Implemented Premium Personal Analytics (Prompt 31):
+  - Created `services/analyticsService.js` with continuous monthly buckets in IST timezone (`Asia/Kolkata`).
+  - Implemented parallel MongoDB aggregation pipelines ($match, $group, $dateToString) for completed projects (`Accepted`, `Closed`), estimated hours (`scopeCard.effortHours`), feedback ratings (`overall`), ledger transactions (`CoinLedger`), and active days (`ActivityDay`).
+  - Filled empty months with zeros so charts receive continuous data.
+  - Labelled hours as estimated from Scope Cards (`hoursBasis: 'estimated_from_scope_cards'`).
+  - Computed all-time summary cards (`totalTasks`, `totalHours`, `averageRating`, `currentStreak`).
+  - Implemented in-memory caching with 5-minute TTL and invalidation listeners on `submission.accepted` and `feedback.revealed`.
+  - Built endpoint `GET /api/insights/analytics?months=6` protected by `authenticate`, `requireRole('student')`, `requirePremium('analytics')`, and `analyticsQuerySchema`.
 ## Known gaps
 
 - Feature code for domain entities (applications, submissions, feedback, reviews) will be developed in subsequent prompts.

@@ -3257,6 +3257,79 @@ Public plain-language transparency disclosures explaining to requesters that org
 }
 ```
 
+### 25.4 Get Premium Personal Analytics
+Returns comprehensive personal analytics and chart data for premium students over the requested number of months (default 6, max 12). Includes continuous monthly buckets (IST) with zeros for empty months, SDG tag counts across completed tasks, monthly coins earned and spent, active days, and summary cards. Results are cached in memory for 5 minutes and invalidated on `submission.accepted` and `feedback.revealed`.
+
+- **Method / Path**: `GET /api/insights/analytics`
+- **Auth**: Required (`authenticate`, `requireRole('student')`, `requirePremium('analytics')`)
+- **Headers**:
+  - `Authorization`: `Bearer <token>` (or auth cookie)
+- **Query Parameters**:
+  - `months` (optional): Number of months to retrieve (integer, 1 to 12, default `6`).
+- **Response `200 OK`**:
+```json
+{
+  "success": true,
+  "data": {
+    "monthlyBuckets": [
+      {
+        "month": "2026-04",
+        "tasksCompleted": 1,
+        "estimatedHours": 10,
+        "averageRatingReceived": 5,
+        "coinsEarned": 50,
+        "coinsSpent": 10,
+        "activeDaysPerMonth": 2,
+        "activeDays": 2
+      },
+      {
+        "month": "2026-05",
+        "tasksCompleted": 1,
+        "estimatedHours": 15,
+        "averageRatingReceived": 4.5,
+        "coinsEarned": 20,
+        "coinsSpent": 0,
+        "activeDaysPerMonth": 3,
+        "activeDays": 3
+      }
+    ],
+    "sdgSplit": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 1,
+      "5": 0,
+      "6": 0,
+      "7": 2,
+      "8": 0,
+      "9": 0,
+      "10": 0,
+      "11": 0,
+      "12": 0,
+      "13": 1,
+      "14": 0,
+      "15": 0,
+      "16": 0,
+      "17": 0
+    },
+    "summaryCards": {
+      "totalTasks": 2,
+      "totalHours": 25,
+      "averageRating": 4.67,
+      "currentStreak": 3
+    },
+    "hoursBasis": "estimated_from_scope_cards",
+    "hoursLabel": "Estimated from Scope Cards"
+  }
+}
+```
+- **Error Responses**:
+  - `400 VALIDATION_ERROR`: `months` parameter is outside 1-12 or not an integer.
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Caller is not a student.
+  - `403 PREMIUM_REQUIRED`: Caller lacks an active Premium Pass for `analytics`.
+
+
 
 
 
