@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { AppError } from '../utils/errors.js';
+import { RETENTION } from '../config/retention.js';
 
 const auditLogSchema = new mongoose.Schema(
   {
@@ -95,6 +96,9 @@ auditLogSchema.pre('deleteMany', function (next) {
   }
   return preventMutation(next);
 });
+
+// TTL index: audit logs automatically expire after 365 days reading from retention config
+auditLogSchema.index({ createdAt: 1 }, { expireAfterSeconds: RETENTION.AUDIT_LOG_SECONDS });
 
 export const AuditLog = mongoose.model('AuditLog', auditLogSchema);
 export default AuditLog;

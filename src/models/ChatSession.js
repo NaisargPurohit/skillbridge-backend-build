@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { RETENTION } from '../config/retention.js';
 
 const messageSchema = new mongoose.Schema(
   {
@@ -34,7 +35,7 @@ const chatSessionSchema = new mongoose.Schema(
     },
     expiresAt: {
       type: Date,
-      default: () => new Date(Date.now() + 90 * 24 * 60 * 60 * 1000), // 90 days
+      default: () => new Date(Date.now() + RETENTION.CHAT_SESSIONS_SECONDS * 1000), // 90 days
       required: true,
     },
   },
@@ -51,8 +52,8 @@ const chatSessionSchema = new mongoose.Schema(
   }
 );
 
-// TTL index for automatic expiration after 90 days
-chatSessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+// TTL index for automatic expiration after 90 days reading from retention config
+chatSessionSchema.index({ createdAt: 1 }, { expireAfterSeconds: RETENTION.CHAT_SESSIONS_SECONDS });
 
 export const ChatSession = mongoose.model('ChatSession', chatSessionSchema);
 export default ChatSession;

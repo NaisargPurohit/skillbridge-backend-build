@@ -43,7 +43,7 @@
 | 36     | Transactional email service                                | Done    | 2026-11-12 | feat(email): transactional email service                                                                                                |
 | 37     | Forgot password and reset                                  | Done    | 2026-11-12 | feat(auth): password reset                                                                                                              |
 | 38     | CAPTCHA verification                                       | Done    | 2026-11-12 | feat(security): captcha verification                                                                                                    |
-| 39     | Integration test suite: Auth and user workflows            | Pending | -          | Supertest test suite for authentication and profiles                                                                                                                    |
+| 39     | Data retention, export and account deletion                | Done    | 2026-11-22 | feat(privacy): retention, export and account deletion. Built config/retention.js holding retention numbers in days (profile views 30, chat sessions 90, notifications 60, email logs 90, LLM usage 180, audit log 365), updated TTL indexes across all 6 models, startup verification check checkRetentionIndexes(), public GET /api/privacy/retention, authenticated GET /api/privacy/export, authenticated POST /api/privacy/delete-account with 409 ACTIVE_WORK guard, full anonymisation, collection erasure, preserved ledger and audit logging, and authored docs/PRIVACY.md. |
 | 40     | Integration test suite: Project lifecycle                  | Pending | -          | Supertest test suite for end-to-end state transitions                                                                                                                   |
 | 41     | Integration test suite: Ledger and economy                 | Pending | -          | Supertest and unit tests for coin rules and concurrency                                                                                                                 |
 | 42     | End-to-end (E2E) workflow testing and final verification   | Pending | -          | Full campus micro-work user journeys and audit                                                                                                                          |
@@ -286,6 +286,17 @@
   - Built parity test confirming 100% agreement between `matchesFilters` and real database queries across 50 randomly generated tasks and filters.
   - Created event listener `savedSearchListeners.js` on `project.published`: queries only alert-enabled searches (`alertsEnabled: true`), verifies pass expiry (`isPremium`), checks early-access visibility, dispatches notification once per task, and updates `lastNotifiedAt`.
   - Scaling Note: Alert matching currently queries all alert-enabled saved searches (`alertsEnabled: true`) and evaluates `matchesFilters` in memory per published project. For massive scale (>100k active saved searches), this should be partitioned into a background queue (e.g., BullMQ / Cloud Tasks / PubSub) with indexed inverted index matching or distributed batch workers.
+- Implemented Data Retention, Export and Account Deletion (Prompt 39):
+  - Created centralized `config/retention.js` and `src/config/retention.js` defining retention numbers in days and seconds: profile views (30), chat sessions (90), notifications (60), email logs (90), LLM usage (180), and audit log (365).
+  - Aligned TTL indexes across all 6 models (`ProfileView`, `ChatSession`, `Notification`, `EmailLog`, `LlmUsage`, `AuditLog`) to read directly from `RETENTION`.
+  - Added startup verification check `checkRetentionIndexes(logger)` in `src/server.js` validating schema indexes against configuration and warning on discrepancies.
+  - Implemented public `GET /api/privacy/retention` returning days and plain-language policies for front-end Privacy Policy display.
+  - Implemented authenticated `GET /api/privacy/export` returning caller's profile, applications, submissions, written feedback, ledger entries, notifications, and saved searches, strictly segregated from other users' private data.
+  - Implemented authenticated `POST /api/privacy/delete-account` requiring re-authentication via password and explicit `confirm: 'DELETE'`.
+  - Guarded account deletion with `409 ACTIVE_WORK` if student or requester has tasks in `Assigned`, `Submitted`, or `Revision` states.
+  - On deletion: anonymized user credentials (`name: 'Deleted user'`, `email: 'deleted-<id>@invalid'`, scrambled password, incremented `tokenVersion`, cleared cookies), permanently purged personal collections (`StudentProfile`, `ProfileView`, `ChatSession`, `Notification`, `SavedSearch`), and strictly preserved ledger rows and completed task records without personal links.
+  - Appended immutable audit log record `USER_ACCOUNT_DELETED` without personal PII.
+  - Authored comprehensive documentation in `docs/PRIVACY.md` and updated `docs/API.md`.
 ## Known gaps
 
 - Feature code for domain entities (applications, submissions, feedback, reviews) will be developed in subsequent prompts.

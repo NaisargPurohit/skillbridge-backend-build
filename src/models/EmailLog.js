@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { RETENTION } from '../config/retention.js';
 
 const emailLogSchema = new mongoose.Schema(
   {
@@ -49,8 +50,8 @@ const emailLogSchema = new mongoose.Schema(
   }
 );
 
-// TTL index: documents automatically expire after 90 days (7,776,000 seconds)
-emailLogSchema.index({ createdAt: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 });
+// TTL index: documents automatically expire after 90 days reading from retention config
+emailLogSchema.index({ createdAt: 1 }, { expireAfterSeconds: RETENTION.EMAIL_LOGS_SECONDS });
 
 export const EmailLog = mongoose.model('EmailLog', emailLogSchema);
 export default EmailLog;

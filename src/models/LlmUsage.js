@@ -1,6 +1,5 @@
 import mongoose from 'mongoose';
-
-const LLM_RETENTION_SECONDS = 180 * 24 * 60 * 60; // 180 days default
+import { RETENTION } from '../config/retention.js';
 
 const llmUsageSchema = new mongoose.Schema(
   {
@@ -71,7 +70,7 @@ const llmUsageSchema = new mongoose.Schema(
     createdAt: {
       type: Date,
       default: Date.now,
-      expires: LLM_RETENTION_SECONDS,
+      expires: RETENTION.LLM_USAGE_SECONDS,
       index: true,
     },
   },
