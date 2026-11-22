@@ -4,6 +4,8 @@ import { ChatSession } from '../models/ChatSession.js';
 import chatbotService from '../services/chatbotService.js';
 import proposalService from '../services/proposalService.js';
 import scopeCardBuilderService from '../services/scopeCardBuilderService.js';
+import roadmapService from '../services/roadmapService.js';
+import resumeService from '../services/resumeService.js';
 
 /**
  * Send message to AI help chatbot grounded in FAQ and server context.
@@ -88,10 +90,43 @@ export const createScopeCardDraft = asyncHandler(async (req, res) => {
   });
 });
 
+/**
+ * Generate skill gap roadmap and encouraging summary.
+ * POST /api/ai/roadmap
+ */
+export const createRoadmap = asyncHandler(async (req, res) => {
+  const result = await roadmapService.getRoadmap(req.user.id, {
+    providerOverride: req.body?.providerOverride || null,
+  });
+
+  res.status(200).json({
+    success: true,
+    data: result,
+  });
+});
+
+/**
+ * Draft a resume section or LinkedIn summary from verified Impact Passport data.
+ * POST /api/ai/resume
+ */
+export const createResumeDraft = asyncHandler(async (req, res) => {
+  const result = await resumeService.generateDraft(req.user.id, {
+    style: req.body.style,
+    providerOverride: req.body?.providerOverride || null,
+  });
+
+  res.status(200).json({
+    success: true,
+    data: result,
+  });
+});
+
 export default {
   chat,
   getSession,
   deleteSession,
   createProposalDraft,
   createScopeCardDraft,
+  createRoadmap,
+  createResumeDraft,
 };

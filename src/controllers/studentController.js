@@ -43,7 +43,8 @@ export const updateMyVisibility = asyncHandler(async (req, res) => {
  * GET /api/students/:id
  */
 export const getStudentById = asyncHandler(async (req, res) => {
-  const profile = await studentService.getStudentProfileById(req.params.id, req.user);
+  const source = req.query?.source || 'direct';
+  const profile = await studentService.getStudentProfileById(req.params.id, req.user, source);
   return ok(res, profile);
 });
 

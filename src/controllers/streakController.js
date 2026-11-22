@@ -23,7 +23,19 @@ export const getCalendar = asyncHandler(async (req, res) => {
   return ok(res, calendar);
 });
 
+/**
+ * Freezes a missed day (yesterday or day before).
+ * POST /api/streak/freeze
+ */
+export const freezeStreak = asyncHandler(async (req, res) => {
+  const userId = req.user._id;
+  const date = req.body?.date || null;
+  const result = await activityService.freezeStreak(userId, date);
+  return ok(res, result);
+});
+
 export default {
   getStreak,
   getCalendar,
+  freezeStreak,
 };

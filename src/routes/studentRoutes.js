@@ -4,6 +4,7 @@ import { validate } from '../middleware/validate.js';
 import {
   updateStudentProfileSchema,
   updateVisibilitySchema,
+  getStudentProfileQuerySchema,
 } from '../validators/studentValidators.js';
 import {
   getMyProfile,
@@ -26,6 +27,6 @@ router.patch(
 );
 
 // Public student profile endpoint
-router.get('/:id', optionalAuth, getStudentById);
+router.get('/:id', optionalAuth, validate(getStudentProfileQuerySchema, 'query'), getStudentById);
 
 export default router;

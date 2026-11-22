@@ -105,8 +105,13 @@ export const updateVisibilitySchema = z
     }
   );
 
+export const getStudentProfileQuerySchema = z.object({
+  source: z.enum(['search', 'direct', 'application']).optional(),
+});
+
 export default {
   skillsQuerySchema,
   updateStudentProfileSchema,
   updateVisibilitySchema,
+  getStudentProfileQuerySchema,
 };

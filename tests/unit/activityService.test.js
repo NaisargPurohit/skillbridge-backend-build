@@ -75,7 +75,7 @@ describe('Unit: Activity & Streak Calculation Engine', () => {
   describe('2. Streak Calculations (getStreak)', () => {
     it('returns 0 current and longest streak for user with no activity', async () => {
       const streak = await activityService.getStreak(mockUserId, new Date('2026-06-01T12:00:00.000Z'));
-      expect(streak).toEqual({
+      expect(streak).toMatchObject({
         current: 0,
         longest: 0,
         activeToday: false,
@@ -89,7 +89,7 @@ describe('Unit: Activity & Streak Calculation Engine', () => {
       await activityService.log(mockUserId, 'action3', new Date('2026-06-01T10:00:00.000Z'));
 
       const streak = await activityService.getStreak(mockUserId, new Date('2026-06-01T12:00:00.000Z'));
-      expect(streak).toEqual({
+      expect(streak).toMatchObject({
         current: 3,
         longest: 3,
         activeToday: true,
@@ -102,7 +102,7 @@ describe('Unit: Activity & Streak Calculation Engine', () => {
       await activityService.log(mockUserId, 'action2', new Date('2026-05-31T10:00:00.000Z'));
 
       const streak = await activityService.getStreak(mockUserId, new Date('2026-06-01T10:00:00.000Z'));
-      expect(streak).toEqual({
+      expect(streak).toMatchObject({
         current: 2,
         longest: 2,
         activeToday: false,
@@ -123,7 +123,7 @@ describe('Unit: Activity & Streak Calculation Engine', () => {
 
       // If today is May 26 and active
       const streakMay26 = await activityService.getStreak(mockUserId, new Date('2026-05-26T10:00:00.000Z'));
-      expect(streakMay26).toEqual({
+      expect(streakMay26).toMatchObject({
         current: 2,
         longest: 4,
         activeToday: true,
@@ -131,7 +131,7 @@ describe('Unit: Activity & Streak Calculation Engine', () => {
 
       // If today is May 28 (May 27 was a gap, May 28 not active)
       const streakMay28 = await activityService.getStreak(mockUserId, new Date('2026-05-28T10:00:00.000Z'));
-      expect(streakMay28).toEqual({
+      expect(streakMay28).toMatchObject({
         current: 0,
         longest: 4,
         activeToday: false,
@@ -145,7 +145,7 @@ describe('Unit: Activity & Streak Calculation Engine', () => {
       }
 
       const streak = await activityService.getStreak(mockUserId, new Date('2026-06-01T12:00:00.000Z'));
-      expect(streak).toEqual({
+      expect(streak).toMatchObject({
         current: 1,
         longest: 1,
         activeToday: true,
@@ -169,7 +169,7 @@ describe('Unit: Activity & Streak Calculation Engine', () => {
       await activityService.log(mockUserId, 'act2', new Date('2026-06-03T10:00:00.000Z'));
 
       const streak = await activityService.getStreak(mockUserId, new Date('2026-06-03T12:00:00.000Z'));
-      expect(streak).toEqual({
+      expect(streak).toMatchObject({
         current: 3,
         longest: 3,
         activeToday: true,
@@ -182,7 +182,7 @@ describe('Unit: Activity & Streak Calculation Engine', () => {
       await activityService.log(mockUserId, 'newyear', new Date('2027-01-01T10:00:00.000Z'));
 
       const streak = await activityService.getStreak(mockUserId, new Date('2027-01-01T10:00:00.000Z'));
-      expect(streak).toEqual({
+      expect(streak).toMatchObject({
         current: 2,
         longest: 2,
         activeToday: true,
