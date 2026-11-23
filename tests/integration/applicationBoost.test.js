@@ -409,6 +409,172 @@ describe('Integration: Weekly Application Boost (Prompt 26)', () => {
     });
   });
 
+  describe('Concurrency: Parallel Boost Race Condition', () => {
+    it('enforces weekly limit atomically when a non-premium student concurrently boosts 5 applications', async () => {
+      // Create 5 published projects
+      const projects = await Promise.all(
+        Array.from({ length: 5 }, (_, i) =>
+          Project.create({
+            title: `Concurrent Project ${i + 1}`,
+            orgId: requesterOrg._id,
+            createdBy: requesterUser._id,
+            status: 'Published',
+            publishedAt: new Date(),
+            scopeCard: {
+              title: `Concurrent Project ${i + 1}`,
+              summary: 'Scope summary',
+              deliverable: 'Deliverable link',
+              acceptanceCriteria: ['Tests pass'],
+              effortHours: 8,
+              compensation: 'volunteer',
+              requiredSkills: ['react'],
+              dueDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
+            },
+          })
+        )
+      );
+
+      // Create 5 applications in status 'applied' for non-premium student
+      const apps = await Promise.all(
+        projects.map((proj) =>
+          Application.create({
+            projectId: proj._id,
+            studentId: studentRegular._id,
+            status: 'applied',
+            boosted: false,
+          })
+        )
+      );
+
+      // Fire 5 POST /api/applications/:id/boost requests with Promise.all
+      const responses = await Promise.all(
+        apps.map((a) =>
+          request(app)
+            .post(`/api/applications/${a._id}/boost`)
+            .set('Authorization', `Bearer ${studentRegularToken}`)
+        )
+      );
+
+      // Assert exactly one 200 and four 409 BOOST_LIMIT
+      const successes = responses.filter((r) => r.status === 200);
+      const conflicts = responses.filter((r) => r.status === 409);
+
+      expect(successes).toHaveLength(1);
+      expect(conflicts).toHaveLength(4);
+      conflicts.forEach((res) => {
+        expect(res.body.success).toBe(false);
+        expect(res.body.error.code).toBe('BOOST_LIMIT');
+      });
+
+      // Exactly one BoostUsage row for the week
+      const usageRows = await BoostUsage.find({ userId: studentRegular._id });
+      expect(usageRows).toHaveLength(1);
+
+      // Exactly one app_boost ledger debit
+      const debits = await CoinLedger.find({
+        userId: studentRegular._id,
+        reason: 'app_boost',
+      });
+      expect(debits).toHaveLength(1);
+      expect(debits[0].delta).toBe(-10);
+      expect(debits[0].type).toBe('spend');
+
+      // Balance dropped once (from initial 50 to 40)
+      const freshUser = await User.findById(studentRegular._id);
+      expect(freshUser.coinBalance).toBe(40);
+
+      // Exactly one application is marked boosted
+      const boostedApps = await Application.find({
+        studentId: studentRegular._id,
+        boosted: true,
+      });
+      expect(boostedApps).toHaveLength(1);
+    });
+
+    it('enforces weekly limit atomically when a premium student concurrently boosts 5 applications (no debit)', async () => {
+      // Create 5 published projects
+      const projects = await Promise.all(
+        Array.from({ length: 5 }, (_, i) =>
+          Project.create({
+            title: `Premium Concurrent Project ${i + 1}`,
+            orgId: requesterOrg._id,
+            createdBy: requesterUser._id,
+            status: 'Published',
+            publishedAt: new Date(),
+            scopeCard: {
+              title: `Premium Concurrent Project ${i + 1}`,
+              summary: 'Scope summary',
+              deliverable: 'Deliverable link',
+              acceptanceCriteria: ['Tests pass'],
+              effortHours: 8,
+              compensation: 'volunteer',
+              requiredSkills: ['react'],
+              dueDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
+            },
+          })
+        )
+      );
+
+      // Create 5 applications in status 'applied' for premium student
+      const apps = await Promise.all(
+        projects.map((proj) =>
+          Application.create({
+            projectId: proj._id,
+            studentId: studentPremium._id,
+            status: 'applied',
+            boosted: false,
+          })
+        )
+      );
+
+      // Initial balance of premium student
+      const initialPremUser = await User.findById(studentPremium._id);
+      const initialBalance = initialPremUser.coinBalance;
+
+      // Fire 5 POST /api/applications/:id/boost requests with Promise.all
+      const responses = await Promise.all(
+        apps.map((a) =>
+          request(app)
+            .post(`/api/applications/${a._id}/boost`)
+            .set('Authorization', `Bearer ${studentPremiumToken}`)
+        )
+      );
+
+      // Assert exactly one 200 and four 409 BOOST_LIMIT
+      const successes = responses.filter((r) => r.status === 200);
+      const conflicts = responses.filter((r) => r.status === 409);
+
+      expect(successes).toHaveLength(1);
+      expect(conflicts).toHaveLength(4);
+      conflicts.forEach((res) => {
+        expect(res.body.success).toBe(false);
+        expect(res.body.error.code).toBe('BOOST_LIMIT');
+      });
+
+      // Exactly one BoostUsage row for the week
+      const usageRows = await BoostUsage.find({ userId: studentPremium._id });
+      expect(usageRows).toHaveLength(1);
+
+      // Exactly zero app_boost ledger entries (free for premium)
+      const debits = await CoinLedger.find({
+        userId: studentPremium._id,
+        reason: 'app_boost',
+      });
+      expect(debits).toHaveLength(0);
+
+      // Balance did not change
+      const freshPremUser = await User.findById(studentPremium._id);
+      expect(freshPremUser.coinBalance).toBe(initialBalance);
+
+      // Exactly one application is marked boosted
+      const boostedApps = await Application.find({
+        studentId: studentPremium._id,
+        boosted: true,
+      });
+      expect(boostedApps).toHaveLength(1);
+    });
+  });
+
   describe('Ordering in applicant list (GET /api/projects/:id/applications)', () => {
     it('returns boosted applications first, then chronological', async () => {
       // Create 3 applications in chronological order
