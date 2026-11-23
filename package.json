@@ -11,7 +11,8 @@
     "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage --passWithNoTests",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "schema:check": "node scripts/schemaCheck.mjs"
+    "schema:check": "node scripts/schemaCheck.mjs",
+    "seed:large": "node scripts/seedLarge.mjs"
   },
   "keywords": [
     "skillbridge",
@@ -41,6 +42,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
     "eslint": "^10.13.0",
     "jest": "^30.5.2",
     "mongodb-memory-server": "^11.3.0",

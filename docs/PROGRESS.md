@@ -50,6 +50,8 @@
 | 43     | Deployment, observability and CI                           | Done    | 2026-11-02 | Health liveness & readiness endpoints (/api/health, /api/health/ready with db ping & LLM mode; jobs placeholder), graceful shutdown, production safety startup checks, GitHub Actions CI workflow, render.yaml, Dockerfile, docs/DEPLOY.md. (Smoke script deferred). |
 | 44     | Impact passport and verified work PDF                      | Done    | 2026-11-11 | feat(passport): impact passport and pdf                                                                                                                                 |
 | D1     | Schema contract and ER diagram                             | Done    | 2026-11-23 | docs(data): schema contract, er diagram and checker. Authored docs/DATA_CONTRACT.md, docs/ER.md, docs/schema.json, scripts/schemaCheck.mjs and tests/unit/schemaCheck.test.js. |
+| D3     | Realistic seed data generator                              | Done    | 2026-11-23 | feat(data): large reproducible seed generator. Built scripts/seedLarge.mjs, docs/SEED_DATA.md, and tests/unit/seedLarge.test.js using @faker-js/faker. |
+
 
 
 ## Decisions
