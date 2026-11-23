@@ -1,0 +1,67 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import mongoose from 'mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import { pruneBackups } from '../../scripts/backup.mjs';
+import { runMigrations } from '../../scripts/migrate.mjs';
+import { Migration } from '../../src/models/Migration.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT = path.resolve(__dirname, '../..');
+const TEST_DIR = path.resolve(ROOT, 'scratch/backups-test');
+
+let mongod;
+
+beforeAll(async () => {
+  mongod = await MongoMemoryServer.create();
+  await mongoose.connect(mongod.getUri());
+});
+
+afterAll(async () => {
+  await mongoose.disconnect();
+  await mongod.stop();
+  if (fs.existsSync(TEST_DIR)) {
+    fs.rmSync(TEST_DIR, { recursive: true, force: true });
+  }
+});
+
+describe('Unit: Backup, Restore and Migrations (Prompt D4)', () => {
+  test('pruneBackups keeps exactly 7 newest archives and removes older ones', () => {
+    fs.mkdirSync(TEST_DIR, { recursive: true });
+
+    // Create 10 fake backup files with staggered modification times
+    for (let i = 1; i <= 10; i++) {
+      const filePath = path.join(TEST_DIR, `backup-2026-11-23-0${i}.gz`);
+      fs.writeFileSync(filePath, `test-content-${i}`);
+      const time = Date.now() - (10 - i) * 1000;
+      fs.utimesSync(filePath, time / 1000, time / 1000);
+    }
+
+    const pruned = pruneBackups(TEST_DIR, 7);
+    expect(pruned.length).toBe(3);
+
+    const remaining = fs.readdirSync(TEST_DIR).filter((f) => f.endsWith('.gz'));
+    expect(remaining.length).toBe(7);
+  });
+
+  test('runMigrations runs up idempotently and supports down rollback', async () => {
+    await Migration.deleteMany({});
+
+    // 1. First migration run
+    const applied = await runMigrations('up');
+    expect(applied.length).toBeGreaterThanOrEqual(1);
+
+    // 2. Second migration run should do nothing (idempotent)
+    const secondRun = await runMigrations('up');
+    expect(secondRun.length).toBe(0);
+
+    // 3. Rollback
+    const rolledBack = await runMigrations('down');
+    expect(rolledBack.length).toBe(applied.length);
+
+    const records = await Migration.find({});
+    expect(records.length).toBe(0);
+  });
+});

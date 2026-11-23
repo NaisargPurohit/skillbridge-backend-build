@@ -18,7 +18,11 @@
     "index:audit": "node scripts/indexAudit.mjs",
     "eval": "node eval/run.mjs",
     "eval:live": "node eval/run.mjs --live",
-    "ai:report": "node scripts/aiReport.mjs"
+    "ai:report": "node scripts/aiReport.mjs",
+    "db:backup": "node scripts/backup.mjs",
+    "db:restore": "node scripts/restore.mjs",
+    "migrate": "node scripts/migrate.mjs",
+    "migrate:down": "node scripts/migrate.mjs --down"
   },
   "keywords": [
     "skillbridge",
