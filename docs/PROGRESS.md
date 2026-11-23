@@ -49,6 +49,8 @@
 | 42     | End-to-end (E2E) workflow testing and final verification   | Done    | 2026-11-22 | Implemented across Prompt 19 (tests/e2e/coreFlow.test.js) and Prompt 41 (chore(audit): final review and viva notes).                                                    |
 | 43     | Deployment, observability and CI                           | Done    | 2026-11-02 | Health liveness & readiness endpoints (/api/health, /api/health/ready with db ping & LLM mode; jobs placeholder), graceful shutdown, production safety startup checks, GitHub Actions CI workflow, render.yaml, Dockerfile, docs/DEPLOY.md. (Smoke script deferred). |
 | 44     | Impact passport and verified work PDF                      | Done    | 2026-11-11 | feat(passport): impact passport and pdf                                                                                                                                 |
+| D1     | Schema contract and ER diagram                             | Done    | 2026-11-23 | docs(data): schema contract, er diagram and checker. Authored docs/DATA_CONTRACT.md, docs/ER.md, docs/schema.json, scripts/schemaCheck.mjs and tests/unit/schemaCheck.test.js. |
+
 
 ## Decisions
 
