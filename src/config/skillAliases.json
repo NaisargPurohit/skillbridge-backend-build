@@ -1,0 +1,642 @@
+{
+  "ui-ux-design": [
+    "ui/ux design",
+    "uiuxdesign",
+    "ui_ux_design",
+    "ui ux design",
+    "basic ui ux design",
+    "advanced ui ux design",
+    "ui ux design development",
+    "ui ux design design"
+  ],
+  "graphic-design": [
+    "graphic design",
+    "graphicdesign",
+    "graphic_design",
+    "graphic design",
+    "basic graphic design",
+    "advanced graphic design",
+    "graphic design development",
+    "graphic design design"
+  ],
+  "figma": [
+    "figma",
+    "figma",
+    "figma",
+    "figma",
+    "basic figma",
+    "advanced figma",
+    "figma development",
+    "figma design"
+  ],
+  "wireframing-prototyping": [
+    "wireframing & prototyping",
+    "wireframingprototyping",
+    "wireframing_prototyping",
+    "wireframing prototyping",
+    "basic wireframing prototyping",
+    "advanced wireframing prototyping",
+    "wireframing prototyping development",
+    "wireframing prototyping design"
+  ],
+  "branding-identity": [
+    "branding & identity",
+    "brandingidentity",
+    "branding_identity",
+    "branding identity",
+    "basic branding identity",
+    "advanced branding identity",
+    "branding identity development",
+    "branding identity design"
+  ],
+  "illustration": [
+    "illustration",
+    "illustration",
+    "illustration",
+    "illustration",
+    "basic illustration",
+    "advanced illustration",
+    "illustration development",
+    "illustration design"
+  ],
+  "design-systems": [
+    "design systems",
+    "designsystems",
+    "design_systems",
+    "design systems",
+    "basic design systems",
+    "advanced design systems",
+    "design systems development",
+    "design systems design"
+  ],
+  "accessibility-design": [
+    "accessibility design",
+    "accessibilitydesign",
+    "accessibility_design",
+    "accessibility design",
+    "basic accessibility design",
+    "advanced accessibility design",
+    "accessibility design development",
+    "accessibility design design"
+  ],
+  "html-css": [
+    "html & css",
+    "htmlcss",
+    "html_css",
+    "html css",
+    "basic html css",
+    "advanced html css",
+    "html css development",
+    "html css design"
+  ],
+  "javascript": [
+    "javascript",
+    "javascript",
+    "javascript",
+    "javascript",
+    "basic javascript",
+    "advanced javascript",
+    "javascript development",
+    "javascript design"
+  ],
+  "typescript": [
+    "typescript",
+    "typescript",
+    "typescript",
+    "typescript",
+    "basic typescript",
+    "advanced typescript",
+    "typescript development",
+    "typescript design"
+  ],
+  "react": [
+    "react",
+    "react",
+    "react",
+    "react",
+    "basic react",
+    "advanced react",
+    "react development",
+    "react design"
+  ],
+  "node-js": [
+    "node.js",
+    "nodejs",
+    "node_js",
+    "node js",
+    "basic node js",
+    "advanced node js",
+    "node js development",
+    "node js design"
+  ],
+  "next-js": [
+    "next.js",
+    "nextjs",
+    "next_js",
+    "next js",
+    "basic next js",
+    "advanced next js",
+    "next js development",
+    "next js design"
+  ],
+  "express-js": [
+    "express.js",
+    "expressjs",
+    "express_js",
+    "express js",
+    "basic express js",
+    "advanced express js",
+    "express js development",
+    "express js design"
+  ],
+  "rest-apis": [
+    "rest apis",
+    "restapis",
+    "rest_apis",
+    "rest apis",
+    "basic rest apis",
+    "advanced rest apis",
+    "rest apis development",
+    "rest apis design"
+  ],
+  "python": [
+    "python",
+    "python",
+    "python",
+    "python",
+    "basic python",
+    "advanced python",
+    "python development",
+    "python design"
+  ],
+  "sql": [
+    "sql",
+    "sql",
+    "sql",
+    "sql",
+    "basic sql",
+    "advanced sql",
+    "sql development",
+    "sql design"
+  ],
+  "data-analysis": [
+    "data analysis",
+    "dataanalysis",
+    "data_analysis",
+    "data analysis",
+    "basic data analysis",
+    "advanced data analysis",
+    "data analysis development",
+    "data analysis design"
+  ],
+  "data-visualization": [
+    "data visualization",
+    "datavisualization",
+    "data_visualization",
+    "data visualization",
+    "basic data visualization",
+    "advanced data visualization",
+    "data visualization development",
+    "data visualization design"
+  ],
+  "pandas": [
+    "pandas",
+    "pandas",
+    "pandas",
+    "pandas",
+    "basic pandas",
+    "advanced pandas",
+    "pandas development",
+    "pandas design"
+  ],
+  "power-bi": [
+    "power bi",
+    "powerbi",
+    "power_bi",
+    "power bi",
+    "basic power bi",
+    "advanced power bi",
+    "power bi development",
+    "power bi design"
+  ],
+  "excel-spreadsheets": [
+    "excel & spreadsheets",
+    "excelspreadsheets",
+    "excel_spreadsheets",
+    "excel spreadsheets",
+    "basic excel spreadsheets",
+    "advanced excel spreadsheets",
+    "excel spreadsheets development",
+    "excel spreadsheets design"
+  ],
+  "machine-learning-basics": [
+    "machine learning basics",
+    "machinelearningbasics",
+    "machine_learning_basics",
+    "machine learning basics",
+    "basic machine learning basics",
+    "advanced machine learning basics",
+    "machine learning basics development",
+    "machine learning basics design"
+  ],
+  "copywriting": [
+    "copywriting",
+    "copywriting",
+    "copywriting",
+    "copywriting",
+    "basic copywriting",
+    "advanced copywriting",
+    "copywriting development",
+    "copywriting design"
+  ],
+  "content-writing": [
+    "content writing",
+    "contentwriting",
+    "content_writing",
+    "content writing",
+    "basic content writing",
+    "advanced content writing",
+    "content writing development",
+    "content writing design"
+  ],
+  "technical-writing": [
+    "technical writing",
+    "technicalwriting",
+    "technical_writing",
+    "technical writing",
+    "basic technical writing",
+    "advanced technical writing",
+    "technical writing development",
+    "technical writing design"
+  ],
+  "blog-writing": [
+    "blog writing",
+    "blogwriting",
+    "blog_writing",
+    "blog writing",
+    "basic blog writing",
+    "advanced blog writing",
+    "blog writing development",
+    "blog writing design"
+  ],
+  "proofreading-editing": [
+    "proofreading & editing",
+    "proofreadingediting",
+    "proofreading_editing",
+    "proofreading editing",
+    "basic proofreading editing",
+    "advanced proofreading editing",
+    "proofreading editing development",
+    "proofreading editing design"
+  ],
+  "creative-writing": [
+    "creative writing",
+    "creativewriting",
+    "creative_writing",
+    "creative writing",
+    "basic creative writing",
+    "advanced creative writing",
+    "creative writing development",
+    "creative writing design"
+  ],
+  "seo-writing": [
+    "seo writing",
+    "seowriting",
+    "seo_writing",
+    "seo writing",
+    "basic seo writing",
+    "advanced seo writing",
+    "seo writing development",
+    "seo writing design"
+  ],
+  "grant-proposal-writing": [
+    "grant & proposal writing",
+    "grantproposalwriting",
+    "grant_proposal_writing",
+    "grant proposal writing",
+    "basic grant proposal writing",
+    "advanced grant proposal writing",
+    "grant proposal writing development",
+    "grant proposal writing design"
+  ],
+  "market-research": [
+    "market research",
+    "marketresearch",
+    "market_research",
+    "market research",
+    "basic market research",
+    "advanced market research",
+    "market research development",
+    "market research design"
+  ],
+  "academic-research": [
+    "academic research",
+    "academicresearch",
+    "academic_research",
+    "academic research",
+    "basic academic research",
+    "advanced academic research",
+    "academic research development",
+    "academic research design"
+  ],
+  "user-research": [
+    "user research",
+    "userresearch",
+    "user_research",
+    "user research",
+    "basic user research",
+    "advanced user research",
+    "user research development",
+    "user research design"
+  ],
+  "survey-design": [
+    "survey design",
+    "surveydesign",
+    "survey_design",
+    "survey design",
+    "basic survey design",
+    "advanced survey design",
+    "survey design development",
+    "survey design design"
+  ],
+  "literature-review": [
+    "literature review",
+    "literaturereview",
+    "literature_review",
+    "literature review",
+    "basic literature review",
+    "advanced literature review",
+    "literature review development",
+    "literature review design"
+  ],
+  "competitive-analysis": [
+    "competitive analysis",
+    "competitiveanalysis",
+    "competitive_analysis",
+    "competitive analysis",
+    "basic competitive analysis",
+    "advanced competitive analysis",
+    "competitive analysis development",
+    "competitive analysis design"
+  ],
+  "quantitative-analysis": [
+    "quantitative analysis",
+    "quantitativeanalysis",
+    "quantitative_analysis",
+    "quantitative analysis",
+    "basic quantitative analysis",
+    "advanced quantitative analysis",
+    "quantitative analysis development",
+    "quantitative analysis design"
+  ],
+  "qualitative-analysis": [
+    "qualitative analysis",
+    "qualitativeanalysis",
+    "qualitative_analysis",
+    "qualitative analysis",
+    "basic qualitative analysis",
+    "advanced qualitative analysis",
+    "qualitative analysis development",
+    "qualitative analysis design"
+  ],
+  "public-speaking": [
+    "public speaking",
+    "publicspeaking",
+    "public_speaking",
+    "public speaking",
+    "basic public speaking",
+    "advanced public speaking",
+    "public speaking development",
+    "public speaking design"
+  ],
+  "presentation-design": [
+    "presentation design",
+    "presentationdesign",
+    "presentation_design",
+    "presentation design",
+    "basic presentation design",
+    "advanced presentation design",
+    "presentation design development",
+    "presentation design design"
+  ],
+  "social-media-management": [
+    "social media management",
+    "socialmediamanagement",
+    "social_media_management",
+    "social media management",
+    "basic social media management",
+    "advanced social media management",
+    "social media management development",
+    "social media management design"
+  ],
+  "public-relations": [
+    "public relations",
+    "publicrelations",
+    "public_relations",
+    "public relations",
+    "basic public relations",
+    "advanced public relations",
+    "public relations development",
+    "public relations design"
+  ],
+  "email-marketing": [
+    "email marketing",
+    "emailmarketing",
+    "email_marketing",
+    "email marketing",
+    "basic email marketing",
+    "advanced email marketing",
+    "email marketing development",
+    "email marketing design"
+  ],
+  "community-management": [
+    "community management",
+    "communitymanagement",
+    "community_management",
+    "community management",
+    "basic community management",
+    "advanced community management",
+    "community management development",
+    "community management design"
+  ],
+  "storytelling": [
+    "storytelling",
+    "storytelling",
+    "storytelling",
+    "storytelling",
+    "basic storytelling",
+    "advanced storytelling",
+    "storytelling development",
+    "storytelling design"
+  ],
+  "interpersonal-communication": [
+    "interpersonal communication",
+    "interpersonalcommunication",
+    "interpersonal_communication",
+    "interpersonal communication",
+    "basic interpersonal communication",
+    "advanced interpersonal communication",
+    "interpersonal communication development",
+    "interpersonal communication design"
+  ],
+  "esg-reporting": [
+    "esg reporting",
+    "esgreporting",
+    "esg_reporting",
+    "esg reporting",
+    "basic esg reporting",
+    "advanced esg reporting",
+    "esg reporting development",
+    "esg reporting design"
+  ],
+  "carbon-footprinting": [
+    "carbon footprinting",
+    "carbonfootprinting",
+    "carbon_footprinting",
+    "carbon footprinting",
+    "basic carbon footprinting",
+    "advanced carbon footprinting",
+    "carbon footprinting development",
+    "carbon footprinting design"
+  ],
+  "circular-economy": [
+    "circular economy",
+    "circulareconomy",
+    "circular_economy",
+    "circular economy",
+    "basic circular economy",
+    "advanced circular economy",
+    "circular economy development",
+    "circular economy design"
+  ],
+  "sustainable-development-goals": [
+    "sustainable development goals (sdgs)",
+    "sustainabledevelopmentgoals",
+    "sustainable_development_goals",
+    "sustainable development goals",
+    "basic sustainable development goals",
+    "advanced sustainable development goals",
+    "sustainable development goals development",
+    "sustainable development goals design"
+  ],
+  "environmental-auditing": [
+    "environmental auditing",
+    "environmentalauditing",
+    "environmental_auditing",
+    "environmental auditing",
+    "basic environmental auditing",
+    "advanced environmental auditing",
+    "environmental auditing development",
+    "environmental auditing design"
+  ],
+  "waste-management": [
+    "waste management",
+    "wastemanagement",
+    "waste_management",
+    "waste management",
+    "basic waste management",
+    "advanced waste management",
+    "waste management development",
+    "waste management design"
+  ],
+  "climate-advocacy": [
+    "climate advocacy",
+    "climateadvocacy",
+    "climate_advocacy",
+    "climate advocacy",
+    "basic climate advocacy",
+    "advanced climate advocacy",
+    "climate advocacy development",
+    "climate advocacy design"
+  ],
+  "sustainable-supply-chain": [
+    "sustainable supply chain",
+    "sustainablesupplychain",
+    "sustainable_supply_chain",
+    "sustainable supply chain",
+    "basic sustainable supply chain",
+    "advanced sustainable supply chain",
+    "sustainable supply chain development",
+    "sustainable supply chain design"
+  ],
+  "video-editing": [
+    "video editing",
+    "videoediting",
+    "video_editing",
+    "video editing",
+    "basic video editing",
+    "advanced video editing",
+    "video editing development",
+    "video editing design"
+  ],
+  "premiere-pro": [
+    "adobe premiere pro",
+    "premierepro",
+    "premiere_pro",
+    "premiere pro",
+    "basic premiere pro",
+    "advanced premiere pro",
+    "premiere pro development",
+    "premiere pro design"
+  ],
+  "after-effects": [
+    "adobe after effects",
+    "aftereffects",
+    "after_effects",
+    "after effects",
+    "basic after effects",
+    "advanced after effects",
+    "after effects development",
+    "after effects design"
+  ],
+  "motion-graphics": [
+    "motion graphics",
+    "motiongraphics",
+    "motion_graphics",
+    "motion graphics",
+    "basic motion graphics",
+    "advanced motion graphics",
+    "motion graphics development",
+    "motion graphics design"
+  ],
+  "audio-editing": [
+    "audio editing",
+    "audioediting",
+    "audio_editing",
+    "audio editing",
+    "basic audio editing",
+    "advanced audio editing",
+    "audio editing development",
+    "audio editing design"
+  ],
+  "scriptwriting-for-video": [
+    "scriptwriting for video",
+    "scriptwritingforvideo",
+    "scriptwriting_for_video",
+    "scriptwriting for video",
+    "basic scriptwriting for video",
+    "advanced scriptwriting for video",
+    "scriptwriting for video development",
+    "scriptwriting for video design"
+  ],
+  "color-grading": [
+    "color grading",
+    "colorgrading",
+    "color_grading",
+    "color grading",
+    "basic color grading",
+    "advanced color grading",
+    "color grading development",
+    "color grading design"
+  ],
+  "short-form-video": [
+    "short-form video (reels/tiktok)",
+    "shortformvideo",
+    "short_form_video",
+    "short form video",
+    "basic short form video",
+    "advanced short form video",
+    "short form video development",
+    "short form video design"
+  ]
+}

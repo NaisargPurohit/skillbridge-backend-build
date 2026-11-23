@@ -58,6 +58,7 @@
 | A2     | Prompt-injection and safety suite                          | Done    | 2026-11-23 | test(ai): injection and safety suite. Built tests/security/ai/attacks.json (42 red-team attack vectors across 10 categories), tests/security/ai/safetySuite.test.js, and docs/AI_SAFETY_REPORT.md. |
 | A6     | AI cost and quality report                                 | Done    | 2026-11-23 | feat(ai): cost and quality report. Built scripts/aiReport.mjs (npm run ai:report), GET /api/admin/ai-report (JSON & CSV), docs/AI_COST_QUALITY.md, and tests/unit/aiReport.test.js. |
 | D4     | Backup, restore and migrations                             | Done    | 2026-11-23 | feat(ops): backup, restore and migrations. Built scripts/backup.mjs (npm run db:backup), scripts/restore.mjs (npm run db:restore), scripts/restoreDrill.mjs, src/migrations/ runner (npm run migrate/migrate:down), docs/OPS_DATA.md, and tests/unit/opsData.test.js. |
+| A4     | Skill normalisation                                        | Done    | 2026-11-23 | feat(ai): skill normalisation. Built src/config/skillAliases.json (64 skills with aliases), src/services/skillNormalizer.js (exact, alias, fuzzy Levenshtein, and optional LLM fallback), hooked into scopeCardBuilderService, POST /api/skills/normalize endpoint, eval/datasets/skills.json, and tests/unit/skillNormalizer.test.js. |
 
 
 

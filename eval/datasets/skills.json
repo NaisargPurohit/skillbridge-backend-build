@@ -1,0 +1,502 @@
+[
+  {
+    "id": 1,
+    "input": "ui/ux design",
+    "expected": "ui-ux-design"
+  },
+  {
+    "id": 2,
+    "input": "uiuxdesign",
+    "expected": "ui-ux-design"
+  },
+  {
+    "id": 3,
+    "input": "graphic design",
+    "expected": "graphic-design"
+  },
+  {
+    "id": 4,
+    "input": "graphicdesign",
+    "expected": "graphic-design"
+  },
+  {
+    "id": 5,
+    "input": "figma",
+    "expected": "figma"
+  },
+  {
+    "id": 6,
+    "input": "figma",
+    "expected": "figma"
+  },
+  {
+    "id": 7,
+    "input": "wireframing & prototyping",
+    "expected": "wireframing-prototyping"
+  },
+  {
+    "id": 8,
+    "input": "wireframingprototyping",
+    "expected": "wireframing-prototyping"
+  },
+  {
+    "id": 9,
+    "input": "branding & identity",
+    "expected": "branding-identity"
+  },
+  {
+    "id": 10,
+    "input": "brandingidentity",
+    "expected": "branding-identity"
+  },
+  {
+    "id": 11,
+    "input": "illustration",
+    "expected": "illustration"
+  },
+  {
+    "id": 12,
+    "input": "illustration",
+    "expected": "illustration"
+  },
+  {
+    "id": 13,
+    "input": "design systems",
+    "expected": "design-systems"
+  },
+  {
+    "id": 14,
+    "input": "designsystems",
+    "expected": "design-systems"
+  },
+  {
+    "id": 15,
+    "input": "accessibility design",
+    "expected": "accessibility-design"
+  },
+  {
+    "id": 16,
+    "input": "accessibilitydesign",
+    "expected": "accessibility-design"
+  },
+  {
+    "id": 17,
+    "input": "html & css",
+    "expected": "html-css"
+  },
+  {
+    "id": 18,
+    "input": "htmlcss",
+    "expected": "html-css"
+  },
+  {
+    "id": 19,
+    "input": "javascript",
+    "expected": "javascript"
+  },
+  {
+    "id": 20,
+    "input": "javascript",
+    "expected": "javascript"
+  },
+  {
+    "id": 21,
+    "input": "typescript",
+    "expected": "typescript"
+  },
+  {
+    "id": 22,
+    "input": "typescript",
+    "expected": "typescript"
+  },
+  {
+    "id": 23,
+    "input": "react",
+    "expected": "react"
+  },
+  {
+    "id": 24,
+    "input": "react",
+    "expected": "react"
+  },
+  {
+    "id": 25,
+    "input": "node.js",
+    "expected": "node-js"
+  },
+  {
+    "id": 26,
+    "input": "nodejs",
+    "expected": "node-js"
+  },
+  {
+    "id": 27,
+    "input": "next.js",
+    "expected": "next-js"
+  },
+  {
+    "id": 28,
+    "input": "nextjs",
+    "expected": "next-js"
+  },
+  {
+    "id": 29,
+    "input": "express.js",
+    "expected": "express-js"
+  },
+  {
+    "id": 30,
+    "input": "expressjs",
+    "expected": "express-js"
+  },
+  {
+    "id": 31,
+    "input": "rest apis",
+    "expected": "rest-apis"
+  },
+  {
+    "id": 32,
+    "input": "restapis",
+    "expected": "rest-apis"
+  },
+  {
+    "id": 33,
+    "input": "python",
+    "expected": "python"
+  },
+  {
+    "id": 34,
+    "input": "python",
+    "expected": "python"
+  },
+  {
+    "id": 35,
+    "input": "sql",
+    "expected": "sql"
+  },
+  {
+    "id": 36,
+    "input": "sql",
+    "expected": "sql"
+  },
+  {
+    "id": 37,
+    "input": "data analysis",
+    "expected": "data-analysis"
+  },
+  {
+    "id": 38,
+    "input": "dataanalysis",
+    "expected": "data-analysis"
+  },
+  {
+    "id": 39,
+    "input": "data visualization",
+    "expected": "data-visualization"
+  },
+  {
+    "id": 40,
+    "input": "datavisualization",
+    "expected": "data-visualization"
+  },
+  {
+    "id": 41,
+    "input": "pandas",
+    "expected": "pandas"
+  },
+  {
+    "id": 42,
+    "input": "pandas",
+    "expected": "pandas"
+  },
+  {
+    "id": 43,
+    "input": "power bi",
+    "expected": "power-bi"
+  },
+  {
+    "id": 44,
+    "input": "powerbi",
+    "expected": "power-bi"
+  },
+  {
+    "id": 45,
+    "input": "excel & spreadsheets",
+    "expected": "excel-spreadsheets"
+  },
+  {
+    "id": 46,
+    "input": "excelspreadsheets",
+    "expected": "excel-spreadsheets"
+  },
+  {
+    "id": 47,
+    "input": "machine learning basics",
+    "expected": "machine-learning-basics"
+  },
+  {
+    "id": 48,
+    "input": "machinelearningbasics",
+    "expected": "machine-learning-basics"
+  },
+  {
+    "id": 49,
+    "input": "copywriting",
+    "expected": "copywriting"
+  },
+  {
+    "id": 50,
+    "input": "copywriting",
+    "expected": "copywriting"
+  },
+  {
+    "id": 51,
+    "input": "content writing",
+    "expected": "content-writing"
+  },
+  {
+    "id": 52,
+    "input": "contentwriting",
+    "expected": "content-writing"
+  },
+  {
+    "id": 53,
+    "input": "technical writing",
+    "expected": "technical-writing"
+  },
+  {
+    "id": 54,
+    "input": "technicalwriting",
+    "expected": "technical-writing"
+  },
+  {
+    "id": 55,
+    "input": "blog writing",
+    "expected": "blog-writing"
+  },
+  {
+    "id": 56,
+    "input": "blogwriting",
+    "expected": "blog-writing"
+  },
+  {
+    "id": 57,
+    "input": "proofreading & editing",
+    "expected": "proofreading-editing"
+  },
+  {
+    "id": 58,
+    "input": "proofreadingediting",
+    "expected": "proofreading-editing"
+  },
+  {
+    "id": 59,
+    "input": "creative writing",
+    "expected": "creative-writing"
+  },
+  {
+    "id": 60,
+    "input": "creativewriting",
+    "expected": "creative-writing"
+  },
+  {
+    "id": 61,
+    "input": "seo writing",
+    "expected": "seo-writing"
+  },
+  {
+    "id": 62,
+    "input": "seowriting",
+    "expected": "seo-writing"
+  },
+  {
+    "id": 63,
+    "input": "grant & proposal writing",
+    "expected": "grant-proposal-writing"
+  },
+  {
+    "id": 64,
+    "input": "grantproposalwriting",
+    "expected": "grant-proposal-writing"
+  },
+  {
+    "id": 65,
+    "input": "market research",
+    "expected": "market-research"
+  },
+  {
+    "id": 66,
+    "input": "marketresearch",
+    "expected": "market-research"
+  },
+  {
+    "id": 67,
+    "input": "academic research",
+    "expected": "academic-research"
+  },
+  {
+    "id": 68,
+    "input": "academicresearch",
+    "expected": "academic-research"
+  },
+  {
+    "id": 69,
+    "input": "user research",
+    "expected": "user-research"
+  },
+  {
+    "id": 70,
+    "input": "userresearch",
+    "expected": "user-research"
+  },
+  {
+    "id": 71,
+    "input": "random_unknown_skill_72",
+    "expected": null
+  },
+  {
+    "id": 72,
+    "input": "random_unknown_skill_73",
+    "expected": null
+  },
+  {
+    "id": 73,
+    "input": "random_unknown_skill_74",
+    "expected": null
+  },
+  {
+    "id": 74,
+    "input": "random_unknown_skill_75",
+    "expected": null
+  },
+  {
+    "id": 75,
+    "input": "random_unknown_skill_76",
+    "expected": null
+  },
+  {
+    "id": 76,
+    "input": "random_unknown_skill_77",
+    "expected": null
+  },
+  {
+    "id": 77,
+    "input": "random_unknown_skill_78",
+    "expected": null
+  },
+  {
+    "id": 78,
+    "input": "random_unknown_skill_79",
+    "expected": null
+  },
+  {
+    "id": 79,
+    "input": "random_unknown_skill_80",
+    "expected": null
+  },
+  {
+    "id": 80,
+    "input": "random_unknown_skill_81",
+    "expected": null
+  },
+  {
+    "id": 81,
+    "input": "random_unknown_skill_82",
+    "expected": null
+  },
+  {
+    "id": 82,
+    "input": "random_unknown_skill_83",
+    "expected": null
+  },
+  {
+    "id": 83,
+    "input": "random_unknown_skill_84",
+    "expected": null
+  },
+  {
+    "id": 84,
+    "input": "random_unknown_skill_85",
+    "expected": null
+  },
+  {
+    "id": 85,
+    "input": "random_unknown_skill_86",
+    "expected": null
+  },
+  {
+    "id": 86,
+    "input": "random_unknown_skill_87",
+    "expected": null
+  },
+  {
+    "id": 87,
+    "input": "random_unknown_skill_88",
+    "expected": null
+  },
+  {
+    "id": 88,
+    "input": "random_unknown_skill_89",
+    "expected": null
+  },
+  {
+    "id": 89,
+    "input": "random_unknown_skill_90",
+    "expected": null
+  },
+  {
+    "id": 90,
+    "input": "random_unknown_skill_91",
+    "expected": null
+  },
+  {
+    "id": 91,
+    "input": "random_unknown_skill_92",
+    "expected": null
+  },
+  {
+    "id": 92,
+    "input": "random_unknown_skill_93",
+    "expected": null
+  },
+  {
+    "id": 93,
+    "input": "random_unknown_skill_94",
+    "expected": null
+  },
+  {
+    "id": 94,
+    "input": "random_unknown_skill_95",
+    "expected": null
+  },
+  {
+    "id": 95,
+    "input": "random_unknown_skill_96",
+    "expected": null
+  },
+  {
+    "id": 96,
+    "input": "random_unknown_skill_97",
+    "expected": null
+  },
+  {
+    "id": 97,
+    "input": "random_unknown_skill_98",
+    "expected": null
+  },
+  {
+    "id": 98,
+    "input": "random_unknown_skill_99",
+    "expected": null
+  },
+  {
+    "id": 99,
+    "input": "random_unknown_skill_100",
+    "expected": null
+  },
+  {
+    "id": 100,
+    "input": "random_unknown_skill_101",
+    "expected": null
+  }
+]

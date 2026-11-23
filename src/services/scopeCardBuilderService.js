@@ -1,4 +1,5 @@
 import { SKILLS, isValidSkillSlug } from '../config/skills.js';
+import { normalizeSkillSync } from './skillNormalizer.js';
 import { draftProjectSchema } from '../validators/projectValidators.js';
 import { generate } from './llm/llmClient.js';
 import scopeCardPrompt from '../prompts/scopeCard.v1.js';
@@ -54,6 +55,13 @@ export const filterSkills = (rawSkills = []) => {
     const matchByLabel = SKILLS.find((s) => s.label.toLowerCase() === name.toLowerCase());
     if (matchByLabel) {
       validSkills.push({ name: matchByLabel.slug, level, weight });
+      continue;
+    }
+
+    // Attempt alias or fuzzy normalisation before dropping
+    const norm = normalizeSkillSync(name);
+    if (norm) {
+      validSkills.push({ name: norm, level, weight });
       continue;
     }
 
