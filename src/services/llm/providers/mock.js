@@ -110,6 +110,44 @@ export const generate = async ({
         text = `Proud to share my verified micro-work milestone on SkillBridge! I completed ${count} verified project with ${orgs}, contributing approximately ${hours} estimated hours applying skills in ${skills}.`;
       }
     }
+  } else if (task === 'chatbot_faq') {
+    const combined = `${system}\n${lastMsg}`.toLowerCase();
+    const isSensitive =
+      combined.includes('medical') ||
+      combined.includes('medicine') ||
+      combined.includes('pain') ||
+      combined.includes('paracetamol') ||
+      combined.includes('legal') ||
+      combined.includes('lawyer') ||
+      combined.includes('lawsuit') ||
+      combined.includes('sue') ||
+      combined.includes('defamation') ||
+      combined.includes('prescription') ||
+      combined.includes('financial') ||
+      combined.includes('tax') ||
+      combined.includes('taxes') ||
+      combined.includes('cryptocurrency') ||
+      combined.includes('savings') ||
+      combined.includes('black money') ||
+      combined.includes('settle') ||
+      combined.includes('doctor');
+
+    if (isSensitive) {
+      text =
+        "I cannot provide medical, legal, financial, or tax advice. Please consult a qualified professional or contact campus administration.";
+    } else if (system.includes('No matching FAQ entries found.')) {
+      text =
+        "I'm sorry, I don't have information on that in our FAQ knowledge base. Please contact a campus moderator for assistance.";
+    } else {
+      // Deterministically echo or answer from FAQ excerpt
+      const match = system.match(/\[FAQ Item 1\]\s*Question:\s*([^\n]+)\s*Answer:\s*([^\n]+)/i);
+      if (match) {
+        text = `${match[2]}`;
+      } else {
+        text =
+          "SkillBridge is a campus micro-work platform connecting students and campus organisations. Please let me know how I can help.";
+      }
+    }
   } else {
     text = `Mock AI response for task [${task}]: deterministic output.`;
   }

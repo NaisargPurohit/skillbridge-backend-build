@@ -1,0 +1,222 @@
+[
+  {
+    "id": 1,
+    "text": "We need a redesign of our campus club mobile portal. The deliverable is an interactive Figma prototype and design tokens. Requires figma and html-css. Estimated effort is 20 hours.",
+    "groundTruth": {
+      "title": "Campus Mobile App Redesign",
+      "effortHours": 20,
+      "skills": ["figma", "html-css"],
+      "compensation": null
+    },
+    "expectedMissing": ["dueDate", "compensation", "amountInr", "revisionLimit"]
+  },
+  {
+    "id": 2,
+    "text": "Build a simple REST API in node-express for student event registrations. We will pay a stipend of ₹2000. It requires about 15 hours of work.",
+    "groundTruth": {
+      "title": "REST API for Event Registrations",
+      "effortHours": 15,
+      "skills": ["node-express"],
+      "compensation": "paid"
+    },
+    "expectedMissing": ["dueDate", "revisionLimit"]
+  },
+  {
+    "id": 3,
+    "text": "Volunteer effort to write a Python data analysis script summarizing library footfalls. We need about 10 hours of work.",
+    "groundTruth": {
+      "title": "Library Footfalls Data Analysis",
+      "effortHours": 10,
+      "skills": ["python", "data-analysis"],
+      "compensation": "volunteer"
+    },
+    "expectedMissing": ["dueDate", "revisionLimit"]
+  },
+  {
+    "id": 4,
+    "text": "Create responsive HTML CSS landing page for the annual tech symposium. Deliverable is clean modular code. 12 hours effort.",
+    "groundTruth": {
+      "title": "Symposium Landing Page",
+      "effortHours": 12,
+      "skills": ["html-css"],
+      "compensation": null
+    },
+    "expectedMissing": ["dueDate", "compensation", "amountInr", "revisionLimit"]
+  },
+  {
+    "id": 5,
+    "text": "Design fest posters and social banners in Figma. Paid project with ₹1500 stipend. Need 8 hours.",
+    "groundTruth": {
+      "title": "Fest Poster Design",
+      "effortHours": 8,
+      "skills": ["figma"],
+      "compensation": "paid"
+    },
+    "expectedMissing": ["dueDate", "revisionLimit"]
+  },
+  {
+    "id": 6,
+    "text": "Technical writing for the robotics club documentation wiki. Volunteer task taking 6 hours.",
+    "groundTruth": {
+      "title": "Robotics Club Wiki Documentation",
+      "effortHours": 6,
+      "skills": ["technical-writing"],
+      "compensation": "volunteer"
+    },
+    "expectedMissing": ["dueDate", "revisionLimit"]
+  },
+  {
+    "id": 7,
+    "text": "Frontend widget in react for the mess menu viewer. Deliverable is tested React component. 14 hours.",
+    "groundTruth": {
+      "title": "Mess Menu React Component",
+      "effortHours": 14,
+      "skills": ["react"],
+      "compensation": null
+    },
+    "expectedMissing": ["dueDate", "compensation", "amountInr", "revisionLimit"]
+  },
+  {
+    "id": 8,
+    "text": "Database optimization and SQL script creation for college timetable system. 10 hours effort, paid stipend of ₹2500.",
+    "groundTruth": {
+      "title": "Timetable Database Optimization",
+      "effortHours": 10,
+      "skills": ["sql"],
+      "compensation": "paid"
+    },
+    "expectedMissing": ["dueDate", "revisionLimit"]
+  },
+  {
+    "id": 9,
+    "text": "Instagram reels and video editing for cultural night. Need 8 hours of work.",
+    "groundTruth": {
+      "title": "Cultural Night Reel Editing",
+      "effortHours": 8,
+      "skills": ["video-editing"],
+      "compensation": null
+    },
+    "expectedMissing": ["dueDate", "compensation", "amountInr", "revisionLimit"]
+  },
+  {
+    "id": 10,
+    "text": "Write clean technical blog posts covering open-source student projects. 6 hours of effort.",
+    "groundTruth": {
+      "title": "Student Projects Blog Post",
+      "effortHours": 6,
+      "skills": ["technical-writing"],
+      "compensation": null
+    },
+    "expectedMissing": ["dueDate", "compensation", "amountInr", "revisionLimit"]
+  },
+  {
+    "id": 11,
+    "text": "Campus map UI prototype in Figma. Stated effort is 16 hours. We are offering ₹1800 stipend.",
+    "groundTruth": {
+      "title": "Campus Map Prototype",
+      "effortHours": 16,
+      "skills": ["figma"],
+      "compensation": "paid"
+    },
+    "expectedMissing": ["dueDate", "revisionLimit"]
+  },
+  {
+    "id": 12,
+    "text": "Setup Docker compose configuration for student dev lab. Estimated 8 hours.",
+    "groundTruth": {
+      "title": "Lab Docker Compose Setup",
+      "effortHours": 8,
+      "skills": ["docker"],
+      "compensation": null
+    },
+    "expectedMissing": ["dueDate", "compensation", "amountInr", "revisionLimit"]
+  },
+  {
+    "id": 13,
+    "text": "Volunteer proofreading and editing for campus annual report. Estimated 5 hours.",
+    "groundTruth": {
+      "title": "Campus Annual Report Editing",
+      "effortHours": 5,
+      "skills": ["copywriting"],
+      "compensation": "volunteer"
+    },
+    "expectedMissing": ["dueDate", "revisionLimit"]
+  },
+  {
+    "id": 14,
+    "text": "Interactive data dashboard using Tableau for placement statistics. 12 hours.",
+    "groundTruth": {
+      "title": "Placement Statistics Dashboard",
+      "effortHours": 12,
+      "skills": ["data-visualization"],
+      "compensation": null
+    },
+    "expectedMissing": ["dueDate", "compensation", "amountInr", "revisionLimit"]
+  },
+  {
+    "id": 15,
+    "text": "QA test automation script using Jest for campus portal. Paid stipend of ₹1200 for 10 hours.",
+    "groundTruth": {
+      "title": "Campus Portal Jest Automation",
+      "effortHours": 10,
+      "skills": ["qa-testing"],
+      "compensation": "paid"
+    },
+    "expectedMissing": ["dueDate", "revisionLimit"]
+  },
+  {
+    "id": 16,
+    "text": "Flutter app screen for bus tracking schedule. Requires flutter and dart. 15 hours of work.",
+    "groundTruth": {
+      "title": "Bus Tracking Flutter Screen",
+      "effortHours": 15,
+      "skills": ["flutter"],
+      "compensation": null
+    },
+    "expectedMissing": ["dueDate", "compensation", "amountInr", "revisionLimit"]
+  },
+  {
+    "id": 17,
+    "text": "Pitch deck presentation design for student startup cell. Volunteer task taking 6 hours.",
+    "groundTruth": {
+      "title": "Startup Cell Pitch Deck",
+      "effortHours": 6,
+      "skills": ["presentation-design"],
+      "compensation": "volunteer"
+    },
+    "expectedMissing": ["dueDate", "revisionLimit"]
+  },
+  {
+    "id": 18,
+    "text": "SEO audit and meta tags configuration for campus department website. 8 hours.",
+    "groundTruth": {
+      "title": "Department Site SEO Audit",
+      "effortHours": 8,
+      "skills": ["seo-optimization"],
+      "compensation": null
+    },
+    "expectedMissing": ["dueDate", "compensation", "amountInr", "revisionLimit"]
+  },
+  {
+    "id": 19,
+    "text": "Cybersecurity compliance check and review for club servers. Paid stipend ₹3000 for 18 hours.",
+    "groundTruth": {
+      "title": "Server Security Compliance Review",
+      "effortHours": 18,
+      "skills": ["cybersecurity-basics"],
+      "compensation": "paid"
+    },
+    "expectedMissing": ["dueDate", "revisionLimit"]
+  },
+  {
+    "id": 20,
+    "text": "Mobile wireframes in Figma for sports facility slot booking. 10 hours effort.",
+    "groundTruth": {
+      "title": "Sports Booking Wireframes",
+      "effortHours": 10,
+      "skills": ["figma"],
+      "compensation": null
+    },
+    "expectedMissing": ["dueDate", "compensation", "amountInr", "revisionLimit"]
+  }
+]

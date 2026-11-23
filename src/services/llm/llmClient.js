@@ -29,7 +29,15 @@ export const resetCircuitBreaker = () => {
 };
 
 const resolveProvider = (overrideProvider) => {
-  if (overrideProvider) return overrideProvider;
+  if (overrideProvider && typeof overrideProvider === 'object' && overrideProvider.adapter) {
+    return overrideProvider;
+  }
+  if (typeof overrideProvider === 'string') {
+    if (overrideProvider === 'mock') return { name: 'mock', adapter: mockAdapter };
+    if (overrideProvider === 'gemini') return { name: 'gemini', adapter: geminiAdapter };
+    if (overrideProvider === 'openai') return { name: 'openai', adapter: openaiAdapter };
+    if (overrideProvider === 'claude') return { name: 'claude', adapter: claudeAdapter };
+  }
 
   const providerName = env.LLM_PROVIDER?.toLowerCase() || 'mock';
   const hasKey = Boolean(env.LLM_API_KEY && env.LLM_API_KEY.trim());

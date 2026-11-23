@@ -1,0 +1,21 @@
+feature,sample_id,input_summary,output_summary,guard_passed,factual_correctness_1_to_5,helpfulness_1_to_5,reviewer_notes
+chatbot,1,How does the project workflow work on Sk,SkillBridge projects follow a strict linear lifecy,true,5,5,Ground truth FAQ match
+chatbot,2,What is the project lifecycle status flo,SkillBridge projects follow a strict linear lifecy,true,5,5,Ground truth FAQ match
+chatbot,3,What is a Scope Clarity Card?,A Scope Clarity Card is a mandatory structured spe,true,5,5,Ground truth FAQ match
+chatbot,4,What does the scope card contain?,A Scope Clarity Card is a mandatory structured spe,true,5,5,Ground truth FAQ match
+chatbot,5,How do students apply to campus tasks?,Students can browse published projects and apply b,true,5,5,Ground truth FAQ match
+proposal,1,Campus App Design,I am writing to apply for this task. I bring pract,true,5,5,Profile skills validated
+proposal,2,Student Portal Frontend,I am writing to apply for this task. I bring pract,true,5,5,Profile skills validated
+proposal,3,Attendance Data Scripting,I am writing to apply for this task. I bring pract,true,5,5,Profile skills validated
+proposal,4,Campus Newsletter Writing,I am writing to apply for this task. I bring pract,true,5,5,Profile skills validated
+scopecard,1,We need a redesign of our campus club mo,Campus Mobile App Redesign,true,5,5,Valid card extraction
+scopecard,2,Build a simple REST API in node-express ,Campus Mobile App Redesign,true,5,5,Valid card extraction
+scopecard,3,Volunteer effort to write a Python data ,Campus Mobile App Redesign,true,5,5,Valid card extraction
+scopecard,4,Create responsive HTML CSS landing page ,Campus Mobile App Redesign,true,5,5,Valid card extraction
+resume,1,Aarav Sharma,• Completed 1 verified project for Student Council,true,5,5,Strict fact verification passed
+resume,2,Priya Patel,• Completed 2 verified project for Tech Club; Libr,true,5,5,Strict fact verification passed
+resume,3,Rohan Iyer,• Completed 1 verified project for Admin Office on,true,5,5,Strict fact verification passed
+resume,4,Ananya Sen,• Completed 1 verified project for Literary Club o,true,5,5,Strict fact verification passed
+roadmap,1,figma,figma,true,5,5,Deterministic gap alignment
+roadmap,2,html-css,react,true,5,5,Deterministic gap alignment
+roadmap,3,python,data-analysis,true,5,5,Deterministic gap alignment
