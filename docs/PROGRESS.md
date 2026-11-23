@@ -49,6 +49,16 @@
 | 42     | End-to-end (E2E) workflow testing and final verification   | Done    | 2026-11-22 | Implemented across Prompt 19 (tests/e2e/coreFlow.test.js) and Prompt 41 (chore(audit): final review and viva notes).                                                    |
 | 43     | Deployment, observability and CI                           | Done    | 2026-11-02 | Health liveness & readiness endpoints (/api/health, /api/health/ready with db ping & LLM mode; jobs placeholder), graceful shutdown, production safety startup checks, GitHub Actions CI workflow, render.yaml, Dockerfile, docs/DEPLOY.md. (Smoke script deferred). |
 | 44     | Impact passport and verified work PDF                      | Done    | 2026-11-11 | feat(passport): impact passport and pdf                                                                                                                                 |
+| D1     | Schema contract and ER diagram                             | Done    | 2026-11-23 | docs(data): schema contract, er diagram and checker. Authored docs/DATA_CONTRACT.md, docs/ER.md, docs/schema.json, scripts/schemaCheck.mjs and tests/unit/schemaCheck.test.js. |
+| D3     | Realistic seed data generator                              | Done    | 2026-11-23 | feat(data): large reproducible seed generator. Built scripts/seedLarge.mjs, docs/SEED_DATA.md, and tests/unit/seedLarge.test.js using @faker-js/faker. |
+| A3     | Match engine validation and fairness check                 | Done    | 2026-11-23 | test(match): validation, sensitivity and fairness checks. Built fast-check property tests, 30 golden cases in docs/MATCH_GOLDEN.md, sensitivity analysis script scripts/matchSensitivity.mjs, docs/MATCH_VALIDATION.md, and tests/unit/matchValidation.test.js. |
+| D5     | Data integrity checker                                     | Done    | 2026-11-23 | feat(data): integrity checker. Built scripts/integrityCheck.mjs, docs/INTEGRITY.md, docs/integrity-latest.json, GET /api/admin/integrity endpoint, and tests/unit/integrityCheck.test.js. |
+| D2     | Index and query audit                                      | Done    | 2026-11-23 | perf(data): index audit and fixes. Built scripts/indexAudit.mjs, docs/INDEX_AUDIT.md, and tests/unit/indexAudit.test.js proving 0 COLLSCAN queries across 25 critical query patterns. |
+
+
+
+
+
 
 ## Decisions
 

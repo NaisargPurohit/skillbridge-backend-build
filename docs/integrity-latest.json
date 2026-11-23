@@ -1,0 +1,56 @@
+{
+  "timestamp": "2026-11-23T12:44:13.297Z",
+  "clean": true,
+  "errorCount": 0,
+  "warningCount": 0,
+  "checks": [
+    {
+      "name": "referential_integrity",
+      "severity": "error",
+      "count": 0,
+      "sampleIds": []
+    },
+    {
+      "name": "project_assignment_invariants",
+      "severity": "error",
+      "count": 0,
+      "sampleIds": []
+    },
+    {
+      "name": "acceptance_and_closure",
+      "severity": "error",
+      "count": 0,
+      "sampleIds": []
+    },
+    {
+      "name": "coin_ledger_parity",
+      "severity": "error",
+      "count": 0,
+      "sampleIds": []
+    },
+    {
+      "name": "entity_existence_invariants",
+      "severity": "error",
+      "count": 0,
+      "sampleIds": []
+    },
+    {
+      "name": "feedback_invariants",
+      "severity": "error",
+      "count": 0,
+      "sampleIds": []
+    },
+    {
+      "name": "activity_and_streak_invariants",
+      "severity": "error",
+      "count": 0,
+      "sampleIds": []
+    },
+    {
+      "name": "ttl_index_retention",
+      "severity": "error",
+      "count": 0,
+      "sampleIds": []
+    }
+  ]
+}

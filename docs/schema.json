@@ -1,0 +1,1962 @@
+{
+  "ActivityDay": {
+    "collection": "activitydays",
+    "fields": {
+      "userId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "User"
+      },
+      "date": {
+        "type": "String",
+        "required": true
+      },
+      "actions": {
+        "type": "Array",
+        "required": false,
+        "default": []
+      },
+      "count": {
+        "type": "Number",
+        "required": false,
+        "default": 0
+      },
+      "freezeUsed": {
+        "type": "Boolean",
+        "required": false,
+        "default": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "required": false
+      }
+    },
+    "indexes": [
+      {
+        "keys": {
+          "userId": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "userId": 1,
+          "date": 1
+        },
+        "options": {
+          "unique": true,
+          "background": true
+        }
+      }
+    ]
+  },
+  "Application": {
+    "collection": "applications",
+    "fields": {
+      "projectId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "Project"
+      },
+      "studentId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "User"
+      },
+      "note": {
+        "type": "String",
+        "required": false,
+        "default": ""
+      },
+      "status": {
+        "type": "String",
+        "required": false,
+        "enum": [
+          "applied",
+          "withdrawn",
+          "selected",
+          "rejected"
+        ],
+        "default": "applied"
+      },
+      "boosted": {
+        "type": "Boolean",
+        "required": false,
+        "default": false
+      },
+      "stakeCoins": {
+        "type": "Number",
+        "required": false,
+        "default": 0
+      },
+      "teamMembers": {
+        "type": "Array",
+        "required": false,
+        "default": []
+      },
+      "teamConfirmations": {
+        "type": "Array",
+        "required": false,
+        "default": []
+      },
+      "createdAt": {
+        "type": "Date",
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "required": false
+      }
+    },
+    "indexes": [
+      {
+        "keys": {
+          "projectId": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "studentId": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "projectId": 1,
+          "studentId": 1
+        },
+        "options": {
+          "unique": true,
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "projectId": 1,
+          "status": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "projectId": 1,
+          "boosted": -1,
+          "createdAt": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "studentId": 1,
+          "createdAt": -1
+        },
+        "options": {
+          "background": true
+        }
+      }
+    ]
+  },
+  "AuditLog": {
+    "collection": "auditlogs",
+    "fields": {
+      "actorId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "User"
+      },
+      "action": {
+        "type": "String",
+        "required": true
+      },
+      "targetType": {
+        "type": "String",
+        "required": true
+      },
+      "targetId": {
+        "type": "ObjectId",
+        "required": true
+      },
+      "reason": {
+        "type": "String",
+        "required": false,
+        "default": null
+      },
+      "meta": {
+        "type": "Mixed",
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "required": false
+      }
+    },
+    "indexes": [
+      {
+        "keys": {
+          "actorId": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "action": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "targetId": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "createdAt": 1
+        },
+        "options": {
+          "expireAfterSeconds": 31536000,
+          "background": true
+        }
+      }
+    ]
+  },
+  "BoostUsage": {
+    "collection": "boostusages",
+    "fields": {
+      "userId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "User"
+      },
+      "weekKey": {
+        "type": "String",
+        "required": true
+      },
+      "applicationId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "Application"
+      },
+      "createdAt": {
+        "type": "Date",
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "required": false
+      }
+    },
+    "indexes": [
+      {
+        "keys": {
+          "userId": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "applicationId": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "userId": 1,
+          "weekKey": 1
+        },
+        "options": {
+          "unique": true,
+          "background": true
+        }
+      }
+    ]
+  },
+  "ChatSession": {
+    "collection": "chatsessions",
+    "fields": {
+      "userId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "User"
+      },
+      "messages": {
+        "type": "Array",
+        "required": false,
+        "default": []
+      },
+      "expiresAt": {
+        "type": "Date",
+        "required": true
+      },
+      "_id": {
+        "type": "ObjectId",
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "required": false
+      }
+    },
+    "indexes": [
+      {
+        "keys": {
+          "userId": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "createdAt": 1
+        },
+        "options": {
+          "expireAfterSeconds": 7776000,
+          "background": true
+        }
+      }
+    ]
+  },
+  "CoinLedger": {
+    "collection": "coinledgers",
+    "fields": {
+      "userId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "User"
+      },
+      "delta": {
+        "type": "Number",
+        "required": true
+      },
+      "type": {
+        "type": "String",
+        "required": true,
+        "enum": [
+          "earn",
+          "spend",
+          "hold",
+          "release",
+          "forfeit"
+        ]
+      },
+      "reason": {
+        "type": "String",
+        "required": true
+      },
+      "refId": {
+        "type": "String",
+        "required": true
+      },
+      "balanceAfter": {
+        "type": "Number",
+        "required": true
+      },
+      "meta": {
+        "type": "Mixed",
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "required": false
+      }
+    },
+    "indexes": [
+      {
+        "keys": {
+          "userId": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "userId": 1,
+          "reason": 1,
+          "refId": 1
+        },
+        "options": {
+          "unique": true,
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "userId": 1,
+          "createdAt": -1
+        },
+        "options": {
+          "background": true
+        }
+      }
+    ]
+  },
+  "EmailLog": {
+    "collection": "emaillogs",
+    "fields": {
+      "to": {
+        "type": "String",
+        "required": true
+      },
+      "template": {
+        "type": "String",
+        "required": true
+      },
+      "status": {
+        "type": "String",
+        "required": true,
+        "enum": [
+          "sent",
+          "failed",
+          "skipped"
+        ]
+      },
+      "attempts": {
+        "type": "Number",
+        "required": true,
+        "default": 1
+      },
+      "error": {
+        "type": "String",
+        "required": false,
+        "default": null
+      },
+      "createdAt": {
+        "type": "Date",
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "required": false
+      }
+    },
+    "indexes": [
+      {
+        "keys": {
+          "to": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "template": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "status": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "createdAt": 1
+        },
+        "options": {
+          "expireAfterSeconds": 7776000,
+          "background": true
+        }
+      }
+    ]
+  },
+  "Feedback": {
+    "collection": "feedbacks",
+    "fields": {
+      "projectId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "Project"
+      },
+      "fromUserId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "User"
+      },
+      "toUserId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "User"
+      },
+      "fromRole": {
+        "type": "String",
+        "required": true,
+        "enum": [
+          "student",
+          "requester"
+        ]
+      },
+      "ratings": {
+        "type": "Mixed",
+        "required": true
+      },
+      "overall": {
+        "type": "Number",
+        "required": true
+      },
+      "tags": {
+        "type": "Array",
+        "required": false,
+        "default": []
+      },
+      "comment": {
+        "type": "String",
+        "required": false,
+        "default": ""
+      },
+      "revealAt": {
+        "type": "Date",
+        "required": true
+      },
+      "revealedAt": {
+        "type": "Date",
+        "required": false,
+        "default": null
+      },
+      "_id": {
+        "type": "ObjectId",
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "required": false
+      }
+    },
+    "indexes": [
+      {
+        "keys": {
+          "projectId": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "fromUserId": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "toUserId": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "projectId": 1,
+          "fromUserId": 1,
+          "toUserId": 1
+        },
+        "options": {
+          "unique": true,
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "revealedAt": 1,
+          "revealAt": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "toUserId": 1,
+          "revealedAt": 1,
+          "createdAt": -1
+        },
+        "options": {
+          "background": true
+        }
+      }
+    ]
+  },
+  "JobRun": {
+    "collection": "jobruns",
+    "fields": {
+      "name": {
+        "type": "String",
+        "required": true
+      },
+      "key": {
+        "type": "String",
+        "required": true
+      },
+      "ranAt": {
+        "type": "Date",
+        "required": false
+      },
+      "result": {
+        "type": "Mixed",
+        "required": false,
+        "default": null
+      },
+      "error": {
+        "type": "String",
+        "required": false,
+        "default": null
+      },
+      "_id": {
+        "type": "ObjectId",
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "required": false
+      }
+    },
+    "indexes": [
+      {
+        "keys": {
+          "name": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "ranAt": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "name": 1,
+          "key": 1
+        },
+        "options": {
+          "unique": true,
+          "background": true
+        }
+      }
+    ]
+  },
+  "LlmUsage": {
+    "collection": "llmusages",
+    "fields": {
+      "userId": {
+        "type": "ObjectId",
+        "required": false,
+        "default": null,
+        "ref": "User"
+      },
+      "task": {
+        "type": "String",
+        "required": true
+      },
+      "provider": {
+        "type": "String",
+        "required": true
+      },
+      "model": {
+        "type": "String",
+        "required": true
+      },
+      "promptTokens": {
+        "type": "Number",
+        "required": false,
+        "default": 0
+      },
+      "completionTokens": {
+        "type": "Number",
+        "required": false,
+        "default": 0
+      },
+      "latencyMs": {
+        "type": "Number",
+        "required": false,
+        "default": 0
+      },
+      "status": {
+        "type": "String",
+        "required": false,
+        "enum": [
+          "success",
+          "failure",
+          "cached",
+          "refused"
+        ],
+        "default": "success"
+      },
+      "cached": {
+        "type": "Boolean",
+        "required": false,
+        "default": false
+      },
+      "promptVersion": {
+        "type": "String",
+        "required": false,
+        "default": "1.0.0"
+      },
+      "promptHash": {
+        "type": "String",
+        "required": false,
+        "default": null
+      },
+      "promptLength": {
+        "type": "Number",
+        "required": false,
+        "default": 0
+      },
+      "estimatedCostINR": {
+        "type": "Number",
+        "required": false,
+        "default": 0
+      },
+      "errorMessage": {
+        "type": "String",
+        "required": false,
+        "default": null
+      },
+      "createdAt": {
+        "type": "Date",
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "required": false
+      }
+    },
+    "indexes": [
+      {
+        "keys": {
+          "userId": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "task": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "status": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "createdAt": 1
+        },
+        "options": {
+          "expireAfterSeconds": 15552000,
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "createdAt": -1,
+          "task": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "userId": 1,
+          "createdAt": -1
+        },
+        "options": {
+          "background": true
+        }
+      }
+    ]
+  },
+  "Notification": {
+    "collection": "notifications",
+    "fields": {
+      "userId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "User"
+      },
+      "type": {
+        "type": "String",
+        "required": true
+      },
+      "title": {
+        "type": "String",
+        "required": true
+      },
+      "message": {
+        "type": "String",
+        "required": true
+      },
+      "link": {
+        "type": "String",
+        "required": false,
+        "default": ""
+      },
+      "readAt": {
+        "type": "Date",
+        "required": false,
+        "default": null
+      },
+      "createdAt": {
+        "type": "Date",
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "required": false
+      }
+    },
+    "indexes": [
+      {
+        "keys": {
+          "userId": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "userId": 1,
+          "readAt": 1,
+          "createdAt": -1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "createdAt": 1
+        },
+        "options": {
+          "expireAfterSeconds": 5184000,
+          "background": true
+        }
+      }
+    ]
+  },
+  "Organisation": {
+    "collection": "organisations",
+    "fields": {
+      "ownerId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "User"
+      },
+      "name": {
+        "type": "String",
+        "required": true
+      },
+      "type": {
+        "type": "String",
+        "required": true,
+        "enum": [
+          "department",
+          "club",
+          "ngo",
+          "other"
+        ]
+      },
+      "description": {
+        "type": "String",
+        "required": false,
+        "default": ""
+      },
+      "contactEmail": {
+        "type": "String",
+        "required": true
+      },
+      "website": {
+        "type": "String",
+        "required": false,
+        "default": ""
+      },
+      "status": {
+        "type": "String",
+        "required": false,
+        "enum": [
+          "pending",
+          "verified",
+          "rejected"
+        ],
+        "default": "pending"
+      },
+      "verifiedBy": {
+        "type": "ObjectId",
+        "required": false,
+        "default": null,
+        "ref": "User"
+      },
+      "verifiedAt": {
+        "type": "Date",
+        "required": false,
+        "default": null
+      },
+      "rejectionReason": {
+        "type": "String",
+        "required": false,
+        "default": null
+      },
+      "ratingAvg": {
+        "type": "Number",
+        "required": false,
+        "default": 0
+      },
+      "ratingCount": {
+        "type": "Number",
+        "required": false,
+        "default": 0
+      },
+      "_id": {
+        "type": "ObjectId",
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "required": false
+      }
+    },
+    "indexes": [
+      {
+        "keys": {
+          "ownerId": 1
+        },
+        "options": {
+          "unique": true,
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "status": 1
+        },
+        "options": {
+          "background": true
+        }
+      }
+    ]
+  },
+  "ProfileView": {
+    "collection": "profileviews",
+    "fields": {
+      "studentId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "User"
+      },
+      "viewerId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "User"
+      },
+      "viewerOrgId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "Organisation"
+      },
+      "viewerOrgName": {
+        "type": "String",
+        "required": true
+      },
+      "source": {
+        "type": "String",
+        "required": true,
+        "enum": [
+          "search",
+          "direct",
+          "application"
+        ],
+        "default": "direct"
+      },
+      "day": {
+        "type": "String",
+        "required": true
+      },
+      "viewedAt": {
+        "type": "Date",
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "required": false
+      }
+    },
+    "indexes": [
+      {
+        "keys": {
+          "studentId": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "viewedAt": 1
+        },
+        "options": {
+          "expireAfterSeconds": 2592000,
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "studentId": 1,
+          "viewerOrgId": 1,
+          "day": 1
+        },
+        "options": {
+          "unique": true,
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "studentId": 1,
+          "viewedAt": -1
+        },
+        "options": {
+          "background": true
+        }
+      }
+    ]
+  },
+  "Project": {
+    "collection": "projects",
+    "fields": {
+      "orgId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "Organisation"
+      },
+      "createdBy": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "User"
+      },
+      "status": {
+        "type": "String",
+        "required": false,
+        "enum": [
+          "Draft",
+          "Published",
+          "Assigned",
+          "Submitted",
+          "Revision",
+          "Accepted",
+          "Closed"
+        ],
+        "default": "Draft"
+      },
+      "assignedTo": {
+        "type": "ObjectId",
+        "required": false,
+        "default": null,
+        "ref": "User"
+      },
+      "assignedAt": {
+        "type": "Date",
+        "required": false,
+        "default": null
+      },
+      "acceptedAt": {
+        "type": "Date",
+        "required": false,
+        "default": null
+      },
+      "closedAt": {
+        "type": "Date",
+        "required": false,
+        "default": null
+      },
+      "publishedAt": {
+        "type": "Date",
+        "required": false,
+        "default": null
+      },
+      "visibleToAllAt": {
+        "type": "Date",
+        "required": false,
+        "default": null
+      },
+      "isUrgent": {
+        "type": "Boolean",
+        "required": false,
+        "default": false
+      },
+      "teamSize": {
+        "type": "Number",
+        "required": false,
+        "default": 1
+      },
+      "team": {
+        "type": "Array",
+        "required": false,
+        "default": []
+      },
+      "removed": {
+        "type": "Boolean",
+        "required": false,
+        "default": false
+      },
+      "ghostFlagged": {
+        "type": "Boolean",
+        "required": false,
+        "default": false
+      },
+      "deadlineReminderSent": {
+        "type": "Boolean",
+        "required": false,
+        "default": false
+      },
+      "scopeCard": {
+        "type": "Embedded",
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "required": false
+      },
+      "scopeCard.title": {
+        "type": "String",
+        "required": false,
+        "default": ""
+      },
+      "scopeCard.summary": {
+        "type": "String",
+        "required": false,
+        "default": ""
+      },
+      "scopeCard.deliverable": {
+        "type": "String",
+        "required": false,
+        "default": ""
+      },
+      "scopeCard.acceptanceCriteria": {
+        "type": "Array",
+        "required": false,
+        "default": []
+      },
+      "scopeCard.skills": {
+        "type": "Array",
+        "required": false,
+        "default": []
+      },
+      "scopeCard.effortHours": {
+        "type": "Number",
+        "required": false,
+        "default": null
+      },
+      "scopeCard.dueDate": {
+        "type": "Date",
+        "required": false,
+        "default": null
+      },
+      "scopeCard.compensation": {
+        "type": "String",
+        "required": false,
+        "enum": [
+          "paid",
+          "volunteer"
+        ],
+        "default": "volunteer"
+      },
+      "scopeCard.amountInr": {
+        "type": "Number",
+        "required": false,
+        "default": null
+      },
+      "scopeCard.revisionLimit": {
+        "type": "Number",
+        "required": false,
+        "default": 2
+      },
+      "scopeCard.sdgTags": {
+        "type": "Array",
+        "required": false,
+        "default": []
+      },
+      "scopeCard.isGreen": {
+        "type": "Boolean",
+        "required": false,
+        "default": false
+      },
+      "scopeCard.supervisorNote": {
+        "type": "String",
+        "required": false,
+        "default": ""
+      },
+      "scopeCard.teamSize": {
+        "type": "Number",
+        "required": false,
+        "default": 1
+      }
+    },
+    "indexes": [
+      {
+        "keys": {
+          "orgId": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "createdBy": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "status": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "removed": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "ghostFlagged": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "deadlineReminderSent": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "scopeCard.title": "text",
+          "scopeCard.summary": "text",
+          "scopeCard.skills.name": "text"
+        },
+        "options": {
+          "weights": {
+            "scopeCard.title": 3,
+            "scopeCard.skills.name": 2,
+            "scopeCard.summary": 1
+          },
+          "name": "project_text_search_index",
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "status": 1,
+          "scopeCard.compensation": 1,
+          "scopeCard.dueDate": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "scopeCard.dueDate": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "status": 1,
+          "publishedAt": -1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "assignedTo": 1,
+          "status": 1,
+          "scopeCard.dueDate": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "createdBy": 1,
+          "status": 1
+        },
+        "options": {
+          "background": true
+        }
+      }
+    ]
+  },
+  "Report": {
+    "collection": "reports",
+    "fields": {
+      "reporterId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "User"
+      },
+      "targetType": {
+        "type": "String",
+        "required": true,
+        "enum": [
+          "project",
+          "user",
+          "feedback",
+          "organisation"
+        ]
+      },
+      "targetId": {
+        "type": "ObjectId",
+        "required": true
+      },
+      "reason": {
+        "type": "String",
+        "required": true,
+        "enum": [
+          "spam",
+          "unsafe",
+          "misleading",
+          "harassment",
+          "other"
+        ]
+      },
+      "details": {
+        "type": "String",
+        "required": false,
+        "default": ""
+      },
+      "status": {
+        "type": "String",
+        "required": false,
+        "enum": [
+          "open",
+          "actioned",
+          "dismissed"
+        ],
+        "default": "open"
+      },
+      "actionBy": {
+        "type": "ObjectId",
+        "required": false,
+        "default": null,
+        "ref": "User"
+      },
+      "actionNote": {
+        "type": "String",
+        "required": false,
+        "default": null
+      },
+      "actionAt": {
+        "type": "Date",
+        "required": false,
+        "default": null
+      },
+      "createdAt": {
+        "type": "Date",
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "required": false
+      }
+    },
+    "indexes": [
+      {
+        "keys": {
+          "reporterId": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "targetId": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "status": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "reporterId": 1,
+          "targetType": 1,
+          "targetId": 1
+        },
+        "options": {
+          "unique": true,
+          "partialFilterExpression": {
+            "status": "open"
+          },
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "status": 1,
+          "createdAt": -1
+        },
+        "options": {
+          "background": true
+        }
+      }
+    ]
+  },
+  "ResetToken": {
+    "collection": "resettokens",
+    "fields": {
+      "userId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "User"
+      },
+      "tokenHash": {
+        "type": "String",
+        "required": true
+      },
+      "expiresAt": {
+        "type": "Date",
+        "required": true
+      },
+      "usedAt": {
+        "type": "Date",
+        "required": false,
+        "default": null
+      },
+      "_id": {
+        "type": "ObjectId",
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "required": false
+      }
+    },
+    "indexes": [
+      {
+        "keys": {
+          "userId": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "tokenHash": 1
+        },
+        "options": {
+          "unique": true,
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "expiresAt": 1
+        },
+        "options": {
+          "expireAfterSeconds": 0,
+          "background": true
+        }
+      }
+    ]
+  },
+  "SavedSearch": {
+    "collection": "savedsearches",
+    "fields": {
+      "userId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "User"
+      },
+      "name": {
+        "type": "String",
+        "required": true
+      },
+      "filters": {
+        "type": "Mixed",
+        "required": false
+      },
+      "alertsEnabled": {
+        "type": "Boolean",
+        "required": false,
+        "default": true
+      },
+      "lastNotifiedAt": {
+        "type": "Date",
+        "required": false,
+        "default": null
+      },
+      "notifiedProjectIds": {
+        "type": "Array",
+        "required": false,
+        "default": []
+      },
+      "createdAt": {
+        "type": "Date",
+        "required": false
+      },
+      "_id": {
+        "type": "ObjectId",
+        "required": false
+      }
+    },
+    "indexes": [
+      {
+        "keys": {
+          "userId": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "alertsEnabled": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "userId": 1,
+          "createdAt": -1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "alertsEnabled": 1,
+          "userId": 1
+        },
+        "options": {
+          "background": true
+        }
+      }
+    ]
+  },
+  "StudentProfile": {
+    "collection": "studentprofiles",
+    "fields": {
+      "userId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "User"
+      },
+      "bio": {
+        "type": "String",
+        "required": false,
+        "default": ""
+      },
+      "skills": {
+        "type": "Array",
+        "required": false,
+        "default": []
+      },
+      "interests": {
+        "type": "Array",
+        "required": false,
+        "default": []
+      },
+      "sdgInterests": {
+        "type": "Array",
+        "required": false,
+        "default": []
+      },
+      "weeklyHours": {
+        "type": "Number",
+        "required": false,
+        "default": 0
+      },
+      "links": {
+        "type": "Array",
+        "required": false,
+        "default": []
+      },
+      "passportVisible": {
+        "type": "Boolean",
+        "required": false,
+        "default": false
+      },
+      "profileCompletedAwarded": {
+        "type": "Boolean",
+        "required": false,
+        "default": false
+      },
+      "ratingAvg": {
+        "type": "Number",
+        "required": false,
+        "default": 0
+      },
+      "ratingCount": {
+        "type": "Number",
+        "required": false,
+        "default": 0
+      },
+      "onTimeRate": {
+        "type": "Number",
+        "required": false,
+        "default": 0
+      },
+      "tasksCompleted": {
+        "type": "Number",
+        "required": false,
+        "default": 0
+      },
+      "_id": {
+        "type": "ObjectId",
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "required": false
+      }
+    },
+    "indexes": [
+      {
+        "keys": {
+          "userId": 1
+        },
+        "options": {
+          "unique": true,
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "profileCompletedAwarded": 1
+        },
+        "options": {
+          "background": true
+        }
+      }
+    ]
+  },
+  "Submission": {
+    "collection": "submissions",
+    "fields": {
+      "projectId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "Project"
+      },
+      "studentId": {
+        "type": "ObjectId",
+        "required": true,
+        "ref": "User"
+      },
+      "revisionNo": {
+        "type": "Number",
+        "required": true
+      },
+      "links": {
+        "type": "Array",
+        "required": true
+      },
+      "note": {
+        "type": "String",
+        "required": false,
+        "default": ""
+      },
+      "isLate": {
+        "type": "Boolean",
+        "required": false,
+        "default": false
+      },
+      "status": {
+        "type": "String",
+        "required": false,
+        "enum": [
+          "submitted",
+          "accepted",
+          "revision_requested"
+        ],
+        "default": "submitted"
+      },
+      "requesterComment": {
+        "type": "String",
+        "required": false,
+        "default": ""
+      },
+      "createdAt": {
+        "type": "Date",
+        "required": false
+      },
+      "decidedAt": {
+        "type": "Date",
+        "required": false,
+        "default": null
+      },
+      "_id": {
+        "type": "ObjectId",
+        "required": false
+      }
+    },
+    "indexes": [
+      {
+        "keys": {
+          "projectId": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "studentId": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "status": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "createdAt": 1
+        },
+        "options": {
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "projectId": 1,
+          "revisionNo": 1
+        },
+        "options": {
+          "unique": true,
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "projectId": 1,
+          "createdAt": -1
+        },
+        "options": {
+          "background": true
+        }
+      }
+    ]
+  },
+  "User": {
+    "collection": "users",
+    "fields": {
+      "name": {
+        "type": "String",
+        "required": true
+      },
+      "email": {
+        "type": "String",
+        "required": true
+      },
+      "passwordHash": {
+        "type": "String",
+        "required": true
+      },
+      "role": {
+        "type": "String",
+        "required": true,
+        "enum": [
+          "student",
+          "requester",
+          "moderator"
+        ]
+      },
+      "college": {
+        "type": "String",
+        "required": false,
+        "default": ""
+      },
+      "premiumUntil": {
+        "type": "Date",
+        "required": false,
+        "default": null
+      },
+      "hidden": {
+        "type": "Boolean",
+        "required": false,
+        "default": false
+      },
+      "emailNotifications": {
+        "type": "Boolean",
+        "required": false,
+        "default": true
+      },
+      "suspended": {
+        "type": "Boolean",
+        "required": false,
+        "default": false
+      },
+      "tokenVersion": {
+        "type": "Number",
+        "required": false,
+        "default": 0
+      },
+      "coinBalance": {
+        "type": "Number",
+        "required": false,
+        "default": 0
+      },
+      "_id": {
+        "type": "ObjectId",
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "required": false
+      }
+    },
+    "indexes": [
+      {
+        "keys": {
+          "email": 1
+        },
+        "options": {
+          "unique": true,
+          "background": true
+        }
+      },
+      {
+        "keys": {
+          "suspended": 1
+        },
+        "options": {
+          "background": true
+        }
+      }
+    ]
+  }
+}

@@ -74,4 +74,20 @@ router.get(
   getLlmUsageStats
 );
 
+// Moderator data integrity health signal route
+router.get(
+  '/integrity',
+  authenticate,
+  requireRole('moderator'),
+  async (req, res, next) => {
+    try {
+      const { runChecks } = await import('../../scripts/integrityCheck.mjs');
+      const result = await runChecks();
+      res.status(200).json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 export default router;
