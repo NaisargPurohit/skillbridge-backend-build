@@ -29,7 +29,11 @@ export const resetCircuitBreaker = () => {
 };
 
 const resolveProvider = (overrideProvider) => {
-  if (overrideProvider && typeof overrideProvider === 'object' && overrideProvider.adapter) {
+  if (overrideProvider && typeof overrideProvider === 'object') {
+    if (overrideProvider.adapter) return overrideProvider;
+    if (typeof overrideProvider.generate === 'function') {
+      return { name: overrideProvider.name || 'mock', adapter: overrideProvider };
+    }
     return overrideProvider;
   }
   if (typeof overrideProvider === 'string') {
