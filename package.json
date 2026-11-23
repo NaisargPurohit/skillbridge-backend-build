@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "schema:check": "node scripts/schemaCheck.mjs",
-    "seed:large": "node scripts/seedLarge.mjs"
+    "seed:large": "node scripts/seedLarge.mjs",
+    "match:sensitivity": "node scripts/matchSensitivity.mjs"
   },
   "keywords": [
     "skillbridge",
@@ -44,6 +45,7 @@
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
     "eslint": "^10.13.0",
+    "fast-check": "^4.11.0",
     "jest": "^30.5.2",
     "mongodb-memory-server": "^11.3.0",
     "prettier": "^3.9.10",

@@ -51,6 +51,8 @@
 | 44     | Impact passport and verified work PDF                      | Done    | 2026-11-11 | feat(passport): impact passport and pdf                                                                                                                                 |
 | D1     | Schema contract and ER diagram                             | Done    | 2026-11-23 | docs(data): schema contract, er diagram and checker. Authored docs/DATA_CONTRACT.md, docs/ER.md, docs/schema.json, scripts/schemaCheck.mjs and tests/unit/schemaCheck.test.js. |
 | D3     | Realistic seed data generator                              | Done    | 2026-11-23 | feat(data): large reproducible seed generator. Built scripts/seedLarge.mjs, docs/SEED_DATA.md, and tests/unit/seedLarge.test.js using @faker-js/faker. |
+| A3     | Match engine validation and fairness check                 | Done    | 2026-11-23 | test(match): validation, sensitivity and fairness checks. Built fast-check property tests, 30 golden cases in docs/MATCH_GOLDEN.md, sensitivity analysis script scripts/matchSensitivity.mjs, docs/MATCH_VALIDATION.md, and tests/unit/matchValidation.test.js. |
+
 
 
 
