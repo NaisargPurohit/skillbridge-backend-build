@@ -14,6 +14,7 @@ import { ActivityDay } from '../../src/models/ActivityDay.js';
 import { signToken } from '../../src/services/authService.js';
 import { registerListeners } from '../../src/services/listeners/index.js';
 import { getStudentDashboard, getRequesterDashboard } from '../../src/services/dashboardService.js';
+import { istDateString } from '../../src/utils/time.js';
 
 describe('Integration: Dashboard Aggregate Endpoints (/api/dashboard)', () => {
   let mongoReplSet;
@@ -146,7 +147,7 @@ describe('Integration: Dashboard Aggregate Endpoints (/api/dashboard)', () => {
       const dueDateFar = new Date(now.getTime() + 15 * 24 * 60 * 60 * 1000); // 15 days
 
       // 1. Streak activity for Student A
-      const todayStr = now.toISOString().slice(0, 10);
+      const todayStr = istDateString(now);
       await ActivityDay.create({
         userId: studentA._id,
         date: todayStr,
