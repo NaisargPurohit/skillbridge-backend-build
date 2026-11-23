@@ -21,6 +21,7 @@
     "ai:report": "node scripts/aiReport.mjs",
     "db:backup": "node scripts/backup.mjs",
     "db:restore": "node scripts/restore.mjs",
+    "db:drill": "node scripts/restoreDrill.mjs",
     "migrate": "node scripts/migrate.mjs",
     "migrate:down": "node scripts/migrate.mjs --down",
     "embed:faq": "node scripts/buildEmbeddings.mjs"

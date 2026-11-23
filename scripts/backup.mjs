@@ -37,9 +37,6 @@ export const runBackup = async ({ outDir = BACKUPS_DIR } = {}) => {
   fs.mkdirSync(outDir, { recursive: true });
 
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const filename = `backup-${timestamp}.gz`;
-  const archivePath = path.join(outDir, filename);
-
   const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017/skillbridge';
   // Never log raw connection URI containing credentials
   const sanitizedUri = uri.replace(/\/\/([^:]+):([^@]+)@/, '//***:***@');
@@ -53,25 +50,34 @@ export const runBackup = async ({ outDir = BACKUPS_DIR } = {}) => {
     mongodumpAvailable = false;
   }
 
+  let finalPath = '';
+  let format = '';
+
   if (mongodumpAvailable) {
+    const filename = `backup-${timestamp}.gz`;
+    finalPath = path.join(outDir, filename);
+    format = 'gz';
     console.log(`[Backup] Using mongodump binary with gzip compression...`);
-    execSync(`mongodump --uri="${uri}" --archive="${archivePath}" --gzip`, {
+    execSync(`mongodump --uri="${uri}" --archive="${finalPath}" --gzip`, {
       stdio: 'inherit',
     });
   } else {
     console.log(`[Backup] mongodump binary not found. Falling back to native JSON collection export...`);
-    const jsonPath = path.join(outDir, `backup-${timestamp}.json`);
+    const filename = `backup-${timestamp}.json`;
+    finalPath = path.join(outDir, filename);
+    format = 'json';
     const collections = await mongoose.connection.db.collections();
     const dumpData = {};
 
     for (const col of collections) {
       const name = col.collectionName;
+      if (name.startsWith('system.')) continue;
       const docs = await col.find({}).toArray();
       dumpData[name] = docs;
     }
 
-    fs.writeFileSync(jsonPath, JSON.stringify(dumpData), 'utf-8');
-    console.log(`[Backup] Exported ${Object.keys(dumpData).length} collections to ${jsonPath}`);
+    fs.writeFileSync(finalPath, JSON.stringify(dumpData), 'utf-8');
+    console.log(`[Backup] Exported ${Object.keys(dumpData).length} collections to ${finalPath}`);
   }
 
   const pruned = pruneBackups(outDir, 7);
@@ -79,8 +85,8 @@ export const runBackup = async ({ outDir = BACKUPS_DIR } = {}) => {
     console.log(`[Backup] Pruned ${pruned.length} older backups, keeping 7 newest.`);
   }
 
-  console.log(`[Backup] Backup complete: ${archivePath}`);
-  return { success: true, timestamp, path: archivePath };
+  console.log(`[Backup] Backup complete: ${finalPath}`);
+  return { success: true, timestamp, path: finalPath, format };
 };
 
 if (process.argv[1] && process.argv[1].endsWith('backup.mjs')) {

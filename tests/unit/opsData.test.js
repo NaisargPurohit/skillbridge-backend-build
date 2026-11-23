@@ -3,7 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
-import { pruneBackups } from '../../scripts/backup.mjs';
+import { pruneBackups, runBackup } from '../../scripts/backup.mjs';
+import { runRestore } from '../../scripts/restore.mjs';
 import { runMigrations } from '../../scripts/migrate.mjs';
 import { Migration } from '../../src/models/Migration.js';
 
@@ -63,5 +64,47 @@ describe('Unit: Backup, Restore and Migrations (Prompt D4)', () => {
 
     const records = await Migration.find({});
     expect(records.length).toBe(0);
+  });
+
+  test('backup and restore in JSON fallback mode restores documents accurately and checks refusal', async () => {
+    // Populate test collection
+    const testCol = mongoose.connection.collection('scratch_items');
+    await testCol.deleteMany({});
+    await testCol.insertMany([
+      { title: 'Item 1', val: 100 },
+      { title: 'Item 2', val: 200 },
+      { title: 'Item 3', val: 300 },
+    ]);
+
+    const backupRes = await runBackup({ outDir: TEST_DIR });
+    expect(backupRes.success).toBe(true);
+    expect(backupRes.path.endsWith('.json') || backupRes.path.endsWith('.gz')).toBe(true);
+    expect(fs.existsSync(backupRes.path)).toBe(true);
+
+    const scratchDb = await MongoMemoryServer.create();
+    const scratchUri = scratchDb.getUri();
+
+    // Verify refusal to overwrite live URI without --yes
+    const prevUri = process.env.MONGODB_URI;
+    process.env.MONGODB_URI = scratchUri;
+    await expect(
+      runRestore({ archivePath: backupRes.path, targetUri: scratchUri, force: true, yes: false })
+    ).rejects.toThrow('Refusing to overwrite live database without explicit --yes confirmation flag.');
+    process.env.MONGODB_URI = prevUri;
+
+    // Successful restore with yes=true
+    const restoreRes = await runRestore({
+      archivePath: backupRes.path,
+      targetUri: scratchUri,
+      force: true,
+      yes: true,
+    });
+    expect(restoreRes.success).toBe(true);
+
+    const scratchConn = await mongoose.createConnection(scratchUri).asPromise();
+    const restoredCount = await scratchConn.collection('scratch_items').countDocuments();
+    expect(restoredCount).toBe(3);
+    await scratchConn.close();
+    await scratchDb.stop();
   });
 });

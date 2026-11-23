@@ -13,16 +13,24 @@ export const runRestore = async ({
   archivePath = null,
   targetUri = null,
   force = false,
+  yes = false,
   drop = true,
 } = {}) => {
   const env = process.env.NODE_ENV;
-  if (env === 'production' && !force) {
-    throw new Error('Refusing to restore into production database without explicit --force confirmation flag.');
-  }
-
   const destinationUri = targetUri || process.env.RESTORE_TARGET_URI || 'mongodb://localhost:27017/skillbridge_restore';
   const sanitizedUri = destinationUri.replace(/\/\/([^:]+):([^@]+)@/, '//***:***@');
   console.log(`[Restore] Restoring data into: ${sanitizedUri}`);
+
+  const isProdEnv = env === 'production';
+  const isProdDbName = /(?:^|\/)(?:prod|production)(?:[?\/]|$)/i.test(destinationUri);
+  if ((isProdEnv || isProdDbName) && !force) {
+    throw new Error('Refusing to restore into production database without explicit --force confirmation flag.');
+  }
+
+  const liveUri = process.env.MONGODB_URI;
+  if (liveUri && (destinationUri === liveUri || destinationUri === liveUri.replace(/\?.*/, '')) && !yes) {
+    throw new Error('Refusing to overwrite live database without explicit --yes confirmation flag.');
+  }
 
   let fileToRestore = archivePath;
   if (!fileToRestore) {
@@ -74,7 +82,7 @@ export const runRestore = async ({
           // Non-fatal if collection did not exist
         }
       }
-      if (docs.length > 0) {
+      if (Array.isArray(docs) && docs.length > 0) {
         await conn.collection(colName).insertMany(docs);
       }
     }
@@ -87,5 +95,6 @@ export const runRestore = async ({
 
 if (process.argv[1] && process.argv[1].endsWith('restore.mjs')) {
   const force = process.argv.includes('--force');
-  await runRestore({ force });
+  const yes = process.argv.includes('--yes');
+  await runRestore({ force, yes });
 }

@@ -27,6 +27,7 @@ export const runRestoreDrill = async () => {
     archivePath: backupRes.path,
     targetUri: destUri,
     force: true,
+    yes: true,
   });
 
   // 4. Verify integrity on restored scratch database
@@ -34,8 +35,9 @@ export const runRestoreDrill = async () => {
   await mongoose.connect(destUri);
   const integrityReport = await runChecks();
 
-  console.log(`[Drill] Integrity check report on restored database: ${integrityReport.status}`);
-  console.log(`[Drill] Found ${integrityReport.violations.length} violations.`);
+  const status = integrityReport.clean ? 'CLEAN' : 'VIOLATIONS_FOUND';
+  console.log(`[Drill] Integrity check report on restored database: ${status}`);
+  console.log(`[Drill] Errors: ${integrityReport.errorCount}, Warnings: ${integrityReport.warningCount}`);
 
   await mongoose.disconnect();
   await mongodSource.stop();
@@ -43,8 +45,9 @@ export const runRestoreDrill = async () => {
 
   return {
     success: true,
-    violationsCount: integrityReport.violations.length,
-    status: integrityReport.status,
+    status,
+    errorCount: integrityReport.errorCount,
+    warningCount: integrityReport.warningCount,
   };
 };
 
