@@ -1,6 +1,6 @@
 # SkillBridge Data Contract & Collection Specifications
 
-This document defines the authoritative schema contract for all 20 MongoDB collections in SkillBridge, detailing purpose, fields, constraints, indexing strategies, relationship semantics, read/write services, data retention policies, embedding versus referencing design decisions, and data volume projections.
+This document defines the authoritative schema contract for all 21 MongoDB collections in SkillBridge, detailing purpose, fields, constraints, indexing strategies, relationship semantics, read/write services, data retention policies, embedding versus referencing design decisions, and data volume projections.
 
 ---
 
@@ -484,6 +484,21 @@ MongoDB does not offer database-level foreign key constraints or cascading delet
 - **Writers**: `authService.js`.
 - **Readers**: `authService.js`.
 - **Retention**: Dynamic TTL expires upon `expiresAt` (typically 1 hour).
+
+### 2.21 Migration
+- **Purpose**: Tracks applied database migrations and schema evolution batches.
+- **Fields**:
+  - `_id`: ObjectId, required.
+  - `name`: String, required, unique, trimmed.
+  - `appliedAt`: Date, optional, default: Date.now.
+  - `batch`: Number, required, default: 1.
+  - `createdAt`, `updatedAt`: Date.
+- **Indexes**:
+  - `{ name: 1 }` [UNIQUE]: Prevents duplicate application of the same migration.
+- **Relationships**: Standalone system table.
+- **Writers**: `scripts/migrate.mjs`.
+- **Readers**: `scripts/migrate.mjs`.
+- **Retention**: Permanent (audit history of database schema changes).
 
 ---
 

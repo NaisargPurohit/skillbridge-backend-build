@@ -1,6 +1,6 @@
 # SkillBridge Entity-Relationship Diagram
 
-This diagram visualizes the 20 MongoDB collections and their domain relationships. In MongoDB, relationships are either embedded directly within parent documents or referenced via ObjectIds.
+This diagram visualizes the 21 MongoDB collections and their domain relationships. In MongoDB, relationships are either embedded directly within parent documents or referenced via ObjectIds.
 
 ## Entity-Relationship Diagram
 
@@ -39,6 +39,7 @@ erDiagram
     %% System singletons / audit
     EmailLog
     JobRun
+    Migration
 
     User {
         ObjectId _id PK
@@ -196,6 +197,15 @@ erDiagram
         string key UK
         date ranAt
     }
+
+    Migration {
+        ObjectId _id PK
+        string name UK
+        date appliedAt
+        number batch
+        date createdAt
+        date updatedAt
+    }
 ```
 
 ## Legend & Groupings
@@ -224,3 +234,4 @@ erDiagram
    - `ResetToken`: Time-bounded password recovery tokens (0s TTL).
    - `EmailLog`: Hashed transactional email delivery tracking (90-day TTL).
    - `JobRun`: Distributed cron execution logs and concurrency locking.
+   - `Migration`: Permanent database migration history and batch execution log.
