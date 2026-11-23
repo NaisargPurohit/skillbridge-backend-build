@@ -11,6 +11,7 @@ import { getBalance } from './ledgerService.js';
 import { isPremium } from './premiumService.js';
 import { generate } from './llm/llmClient.js';
 import faqPrompt from '../prompts/faqPrompt.js';
+import { getRetriever } from './retrieval/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -25,73 +26,16 @@ export const getFaqData = () => {
   return cachedFaq;
 };
 
-const STOP_WORDS = new Set([
-  'a', 'an', 'the', 'is', 'are', 'was', 'were', 'in', 'on', 'at', 'to', 'for',
-  'of', 'and', 'or', 'with', 'by', 'how', 'what', 'when', 'where', 'who', 'which',
-  'can', 'do', 'does', 'did', 'i', 'my', 'me', 'you', 'your', 'we', 'our', 'about',
-  'it', 'its', 'from', 'this', 'that', 'there',
-]);
-
-const tokenize = (text = '') => {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .split(/\s+/)
-    .filter((w) => w.length > 1 && !STOP_WORDS.has(w));
-};
-
 /**
  * Scores and retrieves top 4 FAQ entries based on keyword and word overlap.
+ * Delegated to the active retriever from src/services/retrieval/index.js.
  *
  * @param {string} message
+ * @param {number} [k=4]
  * @returns {Array<{ id: string, question: string, answer: string, keywords: string[], score: number }>}
  */
-export const retrieveFaq = (message = '') => {
-  const faqs = getFaqData();
-  const queryTokens = tokenize(message);
-  const msgLower = message.toLowerCase();
-
-  const scored = faqs.map((entry) => {
-    let score = 0;
-
-    // Keyword matching
-    if (Array.isArray(entry.keywords)) {
-      for (const kw of entry.keywords) {
-        const kwLower = kw.toLowerCase().trim();
-        if (kwLower.includes(' ')) {
-          if (msgLower.includes(kwLower)) {
-            score += 5;
-          }
-        } else if (queryTokens.includes(kwLower)) {
-          score += 5;
-        }
-      }
-    }
-
-    // Question word overlap
-    const questionTokens = tokenize(entry.question);
-    for (const token of questionTokens) {
-      if (queryTokens.includes(token)) {
-        score += 3;
-      }
-    }
-
-    // Answer word overlap
-    const answerTokens = tokenize(entry.answer);
-    for (const token of queryTokens) {
-      if (answerTokens.includes(token)) {
-        score += 1;
-      }
-    }
-
-    return {
-      ...entry,
-      score,
-    };
-  });
-
-  scored.sort((a, b) => b.score - a.score);
-  return scored.slice(0, 4);
+export const retrieveFaq = (message = '', k = 4) => {
+  return getRetriever().retrieve(message, k);
 };
 
 /**

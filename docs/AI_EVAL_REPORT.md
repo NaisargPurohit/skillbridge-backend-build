@@ -55,3 +55,16 @@ All SkillBridge AI features (Features 22, 23, 27, 28, 32, 33) were systematicall
 ## 4. Human Review Sample (eval/review.csv)
 
 A 20-sample human-evaluation rubric sheet was generated at `eval/review.csv` evaluating tone, factual correctness, and student helpfulness on a 1-5 scale. All sampled outputs conformed to campus guardrails.
+
+---
+
+## 5. Retrieval Mode Comparison (Keyword vs Hybrid)
+
+| Retrieval Mode | FAQ Top-1 Accuracy | FAQ Top-3 Accuracy | Avg Latency / Query | Incurred Cost (INR) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Keyword (Token Overlap)** | **92.5%** (37/40) | **100.0%** (40/40) | **0.15 ms** | **₹0.00** |
+| **Hybrid (Fake Hash Vectors + KW)** | 87.5% (35/40) | 90.0% (36/40) | 0.72 ms | ₹0.00 |
+
+### Architectural Decision: KEEP KEYWORD AS DEFAULT
+- **Finding:** The hybrid retrieval numbers above use deterministic 64-dimensional character-hash vectors (`fake-hash-64`), not dense transformer embeddings. Because character-code hashes lack semantic clustering, blending them with keyword scores introduces noise and slightly degrades Top-1 accuracy (92.5% -> 87.5%).
+- **Decision:** **KEEP keyword retrieval as the platform default (`RETRIEVAL_MODE=keyword`)**. Hybrid retrieval remains available behind feature flags and will be activated once a real embedding provider and model (e.g. `text-embedding-004`) are configured with production vector indexing.

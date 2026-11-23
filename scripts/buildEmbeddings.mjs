@@ -25,9 +25,17 @@ export const buildFaqEmbeddings = () => {
   }
 
   const outPath = path.resolve(ROOT, 'src/knowledge/faq.vectors.json');
-  fs.writeFileSync(outPath, JSON.stringify(vectorEntries, null, 2), 'utf-8');
+  const payload = {
+    _metadata: {
+      model: 'fake-hash-64',
+      date: new Date().toISOString().slice(0, 10),
+      description: 'Deterministic fake hash vectors for tests only',
+    },
+    vectors: vectorEntries,
+  };
+  fs.writeFileSync(outPath, JSON.stringify(payload, null, 2), 'utf-8');
   console.log(`[Embeddings] Successfully generated vectors for ${vectorEntries.length} FAQ entries at ${outPath}`);
-  return vectorEntries;
+  return payload;
 };
 
 if (process.argv[1] && process.argv[1].endsWith('buildEmbeddings.mjs')) {
