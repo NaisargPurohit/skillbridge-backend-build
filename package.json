@@ -17,7 +17,8 @@
     "integrity": "node scripts/integrityCheck.mjs",
     "index:audit": "node scripts/indexAudit.mjs",
     "eval": "node eval/run.mjs",
-    "eval:live": "node eval/run.mjs --live"
+    "eval:live": "node eval/run.mjs --live",
+    "ai:report": "node scripts/aiReport.mjs"
   },
   "keywords": [
     "skillbridge",

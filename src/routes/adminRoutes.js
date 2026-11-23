@@ -10,7 +10,7 @@ import {
   listLlmUsageQuerySchema,
 } from '../validators/reportValidators.js';
 import { listReports, actionReport } from '../controllers/reportController.js';
-import { getAuditLogs, getAdminStats, getLlmUsageStats } from '../controllers/adminController.js';
+import { getAuditLogs, getAdminStats, getLlmUsageStats, getAiReport } from '../controllers/adminController.js';
 
 const router = express.Router();
 
@@ -72,6 +72,14 @@ router.get(
   requireRole('moderator'),
   validate(listLlmUsageQuerySchema, 'query'),
   getLlmUsageStats
+);
+
+// Moderator AI Report route
+router.get(
+  '/ai-report',
+  authenticate,
+  requireRole('moderator'),
+  getAiReport
 );
 
 // Moderator data integrity health signal route

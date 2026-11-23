@@ -56,6 +56,7 @@
 | D2     | Index and query audit                                      | Done    | 2026-11-23 | perf(data): index audit and fixes. Built scripts/indexAudit.mjs, docs/INDEX_AUDIT.md, and tests/unit/indexAudit.test.js proving 0 COLLSCAN queries across 25 critical query patterns. |
 | A1     | AI evaluation harness                                      | Done    | 2026-11-23 | test(ai): evaluation harness and report. Built eval/datasets/ (chatbot, proposal, scopecard, resume, roadmap), eval/thresholds.json, eval/run.mjs (npm run eval / eval:live), docs/AI_EVAL_REPORT.md, eval/review.csv, and tests/unit/evalHarness.test.js. |
 | A2     | Prompt-injection and safety suite                          | Done    | 2026-11-23 | test(ai): injection and safety suite. Built tests/security/ai/attacks.json (42 red-team attack vectors across 10 categories), tests/security/ai/safetySuite.test.js, and docs/AI_SAFETY_REPORT.md. |
+| A6     | AI cost and quality report                                 | Done    | 2026-11-23 | feat(ai): cost and quality report. Built scripts/aiReport.mjs (npm run ai:report), GET /api/admin/ai-report (JSON & CSV), docs/AI_COST_QUALITY.md, and tests/unit/aiReport.test.js. |
 
 
 
