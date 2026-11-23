@@ -377,6 +377,9 @@ function generateReportMarkdown(run) {
   const m = run.metrics;
   return `# SkillBridge AI Feature Evaluation Report
 
+> **Notice on Evaluation Origin:**  
+> Refusal and injection defense metrics passing through text generation use the mock provider's deterministic rules for automated CI stability. Retrieval algorithms (keyword and hybrid), deterministic pre-/post-guards (skill validation, format checks, number set equality, fact checks), and schema validators are completely real and deterministic.
+
 **Evaluation Date:** ${run.date}  
 **Provider:** ${run.provider}  
 **Model:** ${run.model}  

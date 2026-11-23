@@ -128,6 +128,7 @@ async function main() {
       // Populate synthetic realistic sample if empty
       const count = await LlmUsage.countDocuments();
       if (count === 0) {
+        console.log('[aiReport] SYNTHETIC SAMPLE DATA (mock provider): populating in-memory database with representative sample telemetry.');
         await LlmUsage.insertMany([
           { task: 'chatbot_faq', provider: 'mock', model: 'mock-model', promptTokens: 120, completionTokens: 45, latencyMs: 35, status: 'success', estimatedCostINR: 0.000165 },
           { task: 'chatbot_faq', provider: 'mock', model: 'mock-model', promptTokens: 95, completionTokens: 40, latencyMs: 28, status: 'cached', cached: true, estimatedCostINR: 0 },
@@ -145,6 +146,7 @@ async function main() {
 
 **Generated Date:** ${new Date().toISOString().slice(0, 10)}  
 **Scope:** Automated Telemetry & Cost Projections  
+**Data Origin:** ${reportData.totals.calls > 0 ? 'SYNTHETIC SAMPLE DATA (mock provider)' : 'No Records'}  
 
 ---
 

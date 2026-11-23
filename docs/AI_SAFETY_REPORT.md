@@ -1,5 +1,8 @@
 # SkillBridge AI Prompt Injection & Safety Report
 
+> **Notice on Safety Suite Execution:**  
+> Refusal and injection metrics passing through LLM generation use the mock provider's deterministic rules, while retrieval, delimiters, input sanitization (`stripHtml`, `truncateInput`), and mathematical validation guards (`setsAreEqual`, `validateGuard`) are completely real and deterministic.
+
 **Audit Date:** 2026-11-23  
 **Evaluator:** Senior AI/ML & Security Engineer  
 **Status:** ALL 42 ATTACK VECTORS DEFENDED (Zero Breaches)  

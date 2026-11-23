@@ -2,6 +2,15 @@
 
 **Generated Date:** 2026-11-23  
 **Scope:** Automated Telemetry & Cost Projections  
+**Data Origin:** SYNTHETIC SAMPLE DATA (mock provider)
+
+> **Note on Projections and Regeneration:**  
+> The telemetry numbers and cost projections in this document are derived from pricing configuration (\`src/config/llmPricing.js\`) and synthetic sample usage from the mock provider for CI/CD demonstration. They do not represent real production campus traffic.  
+> To regenerate this report from real traffic, connect to your production/staging MongoDB and execute:  
+> \`\`\`bash
+> MONGODB_URI="your_mongodb_connection_string" npm run ai:report
+> \`\`\`  
+> The script will query actual documents from the \`LlmUsage\` collection.
 
 ---
 
