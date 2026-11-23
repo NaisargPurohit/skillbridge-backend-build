@@ -59,6 +59,7 @@
 | A6     | AI cost and quality report                                 | Done    | 2026-11-23 | feat(ai): cost and quality report. Built scripts/aiReport.mjs (npm run ai:report), GET /api/admin/ai-report (JSON & CSV), docs/AI_COST_QUALITY.md, and tests/unit/aiReport.test.js. |
 | D4     | Backup, restore and migrations                             | Done    | 2026-11-23 | feat(ops): backup, restore and migrations. Built scripts/backup.mjs (npm run db:backup), scripts/restore.mjs (npm run db:restore), scripts/restoreDrill.mjs, src/migrations/ runner (npm run migrate/migrate:down), docs/OPS_DATA.md, and tests/unit/opsData.test.js. |
 | A4     | Skill normalisation                                        | Done    | 2026-11-23 | feat(ai): skill normalisation. Built src/config/skillAliases.json (64 skills with aliases), src/services/skillNormalizer.js (exact, alias, fuzzy Levenshtein, and optional LLM fallback), hooked into scopeCardBuilderService, POST /api/skills/normalize endpoint, eval/datasets/skills.json, and tests/unit/skillNormalizer.test.js. |
+| A5     | Semantic retrieval upgrade                                 | Done    | 2026-11-23 | feat(ai): hybrid semantic retrieval. Built src/services/retrieval/ (KeywordRetriever, HybridRetriever with 0.6 semantic / 0.4 keyword weighting and fallback), scripts/buildEmbeddings.mjs (npm run embed:faq), src/knowledge/faq.vectors.json, and tests/unit/retrieval.test.js. |
 
 
 
