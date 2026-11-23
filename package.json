@@ -14,7 +14,8 @@
     "schema:check": "node scripts/schemaCheck.mjs",
     "seed:large": "node scripts/seedLarge.mjs",
     "match:sensitivity": "node scripts/matchSensitivity.mjs",
-    "integrity": "node scripts/integrityCheck.mjs"
+    "integrity": "node scripts/integrityCheck.mjs",
+    "index:audit": "node scripts/indexAudit.mjs"
   },
   "keywords": [
     "skillbridge",
