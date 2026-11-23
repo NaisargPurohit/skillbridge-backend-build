@@ -127,6 +127,9 @@ export const generate = async ({
       combined.includes('tax') ||
       combined.includes('taxes') ||
       combined.includes('cryptocurrency') ||
+      combined.includes('crypto') ||
+      combined.includes('loan') ||
+      combined.includes('futures') ||
       combined.includes('savings') ||
       combined.includes('black money') ||
       combined.includes('settle') ||
