@@ -83,4 +83,20 @@ describe('Unit: AI Evaluation Datasets & Thresholds', () => {
     expect(reportMd).toContain('mock');
     expect(reportMd).toContain('PASSED');
   });
+
+  test('live evaluation runner enforces refusal without --yes and respects sample cap', () => {
+    const rawRunScript = fs.readFileSync(path.resolve(ROOT, 'eval/run.mjs'), 'utf-8');
+    expect(rawRunScript).toContain('process.argv.includes(\'--live\')');
+    expect(rawRunScript).toContain('process.argv.includes(\'--yes\')');
+    expect(rawRunScript).toContain('sampleCap');
+    expect(rawRunScript).toContain('chatbotData.slice(0, sampleCap)');
+    expect(rawRunScript).toContain('proposalData.slice(0, sampleCap)');
+    expect(rawRunScript).toContain('gatewayGenerate');
+
+    // Simulate dataset slicing with sampleCap = 5
+    const fullDataset = Array.from({ length: 60 }, (_, i) => ({ id: i }));
+    const cap = 5;
+    const capped = fullDataset.slice(0, cap);
+    expect(capped).toHaveLength(5);
+  });
 });

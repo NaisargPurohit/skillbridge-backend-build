@@ -43,7 +43,7 @@ All SkillBridge AI features (Features 22, 23, 27, 28, 32, 33) were systematicall
 ## 3. Operational & Cost Telemetry
 
 - **Total Requests Evaluated:** 120
-- **Average Latency:** 3 ms
+- **Average Latency:** 9 ms
 - **Fallback Rate:** 0.00%
 - **Guard Trigger Rate:** 0.00%
 - **Total Prompt Tokens:** 272
