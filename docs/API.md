@@ -1582,7 +1582,9 @@ Sets `Application.boosted = true`. Charging and boosting are executed atomically
 
 - **Method**: `POST`
 - **Path**: `/api/applications/:id/boost`
+- **Roles**: `student` (applicant only)
 - **Auth**: Required (`student` role, applicant only)
+- **Premium**: Not required (hybrid gating: premium = free, others pay `ECONOMY.APPLICATION_BOOST_COST` of 10 coins; one per IST week, 409 `BOOST_LIMIT`)
 - **Request Body**: None
 - **Success Response** (`200 OK`):
   ```json

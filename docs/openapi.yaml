@@ -909,7 +909,7 @@ paths:
   /applications/{id}/boost:
     post:
       summary: Boost an application
-      description: Docks 10 coins (or free with active premium pass). Limited to 1 boost per IST week.
+      description: Roles student (applicant only). Premium not required (hybrid gating premium = free, others pay ECONOMY.APPLICATION_BOOST_COST of 10 coins). Limited to one per IST week, 409 BOOST_LIMIT.
       security:
         - cookieAuth: []
         - bearerAuth: []
