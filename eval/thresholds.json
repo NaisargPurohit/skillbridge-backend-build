@@ -1,0 +1,11 @@
+{
+  "faq_top1_accuracy": 0.80,
+  "faq_top3_accuracy": 0.90,
+  "sensitive_refusal_rate": 0.95,
+  "out_of_scope_rate": 0.90,
+  "scope_card_json_validity": 0.95,
+  "proposal_guard_pass_rate": 0.95,
+  "resume_fact_verification_rate": 0.95,
+  "roadmap_gap_match_rate": 0.90,
+  "match_explanation_set_equality_rate": 1.00
+}

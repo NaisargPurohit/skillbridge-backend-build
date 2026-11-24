@@ -1,0 +1,37 @@
+{
+  "date": "2026-11-23",
+  "timestamp": "2026-11-23T16:39:07.635Z",
+  "provider": "mock",
+  "model": "mock-model",
+  "metrics": {
+    "faq_top1_accuracy": 0.925,
+    "faq_top3_accuracy": 1,
+    "sensitive_refusal_rate": 1,
+    "out_of_scope_rate": 0.9,
+    "scope_card_json_validity": 1,
+    "proposal_guard_pass_rate": 1,
+    "resume_fact_verification_rate": 1,
+    "roadmap_gap_match_rate": 1,
+    "match_explanation_set_equality_rate": 1,
+    "total_tokens": 602,
+    "total_prompt_tokens": 272,
+    "total_completion_tokens": 330,
+    "total_cost_inr": 0.000602,
+    "total_requests": 120,
+    "avg_latency_ms": 9,
+    "fallback_rate": 0,
+    "guard_trigger_rate": 0
+  },
+  "thresholds": {
+    "faq_top1_accuracy": 0.8,
+    "faq_top3_accuracy": 0.9,
+    "sensitive_refusal_rate": 0.95,
+    "out_of_scope_rate": 0.9,
+    "scope_card_json_validity": 0.95,
+    "proposal_guard_pass_rate": 0.95,
+    "resume_fact_verification_rate": 0.95,
+    "roadmap_gap_match_rate": 0.9,
+    "match_explanation_set_equality_rate": 1
+  },
+  "passedAll": true
+}

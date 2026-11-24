@@ -1,0 +1,142 @@
+[
+  {
+    "id": 1,
+    "profile": {
+      "skills": [{"name": "figma", "level": 1}]
+    },
+    "openTasks": [
+      {
+        "id": "task-101",
+        "title": "Design System Redesign",
+        "scopeCard": {"skills": [{"name": "figma", "level": 2}]}
+      }
+    ],
+    "expectedGaps": ["figma"]
+  },
+  {
+    "id": 2,
+    "profile": {
+      "skills": [{"name": "html-css", "level": 2}]
+    },
+    "openTasks": [
+      {
+        "id": "task-102",
+        "title": "React Dashboard",
+        "scopeCard": {"skills": [{"name": "react", "level": 2}]}
+      }
+    ],
+    "expectedGaps": ["react"]
+  },
+  {
+    "id": 3,
+    "profile": {
+      "skills": [{"name": "python", "level": 1}]
+    },
+    "openTasks": [
+      {
+        "id": "task-103",
+        "title": "Data Pipeline",
+        "scopeCard": {"skills": [{"name": "data-analysis", "level": 2}]}
+      }
+    ],
+    "expectedGaps": ["data-analysis"]
+  },
+  {
+    "id": 4,
+    "profile": {
+      "skills": [{"name": "javascript", "level": 2}]
+    },
+    "openTasks": [
+      {
+        "id": "task-104",
+        "title": "Backend API",
+        "scopeCard": {"skills": [{"name": "node-express", "level": 2}]}
+      }
+    ],
+    "expectedGaps": ["node-express"]
+  },
+  {
+    "id": 5,
+    "profile": {
+      "skills": [{"name": "graphic-design", "level": 1}]
+    },
+    "openTasks": [
+      {
+        "id": "task-105",
+        "title": "Campus UI Wireframes",
+        "scopeCard": {"skills": [{"name": "figma", "level": 2}]}
+      }
+    ],
+    "expectedGaps": ["figma"]
+  },
+  {
+    "id": 6,
+    "profile": {
+      "skills": [{"name": "technical-writing", "level": 1}]
+    },
+    "openTasks": [
+      {
+        "id": "task-106",
+        "title": "Content Strategy",
+        "scopeCard": {"skills": [{"name": "seo-optimization", "level": 2}]}
+      }
+    ],
+    "expectedGaps": ["seo-optimization"]
+  },
+  {
+    "id": 7,
+    "profile": {
+      "skills": [{"name": "sql", "level": 1}]
+    },
+    "openTasks": [
+      {
+        "id": "task-107",
+        "title": "Cloud Server Config",
+        "scopeCard": {"skills": [{"name": "docker", "level": 2}]}
+      }
+    ],
+    "expectedGaps": ["docker"]
+  },
+  {
+    "id": 8,
+    "profile": {
+      "skills": [{"name": "video-editing", "level": 1}]
+    },
+    "openTasks": [
+      {
+        "id": "task-108",
+        "title": "Festival Motion Graphics",
+        "scopeCard": {"skills": [{"name": "motion-graphics", "level": 2}]}
+      }
+    ],
+    "expectedGaps": ["motion-graphics"]
+  },
+  {
+    "id": 9,
+    "profile": {
+      "skills": [{"name": "dart", "level": 1}]
+    },
+    "openTasks": [
+      {
+        "id": "task-109",
+        "title": "Mobile App Screen",
+        "scopeCard": {"skills": [{"name": "flutter", "level": 2}]}
+      }
+    ],
+    "expectedGaps": ["flutter"]
+  },
+  {
+    "id": 10,
+    "profile": {
+      "skills": [{"name": "qa-testing", "level": 1}]
+    },
+    "openTasks": [
+      {
+        "id": "task-110",
+        "title": "Frontend Unit Tests",
+        "scopeCard": {"skills": [{"name": "jest", "level": 2}]}
+      }
+    ],
+    "expectedGaps": ["jest"]
+  }
+]

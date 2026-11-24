@@ -838,6 +838,47 @@
       }
     ]
   },
+  "Migration": {
+    "collection": "migrations",
+    "fields": {
+      "name": {
+        "type": "String",
+        "required": true
+      },
+      "appliedAt": {
+        "type": "Date",
+        "required": false
+      },
+      "batch": {
+        "type": "Number",
+        "required": true,
+        "default": 1
+      },
+      "_id": {
+        "type": "ObjectId",
+        "required": false
+      },
+      "createdAt": {
+        "type": "Date",
+        "required": false
+      },
+      "updatedAt": {
+        "type": "Date",
+        "required": false
+      }
+    },
+    "indexes": [
+      {
+        "keys": {
+          "name": 1
+        },
+        "options": {
+          "unique": true,
+          "background": true
+        }
+      }
+    ]
+  },
   "Notification": {
     "collection": "notifications",
     "fields": {

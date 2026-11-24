@@ -727,6 +727,39 @@ Retrieves the controlled skills vocabulary across 8 categories with optional aut
 
 ---
 
+### 16.1. Normalize Skill String
+Normalizes arbitrary user skill inputs (e.g., typos, aliases) into approved canonical skill vocabulary slugs using exact, alias, and fuzzy distance matching.
+
+- **Method**: `POST`
+- **Path**: `/api/skills/normalize`
+- **Auth**: Required (`authenticate`, rate-limited via `aiLimiter`)
+- **Headers**:
+  - `Authorization: Bearer <token>` or session cookie
+  - `Content-Type: application/json`
+- **Request Body**:
+  ```json
+  {
+    "skill": "react development"
+  }
+  ```
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "normalized": "react",
+      "strategy": "alias",
+      "confidence": 0.95
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Skill string missing or exceeds 100 characters.
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `429 RATE_LIMITED`: AI rate limit exceeded.
+
+---
+
 ### 17. Get My Student Profile
 Retrieves the authenticated student's full profile including email, skills, links, and completeness award status.
 
@@ -2314,6 +2347,84 @@ Retrieves platform-wide AI/LLM metrics, token usage, costs in INR, failure rates
 - **Errors**:
   - `401 UNAUTHORIZED`: Authentication required.
   - `403 FORBIDDEN`: Requires moderator role.
+
+---
+
+### 46.2. Get Data Integrity Health Signal
+Runs automated data integrity invariants across referential relations, project status state machines, ledger sums, and TTL indexes, returning a comprehensive system health report.
+
+- **Method**: `GET`
+- **Path**: `/api/admin/integrity`
+- **Auth**: Required (`authenticate`, `requireRole('moderator')`)
+- **Success Response** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "timestamp": "2026-11-23T12:00:00.000Z",
+      "clean": true,
+      "errorCount": 0,
+      "warningCount": 0,
+      "checks": [
+        {
+          "name": "referential_integrity",
+          "severity": "error",
+          "count": 0,
+          "violations": []
+        }
+      ]
+    }
+  }
+  ```
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Moderator role required.
+
+---
+
+### 46.3. Get AI Cost and Quality Report
+Retrieves platform-wide AI operational telemetry, token consumption volume, incurred cost in INR, cache hit rates, latency percentiles, and campus scale budget projections in JSON or CSV format.
+
+- **Method**: `GET`
+- **Path**: `/api/admin/ai-report?from={isoDate}&to={isoDate}&format={json|csv}`
+- **Auth**: Required (`authenticate`, `requireRole('moderator')`)
+- **Query Parameters**:
+  - `from` (optional): ISO 8601 start date.
+  - `to` (optional): ISO 8601 end date.
+  - `format` (optional): Output format (`json` default, or `csv`).
+- **Success Response** (`200 OK` - JSON):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "period": { "from": "all-time", "to": "latest" },
+      "totals": {
+        "calls": 120,
+        "promptTokens": 15000,
+        "completionTokens": 5000,
+        "totalTokens": 20000,
+        "costINR": 0.05,
+        "cacheHitRate": 0.15,
+        "failureRate": 0.0,
+        "refusalRate": 0.0
+      },
+      "latency": { "p50": 35, "p95": 110 },
+      "byFeature": {},
+      "byModel": {},
+      "costProjections": {
+        "users_100": 0.40,
+        "users_500": 1.98,
+        "users_1000": 3.96,
+        "budget_limit_inr": 5000
+      }
+    }
+  }
+  ```
+- **Success Response** (`200 OK` - CSV):
+  Returns `text/csv` attachment with header `section,metric,value`.
+- **Errors**:
+  - `401 UNAUTHORIZED`: Authentication required.
+  - `403 FORBIDDEN`: Moderator role required.
 
 ---
 

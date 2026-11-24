@@ -1,0 +1,322 @@
+[
+  {
+    "id": 1,
+    "profile": {
+      "name": "Aarav Sharma",
+      "skills": [{"name": "figma", "level": 2}, {"name": "ui-ux-design", "level": 2}],
+      "weeklyHours": 10
+    },
+    "project": {
+      "title": "Campus App Design",
+      "scopeCard": {
+        "title": "Campus App Design",
+        "skills": [{"name": "figma", "level": 2, "weight": 2}],
+        "effortHours": 8
+      }
+    }
+  },
+  {
+    "id": 2,
+    "profile": {
+      "name": "Priya Patel",
+      "skills": [{"name": "react", "level": 3}, {"name": "javascript", "level": 3}],
+      "weeklyHours": 15
+    },
+    "project": {
+      "title": "Student Portal Frontend",
+      "scopeCard": {
+        "title": "Student Portal Frontend",
+        "skills": [{"name": "react", "level": 2, "weight": 2}, {"name": "javascript", "level": 2, "weight": 1}],
+        "effortHours": 12
+      }
+    }
+  },
+  {
+    "id": 3,
+    "profile": {
+      "name": "Rohan Iyer",
+      "skills": [{"name": "python", "level": 3}, {"name": "data-analysis", "level": 2}],
+      "weeklyHours": 10
+    },
+    "project": {
+      "title": "Attendance Data Scripting",
+      "scopeCard": {
+        "title": "Attendance Data Scripting",
+        "skills": [{"name": "python", "level": 2, "weight": 2}],
+        "effortHours": 10
+      }
+    }
+  },
+  {
+    "id": 4,
+    "profile": {
+      "name": "Ananya Sen",
+      "skills": [{"name": "technical-writing", "level": 3}, {"name": "content-writing", "level": 3}],
+      "weeklyHours": 8
+    },
+    "project": {
+      "title": "Campus Newsletter Writing",
+      "scopeCard": {
+        "title": "Campus Newsletter Writing",
+        "skills": [{"name": "technical-writing", "level": 2, "weight": 1}],
+        "effortHours": 6
+      }
+    }
+  },
+  {
+    "id": 5,
+    "profile": {
+      "name": "Vikram Singh",
+      "skills": [{"name": "node-express", "level": 3}, {"name": "mongodb", "level": 2}],
+      "weeklyHours": 20
+    },
+    "project": {
+      "title": "REST API Development",
+      "scopeCard": {
+        "title": "REST API Development",
+        "skills": [{"name": "node-express", "level": 2, "weight": 2}],
+        "effortHours": 15
+      }
+    }
+  },
+  {
+    "id": 6,
+    "profile": {
+      "name": "Neha Joshi",
+      "skills": [{"name": "graphic-design", "level": 2}, {"name": "canva", "level": 3}],
+      "weeklyHours": 10
+    },
+    "project": {
+      "title": "Fest Poster Creation",
+      "scopeCard": {
+        "title": "Fest Poster Creation",
+        "skills": [{"name": "graphic-design", "level": 2, "weight": 2}],
+        "effortHours": 5
+      }
+    }
+  },
+  {
+    "id": 7,
+    "profile": {
+      "name": "Karan Malhotra",
+      "skills": [{"name": "html-css", "level": 3}, {"name": "responsive-design", "level": 2}],
+      "weeklyHours": 12
+    },
+    "project": {
+      "title": "Landing Page HTML/CSS",
+      "scopeCard": {
+        "title": "Landing Page HTML/CSS",
+        "skills": [{"name": "html-css", "level": 2, "weight": 2}],
+        "effortHours": 10
+      }
+    }
+  },
+  {
+    "id": 8,
+    "profile": {
+      "name": "Divya Rao",
+      "skills": [{"name": "social-media-management", "level": 3}, {"name": "marketing-strategy", "level": 2}],
+      "weeklyHours": 10
+    },
+    "project": {
+      "title": "Club Instagram Campaign",
+      "scopeCard": {
+        "title": "Club Instagram Campaign",
+        "skills": [{"name": "social-media-management", "level": 2, "weight": 2}],
+        "effortHours": 8
+      }
+    }
+  },
+  {
+    "id": 9,
+    "profile": {
+      "name": "Siddharth Nair",
+      "skills": [{"name": "sql", "level": 3}, {"name": "postgresql", "level": 2}],
+      "weeklyHours": 14
+    },
+    "project": {
+      "title": "Database Schema Audit",
+      "scopeCard": {
+        "title": "Database Schema Audit",
+        "skills": [{"name": "sql", "level": 2, "weight": 2}],
+        "effortHours": 10
+      }
+    }
+  },
+  {
+    "id": 10,
+    "profile": {
+      "name": "Aditi Verma",
+      "skills": [{"name": "video-editing", "level": 3}, {"name": "motion-graphics", "level": 2}],
+      "weeklyHours": 15
+    },
+    "project": {
+      "title": "Event Highlight Video",
+      "scopeCard": {
+        "title": "Event Highlight Video",
+        "skills": [{"name": "video-editing", "level": 2, "weight": 2}],
+        "effortHours": 12
+      }
+    }
+  },
+  {
+    "id": 11,
+    "profile": {
+      "name": "Meera Menon",
+      "skills": [{"name": "figma", "level": 3}, {"name": "wireframing", "level": 3}],
+      "weeklyHours": 12
+    },
+    "project": {
+      "title": "Library Kiosk Prototype",
+      "scopeCard": {
+        "title": "Library Kiosk Prototype",
+        "skills": [{"name": "figma", "level": 2, "weight": 2}],
+        "effortHours": 8
+      }
+    }
+  },
+  {
+    "id": 12,
+    "profile": {
+      "name": "Aditya Kulkarni",
+      "skills": [{"name": "typescript", "level": 2}, {"name": "react", "level": 2}],
+      "weeklyHours": 15
+    },
+    "project": {
+      "title": "Club Directory Web App",
+      "scopeCard": {
+        "title": "Club Directory Web App",
+        "skills": [{"name": "typescript", "level": 2, "weight": 2}],
+        "effortHours": 14
+      }
+    }
+  },
+  {
+    "id": 13,
+    "profile": {
+      "name": "Tanvi Gupta",
+      "skills": [{"name": "copywriting", "level": 3}, {"name": "proofreading", "level": 3}],
+      "weeklyHours": 8
+    },
+    "project": {
+      "title": "Annual Magazine Editing",
+      "scopeCard": {
+        "title": "Annual Magazine Editing",
+        "skills": [{"name": "copywriting", "level": 2, "weight": 2}],
+        "effortHours": 6
+      }
+    }
+  },
+  {
+    "id": 14,
+    "profile": {
+      "name": "Harsh Vardhan",
+      "skills": [{"name": "docker", "level": 2}, {"name": "linux-basics", "level": 3}],
+      "weeklyHours": 10
+    },
+    "project": {
+      "title": "Lab Server Setup",
+      "scopeCard": {
+        "title": "Lab Server Setup",
+        "skills": [{"name": "linux-basics", "level": 2, "weight": 2}],
+        "effortHours": 8
+      }
+    }
+  },
+  {
+    "id": 15,
+    "profile": {
+      "name": "Simran Kaur",
+      "skills": [{"name": "presentation-design", "level": 3}, {"name": "powerpoint", "level": 3}],
+      "weeklyHours": 10
+    },
+    "project": {
+      "title": "Sponsorship Pitch Deck",
+      "scopeCard": {
+        "title": "Sponsorship Pitch Deck",
+        "skills": [{"name": "presentation-design", "level": 2, "weight": 2}],
+        "effortHours": 6
+      }
+    }
+  },
+  {
+    "id": 16,
+    "profile": {
+      "name": "Aryan Deshmukh",
+      "skills": [{"name": "flutter", "level": 2}, {"name": "dart", "level": 2}],
+      "weeklyHours": 16
+    },
+    "project": {
+      "title": "Campus Ride Sharing UI",
+      "scopeCard": {
+        "title": "Campus Ride Sharing UI",
+        "skills": [{"name": "flutter", "level": 2, "weight": 2}],
+        "effortHours": 15
+      }
+    }
+  },
+  {
+    "id": 17,
+    "profile": {
+      "name": "Ishita Roy",
+      "skills": [{"name": "data-visualization", "level": 2}, {"name": "tableau", "level": 2}],
+      "weeklyHours": 10
+    },
+    "project": {
+      "title": "Alumni Survey Visuals",
+      "scopeCard": {
+        "title": "Alumni Survey Visuals",
+        "skills": [{"name": "data-visualization", "level": 2, "weight": 2}],
+        "effortHours": 8
+      }
+    }
+  },
+  {
+    "id": 18,
+    "profile": {
+      "name": "Manish Pandey",
+      "skills": [{"name": "qa-testing", "level": 2}, {"name": "jest", "level": 2}],
+      "weeklyHours": 12
+    },
+    "project": {
+      "title": "Frontend Regression Testing",
+      "scopeCard": {
+        "title": "Frontend Regression Testing",
+        "skills": [{"name": "qa-testing", "level": 2, "weight": 2}],
+        "effortHours": 10
+      }
+    }
+  },
+  {
+    "id": 19,
+    "profile": {
+      "name": "Kavya Bhat",
+      "skills": [{"name": "seo-optimization", "level": 2}, {"name": "content-writing", "level": 2}],
+      "weeklyHours": 8
+    },
+    "project": {
+      "title": "Placement Cell Blog SEO",
+      "scopeCard": {
+        "title": "Placement Cell Blog SEO",
+        "skills": [{"name": "seo-optimization", "level": 2, "weight": 2}],
+        "effortHours": 6
+      }
+    }
+  },
+  {
+    "id": 20,
+    "profile": {
+      "name": "Gaurav Agarwal",
+      "skills": [{"name": "cybersecurity-basics", "level": 2}, {"name": "network-security", "level": 2}],
+      "weeklyHours": 10
+    },
+    "project": {
+      "title": "Wifi Security Checklist",
+      "scopeCard": {
+        "title": "Wifi Security Checklist",
+        "skills": [{"name": "cybersecurity-basics", "level": 2, "weight": 2}],
+        "effortHours": 6
+      }
+    }
+  }
+]

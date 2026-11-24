@@ -324,6 +324,48 @@ paths:
         '200':
           description: LLM usage metrics, costs, and token breakdowns
 
+  /admin/ai-report:
+    get:
+      summary: Moderator AI cost, telemetry and quality operations report
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: from
+          schema:
+            type: string
+        - in: query
+          name: to
+          schema:
+            type: string
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum: [json, csv]
+      responses:
+        '200':
+          description: AI cost, token, latency telemetry and projections (JSON or CSV)
+        '401':
+          description: Authentication required
+        '403':
+          description: Moderator role required
+
+  /admin/integrity:
+    get:
+      summary: Platform-wide referential and financial integrity signal check
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Automated integrity verification report across all invariant suites
+        '401':
+          description: Authentication required
+        '403':
+          description: Moderator role required
+
   /orgs:
     post:
       summary: Create organisation profile
@@ -438,6 +480,33 @@ paths:
       responses:
         '200':
           description: List of approved skills
+
+  /skills/normalize:
+    post:
+      summary: Normalize raw skill string into canonical slug using alias/fuzzy dictionary
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [skill]
+              properties:
+                skill:
+                  type: string
+                  maxLength: 100
+      responses:
+        '200':
+          description: Normalized canonical skill slug and strategy metadata
+        '400':
+          description: Validation error
+        '401':
+          description: Authentication required
+        '429':
+          description: AI rate limit exceeded
 
   /students/me:
     get:
