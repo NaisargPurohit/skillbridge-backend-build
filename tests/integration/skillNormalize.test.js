@@ -2,6 +2,7 @@ import request from 'supertest';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { createApp } from '../../src/app.js';
+import { config } from '../../src/config/env.js';
 
 describe('Integration: Skill Normalize Endpoint (Prompt A4 / Fix)', () => {
   let mongoServer;
@@ -72,18 +73,32 @@ describe('Integration: Skill Normalize Endpoint (Prompt A4 / Fix)', () => {
   });
 
   test('exceeding AI rate limit returns 429 RATE_LIMITED in standard envelope', async () => {
-    // Send 20 requests to hit the limit
-    for (let i = 0; i < 20; i++) {
-      await request(app)
+    // Register a dedicated user for rate limit testing to isolate state
+    const limitRegRes = await request(app)
+      .post('/api/auth/register')
+      .send({
+        email: 'skillratelimit@skillbridge.edu',
+        password: 'Password123!',
+        name: 'Skill Rate Limiter',
+        role: 'student',
+      });
+    expect(limitRegRes.status).toBe(201);
+    const limitCookie = limitRegRes.headers['set-cookie'];
+
+    // Send maxRequests based on configured RATE_LIMIT_AI_MAX (20 in dev, 100 in CI)
+    const limit = config.RATE_LIMIT_AI_MAX || 20;
+    for (let i = 0; i < limit; i++) {
+      const res = await request(app)
         .post('/api/skills/normalize')
-        .set('Cookie', authCookie)
+        .set('Cookie', limitCookie)
         .send({ skill: 'figma' });
+      expect(res.status).toBe(200);
     }
 
-    // 21st request should be rate-limited
+    // Next request beyond configured limit must be rate-limited with 429
     const rateLimitedRes = await request(app)
       .post('/api/skills/normalize')
-      .set('Cookie', authCookie)
+      .set('Cookie', limitCookie)
       .send({ skill: 'figma' });
 
     expect(rateLimitedRes.status).toBe(429);
