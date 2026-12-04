@@ -32,9 +32,16 @@ export const resetPasswordSchema = z.object({
     .regex(passwordRegex, 'Password must contain at least one letter and one number'),
 });
 
+export const googleAuthSchema = z.object({
+  credential: z.string().min(1, 'Google credential is required'),
+  role: z.string().trim().optional(),
+  college: z.string().trim().max(200).optional(),
+});
+
 export default {
   registerSchema,
   loginSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  googleAuthSchema,
 };

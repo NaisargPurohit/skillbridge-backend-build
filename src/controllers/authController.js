@@ -32,6 +32,20 @@ export const login = asyncHandler(async (req, res) => {
 });
 
 /**
+ * Controller: Authenticate or register with Google ID token
+ * POST /api/auth/google
+ */
+export const googleAuth = asyncHandler(async (req, res) => {
+  const { user, token, isNewUser } = await authService.googleAuth(req.body);
+
+  // Set auth cookie
+  const cookieOptions = getAuthCookieOptions();
+  res.cookie('token', token, cookieOptions);
+
+  return ok(res, { user, token }, isNewUser ? 201 : 200);
+});
+
+/**
  * Controller: Logout and clear JWT cookie
  * POST /api/auth/logout
  */
@@ -72,6 +86,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
 export default {
   register,
   login,
+  googleAuth,
   logout,
   getMe,
   forgotPassword,
