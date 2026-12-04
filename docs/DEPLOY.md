@@ -102,6 +102,7 @@ Set these variables in the Render Dashboard under **Environment**:
 | `CAPTCHA_SECRET` | No | - | Secret key for CAPTCHA verification. |
 | `MODERATOR_EMAIL` | **Yes** | `moderator@skillbridge.edu` | Email for default seeded moderator. |
 | `MODERATOR_PASSWORD` | **Yes** | `min 8 characters` | Strong password used by `seedModerator.js`. |
+| `GOOGLE_CLIENT_ID` | No | `123456...apps.googleusercontent.com` | Optional Google OAuth Web Client ID for `POST /api/auth/google`. When unset, the endpoint returns `501 GOOGLE_AUTH_DISABLED`. Set this in Render Dashboard **Environment** to enable Google Sign-In. |
 
 ---
 
