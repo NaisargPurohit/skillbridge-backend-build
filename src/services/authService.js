@@ -1,12 +1,14 @@
 import crypto from 'crypto';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import { OAuth2Client } from 'google-auth-library';
 import { User } from '../models/User.js';
 import { ResetToken } from '../models/ResetToken.js';
 import { emailService } from './emailService.js';
 import config from '../config/env.js';
 import { AppError } from '../utils/errors.js';
 import { emit, EVENTS } from '../utils/events.js';
+import { logger } from '../utils/logger.js';
 import { now } from '../utils/time.js';
 
 // Pre-computed dummy hash using bcrypt cost 12 so failed logins against unknown emails take identical processing time
@@ -33,6 +35,17 @@ export const signToken = (user) => {
     }
   );
 };
+
+const formatAuthUser = (user) => ({
+  id: user._id.toString(),
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  college: user.college,
+  premiumUntil: user.premiumUntil,
+  isPremium: user.isPremium(),
+  coinBalance: user.coinBalance ?? 0,
+});
 
 /**
  * Registers a new user. Only 'student' and 'requester' roles are allowed from the public.
@@ -115,7 +128,7 @@ export const login = async ({ email, password }) => {
   // Fetch user including hidden passwordHash
   const user = await User.findOne({ email: normalizedEmail }).select('+passwordHash');
 
-  if (!user) {
+  if (!user || !user.passwordHash) {
     // Perform dummy hash comparison to prevent timing-based user enumeration attacks
     await bcrypt.compare(password, DUMMY_HASH);
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
@@ -282,9 +295,125 @@ export const resetPassword = async ({ token, password }) => {
   };
 };
 
+/**
+ * Authenticates or registers a user via a Google ID token.
+ * Rejects moderator accounts (existing or requested) and never logs raw credentials/tokens.
+ *
+ * @param {Object} input
+ * @param {string} input.credential - Google ID token
+ * @param {string} [input.role] - 'student' or 'requester' (required for new users)
+ * @param {string} [input.college] - College/organisation name (required for new users)
+ * @returns {Promise<{ user: Object, token: string, isNewUser: boolean }>}
+ */
+export const googleAuth = async ({ credential, role, college }) => {
+  const clientId = (process.env.GOOGLE_CLIENT_ID ?? config.GOOGLE_CLIENT_ID ?? '').trim();
+  if (!clientId) {
+    throw new AppError(501, 'GOOGLE_AUTH_DISABLED', 'Google sign-in is not configured');
+  }
+
+  let payload;
+  try {
+    const client = new OAuth2Client(clientId);
+    const ticket = await client.verifyIdToken({
+      idToken: credential,
+      audience: clientId,
+    });
+    payload = ticket?.getPayload();
+  } catch {
+    throw new AppError(401, 'INVALID_GOOGLE_TOKEN', 'Invalid or expired Google token');
+  }
+
+  if (!payload || !payload.sub || !payload.email || payload.email_verified !== true) {
+    throw new AppError(401, 'INVALID_GOOGLE_TOKEN', 'Invalid or unverified Google account');
+  }
+
+  if (role !== undefined && role !== 'student' && role !== 'requester') {
+    throw new AppError(422, 'VALIDATION_ERROR', 'Role must be either student or requester');
+  }
+
+  const googleId = payload.sub;
+  const normalizedEmail = payload.email.toLowerCase().trim();
+  let user = await User.findOne({ googleId });
+  let isNewUser = false;
+  let isLinked = false;
+
+  if (!user) {
+    user = await User.findOne({ email: normalizedEmail });
+  }
+
+  if (user) {
+    if (user.role === 'moderator') {
+      throw new AppError(403, 'FORBIDDEN_ROLE', 'Moderator accounts cannot sign in with Google');
+    }
+
+    if (user.suspended) {
+      throw new AppError(403, 'ACCOUNT_SUSPENDED', 'Your account has been suspended');
+    }
+
+    if (user.googleId && user.googleId !== googleId) {
+      throw new AppError(401, 'INVALID_GOOGLE_TOKEN', 'Account is linked to a different Google ID');
+    }
+
+    if (!user.googleId) {
+      user.googleId = googleId;
+      await user.save();
+      isLinked = true;
+    }
+  } else {
+    const trimmedCollege = typeof college === 'string' ? college.trim() : '';
+    const rawName = (payload.name || '').trim();
+    const emailPrefix = normalizedEmail.split('@')[0] || 'User';
+    const safeName = (rawName.length >= 2 ? rawName : emailPrefix.padEnd(2, '_')).slice(0, 100);
+
+    if (!role || !trimmedCollege) {
+      throw new AppError(
+        409,
+        'NEEDS_PROFILE',
+        'Role and college are required to complete Google signup',
+        { email: normalizedEmail, name: safeName }
+      );
+    }
+
+    user = await User.create({
+      name: safeName,
+      email: normalizedEmail,
+      googleId,
+      role,
+      college: trimmedCollege,
+      tokenVersion: 0,
+      suspended: false,
+      hidden: false,
+      premiumUntil: null,
+    });
+    isNewUser = true;
+
+    emit(EVENTS.USER_REGISTERED, {
+      userId: user._id.toString(),
+      role: user.role,
+    });
+  }
+
+  logger.info(
+    {
+      userId: user._id.toString(),
+      action: isNewUser ? 'google_register' : isLinked ? 'google_link' : 'google_login',
+    },
+    'Google authentication succeeded'
+  );
+
+  const token = signToken(user);
+
+  return {
+    user: formatAuthUser(user),
+    token,
+    isNewUser,
+  };
+};
+
 export default {
   register,
   login,
+  googleAuth,
   getMe,
   signToken,
   forgotPassword,

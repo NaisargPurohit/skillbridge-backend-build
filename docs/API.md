@@ -284,6 +284,51 @@ Authenticates an existing user via email and password. Sets an `httpOnly` cookie
   - `403 ACCOUNT_SUSPENDED`: User account has been suspended by a moderator.
   - `429 RATE_LIMITED`: Exceeded 10 attempts in 15 minutes.
 
+### 4b. Google Sign-In
+Verifies a Google ID token against `GOOGLE_CLIENT_ID`, sets the `httpOnly` JWT cookie, and returns `{ user, token }` matching `POST /api/auth/login`. Rejects moderator accounts (`403 FORBIDDEN_ROLE` for existing moderators, `422 VALIDATION_ERROR` for `role=moderator`) and emits `user.registered` on new user creation (granting the 100 SkillCoin signup bonus once to new students).
+
+- **Method**: `POST`
+- **Path**: `/api/auth/google`
+- **Auth**: None (Public)
+- **Rate Limit**: Auth Limiter (10 requests per 15 minutes per IP)
+- **Request Body**:
+  ```json
+  {
+    "credential": "<google_id_token>",
+    "role": "student",
+    "college": "College of Technology"
+  }
+  ```
+  (`role` and `college` are optional for existing/linked users, required for new users.)
+- **Success Response** (`200 OK` for existing/linked user, `201 Created` for new user):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "user": {
+        "id": "671cc2...",
+        "name": "Jane Doe",
+        "email": "jane@campus.edu",
+        "role": "student",
+        "college": "College of Technology",
+        "premiumUntil": null,
+        "isPremium": false,
+        "coinBalance": 0
+      },
+      "token": "eyJhbGciOi..."
+    }
+  }
+  ```
+- **Errors**:
+  - `400 VALIDATION_ERROR`: Missing `credential`.
+  - `401 INVALID_GOOGLE_TOKEN`: Invalid, expired, wrong-audience, or unverified-email Google token.
+  - `403 FORBIDDEN_ROLE`: Existing moderator accounts cannot sign in with Google.
+  - `403 ACCOUNT_SUSPENDED`: User account has been suspended by a moderator.
+  - `409 NEEDS_PROFILE`: New Google user missing `role` or `college`; `error.details` contains `{ "email": "...", "name": "..." }`.
+  - `422 VALIDATION_ERROR`: Invalid `role` (only `student` or `requester` allowed).
+  - `429 RATE_LIMITED`: Exceeded 10 attempts in 15 minutes.
+  - `501 GOOGLE_AUTH_DISABLED`: `GOOGLE_CLIENT_ID` is not configured.
+
 ### 5. User Logout
 Clears the JWT authentication cookie.
 

@@ -98,6 +98,47 @@ paths:
         '401':
           description: Invalid email or password
 
+  /auth/google:
+    post:
+      summary: Authenticate or register with Google ID token
+      description: >
+        Verifies a Google ID token against GOOGLE_CLIENT_ID. Links existing accounts by verified email,
+        rejects moderators, returns 409 NEEDS_PROFILE when a new user omits role or college, and emits
+        user.registered on new account creation. Sets the same httpOnly JWT cookie as /auth/login.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [credential]
+              properties:
+                credential:
+                  type: string
+                  description: Google OAuth ID token (JWT)
+                role:
+                  type: string
+                  enum: [student, requester]
+                college:
+                  type: string
+      responses:
+        '200':
+          description: Existing user authenticated (or linked)
+        '201':
+          description: New user registered and authenticated
+        '401':
+          description: Invalid, expired, wrong-audience, or unverified-email Google token (INVALID_GOOGLE_TOKEN)
+        '403':
+          description: Account suspended (ACCOUNT_SUSPENDED) or moderator sign-in refused (FORBIDDEN_ROLE)
+        '409':
+          description: New user requires role and college (NEEDS_PROFILE with details { email, name })
+        '422':
+          description: Invalid role supplied (VALIDATION_ERROR)
+        '429':
+          description: Auth rate limit exceeded (RATE_LIMITED)
+        '501':
+          description: Google sign-in disabled because GOOGLE_CLIENT_ID is not configured (GOOGLE_AUTH_DISABLED)
+
   /auth/logout:
     post:
       summary: Log out user

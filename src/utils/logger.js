@@ -14,6 +14,7 @@ export const logger = pino({
       'req.body.confirmPassword',
       'req.body.*password*',
       'req.body.token',
+      'req.body.credential',
       'req.body.secret',
       'res.headers["set-cookie"]',
     ],
