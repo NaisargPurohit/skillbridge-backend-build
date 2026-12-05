@@ -257,6 +257,10 @@ export const buildScopeCard = async (text = '', options = {}) => {
       maxTokens: 600,
     });
 
+    if (aiRes.fallback) {
+      return heuristicExtractor(sanitizedText);
+    }
+
     let rawParsed;
     try {
       rawParsed = typeof aiRes.text === 'string' ? JSON.parse(aiRes.text) : aiRes.text;

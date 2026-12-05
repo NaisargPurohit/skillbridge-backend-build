@@ -10,6 +10,8 @@ describe('Production Safety Checks at Startup', () => {
     COOKIE_SECURE: true,
     LLM_PROVIDER: 'gemini',
     LLM_MODEL: 'gemini-1.5-flash',
+    GEMINI_API_KEY: 'test-gemini-key-placeholder',
+    GEMINI_MODEL: 'gemini-3.8-flash',
   };
 
   test('skips checks when NODE_ENV is development or test', () => {
@@ -94,12 +96,38 @@ describe('Production Safety Checks at Startup', () => {
     const configWithMockLLM = {
       ...baseValidProductionConfig,
       LLM_PROVIDER: 'mock',
+      GEMINI_API_KEY: '',
+      GEMINI_MODEL: '',
     };
 
     expect(() => runProductionSafetyChecks(configWithMockLLM, mockLogger)).not.toThrow();
     expect(mockLogger.warn).toHaveBeenCalledWith(
       expect.objectContaining({ provider: 'mock' }),
       expect.stringContaining('LLM_PROVIDER is configured as "mock" while in production mode')
+    );
+  });
+
+  test('fails fast when LLM_PROVIDER is gemini and GEMINI_API_KEY is missing', () => {
+    const badConfig = {
+      ...baseValidProductionConfig,
+      LLM_PROVIDER: 'gemini',
+      GEMINI_API_KEY: '',
+    };
+
+    expect(() => runProductionSafetyChecks(badConfig)).toThrow(
+      /GEMINI_API_KEY must be set when LLM_PROVIDER=gemini/
+    );
+  });
+
+  test('fails fast when LLM_PROVIDER is gemini and GEMINI_MODEL is missing', () => {
+    const badConfig = {
+      ...baseValidProductionConfig,
+      LLM_PROVIDER: 'gemini',
+      GEMINI_MODEL: '',
+    };
+
+    expect(() => runProductionSafetyChecks(badConfig)).toThrow(
+      /GEMINI_MODEL must be set when LLM_PROVIDER=gemini/
     );
   });
 });

@@ -55,12 +55,23 @@ export const runProductionSafetyChecks = (cfg = config, log = logger) => {
     );
   }
 
-  // 4. LLM provider check (warn only if mock in production while AI key is expected)
+  // 4. LLM provider check (warn only if mock in production; fail fast if gemini lacks key or model)
   if (cfg.LLM_PROVIDER === 'mock') {
     log.warn(
       { provider: cfg.LLM_PROVIDER },
-      'Production warning: LLM_PROVIDER is configured as "mock" while in production mode. Set LLM_PROVIDER and LLM_API_KEY for live AI integration.'
+      'Production warning: LLM_PROVIDER is configured as "mock" while in production mode. Set LLM_PROVIDER and GEMINI_API_KEY/GEMINI_MODEL for live AI integration.'
     );
+  } else if (cfg.LLM_PROVIDER === 'gemini') {
+    if (!cfg.GEMINI_API_KEY || !String(cfg.GEMINI_API_KEY).trim()) {
+      throw new Error(
+        'Production safety check failed: GEMINI_API_KEY must be set when LLM_PROVIDER=gemini'
+      );
+    }
+    if (!cfg.GEMINI_MODEL || !String(cfg.GEMINI_MODEL).trim()) {
+      throw new Error(
+        'Production safety check failed: GEMINI_MODEL must be set when LLM_PROVIDER=gemini'
+      );
+    }
   }
 
   return { passed: true, skipped: false };

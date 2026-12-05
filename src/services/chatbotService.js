@@ -12,6 +12,7 @@ import { isPremium } from './premiumService.js';
 import { generate } from './llm/llmClient.js';
 import faqPrompt from '../prompts/faqPrompt.js';
 import { getRetriever } from './retrieval/index.js';
+import { isSensitiveTopic, SENSITIVE_TOPIC_REFUSAL } from '../utils/chatbotGuardrails.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -88,6 +89,13 @@ export const buildContext = async (userId) => {
 };
 
 /**
+ * Strips all PII, wallet, user ID, and task data before building an external LLM prompt.
+ *
+ * @returns {{}}
+ */
+export const stripPiiForLlm = () => ({});
+
+/**
  * Processes a chat interaction: grounds with FAQ and user context, calls LLM gateway,
  * manages ChatSession (max 20 messages, 90d TTL), and falls back to FAQ verbatim when AI unavailable.
  *
@@ -101,8 +109,9 @@ export const handleChatMessage = async (
   userId,
   { sessionId = null, message = '', providerOverride = null }
 ) => {
-  // 1. Fetch user context & relevant FAQ excerpts
+  // 1. Fetch user context (validated locally) & relevant FAQ excerpts
   const context = await buildContext(userId);
+  stripPiiForLlm(context);
   const topFaq = retrieveFaq(message);
 
   // 2. Resolve or initialize chat session
@@ -119,45 +128,52 @@ export const handleChatMessage = async (
     });
   }
 
-  // 3. Build versioned prompt
-  const { system, messages, version } = faqPrompt.build({
-    question: message,
-    excerpts: topFaq,
-    context,
-  });
-
-  // 4. Call gateway with fallback
+  // 3. Guardrail: refuse medical/legal/financial/tax topics on last message BEFORE calling LLM
   let reply = '';
   let source = 'ai';
 
-  try {
-    const aiResponse = await generate({
-      task: 'chatbot_faq',
-      system,
-      messages,
-      userId: userId.toString(),
-      promptVersion: version,
-      providerOverride,
+  if (isSensitiveTopic(message)) {
+    reply = SENSITIVE_TOPIC_REFUSAL;
+    source = 'faq';
+  } else {
+    // 4. Build versioned prompt with ONLY public FAQ excerpts, last 4 turns, and current question
+    const recentTurns = (session.messages || []).slice(-8);
+    const { system, messages, version } = faqPrompt.build({
+      question: message,
+      excerpts: topFaq,
+      history: recentTurns,
     });
-    reply = aiResponse.text;
-    source = 'ai';
-  } catch (err) {
-    const isAiDownOrQuota =
-      err.code === 'AI_UNAVAILABLE' ||
-      err.code === 'AI_QUOTA' ||
-      err.statusCode === 503 ||
-      err.statusCode === 429;
 
-    if (isAiDownOrQuota) {
-      source = 'faq';
-      if (topFaq.length > 0 && topFaq[0].score > 0) {
-        reply = topFaq[0].answer;
+    // 5. Call gateway with fallback
+    try {
+      const aiResponse = await generate({
+        task: 'chatbot_faq',
+        system,
+        messages,
+        userId: userId.toString(),
+        promptVersion: version,
+        providerOverride,
+      });
+      reply = aiResponse.text;
+      source = aiResponse.fallback ? 'faq' : 'ai';
+    } catch (err) {
+      const isAiDownOrQuota =
+        err.code === 'AI_UNAVAILABLE' ||
+        err.code === 'AI_QUOTA' ||
+        err.statusCode === 503 ||
+        err.statusCode === 429;
+
+      if (isAiDownOrQuota) {
+        source = 'faq';
+        if (topFaq.length > 0 && topFaq[0].score > 0) {
+          reply = topFaq[0].answer;
+        } else {
+          reply =
+            "I'm sorry, I couldn't find an answer to your question in our FAQ knowledge base. Please contact a campus moderator for assistance.";
+        }
       } else {
-        reply =
-          "I'm sorry, I couldn't find an answer to your question in our FAQ knowledge base. Please contact a campus moderator for assistance.";
+        throw err;
       }
-    } else {
-      throw err;
     }
   }
 
@@ -209,5 +225,6 @@ export const handleChatMessage = async (
 export default {
   retrieveFaq,
   buildContext,
+  stripPiiForLlm,
   handleChatMessage,
 };

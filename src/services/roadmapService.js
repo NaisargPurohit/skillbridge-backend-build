@@ -172,6 +172,13 @@ export const generateRoadmapSummary = async (gaps = [], options = {}) => {
       promptVersion: roadmapPrompt.version,
     });
 
+    if (aiRes.fallback) {
+      return {
+        summary: fallbackSummary,
+        source: 'template',
+      };
+    }
+
     const aiText = aiRes.text?.trim() || '';
 
     if (!validateSummarySkills(aiText, gaps)) {

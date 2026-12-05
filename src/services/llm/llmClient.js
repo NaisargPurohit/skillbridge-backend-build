@@ -44,15 +44,28 @@ const resolveProvider = (overrideProvider) => {
   }
 
   const providerName = env.LLM_PROVIDER?.toLowerCase() || 'mock';
-  const hasKey = Boolean(env.LLM_API_KEY && env.LLM_API_KEY.trim());
+  if (providerName === 'mock') {
+    return { name: 'mock', adapter: mockAdapter };
+  }
 
-  if (!hasKey || providerName === 'mock') {
+  if (providerName === 'gemini') {
+    const hasGeminiKey = Boolean(
+      (env.GEMINI_API_KEY && env.GEMINI_API_KEY.trim()) ||
+      (env.LLM_API_KEY && env.LLM_API_KEY.trim())
+    );
+    const hasGeminiModel = Boolean(env.GEMINI_MODEL && env.GEMINI_MODEL.trim());
+    if (!hasGeminiKey || !hasGeminiModel) {
+      return { name: 'mock', adapter: mockAdapter };
+    }
+    return { name: 'gemini', adapter: geminiAdapter };
+  }
+
+  const hasKey = Boolean(env.LLM_API_KEY && env.LLM_API_KEY.trim());
+  if (!hasKey) {
     return { name: 'mock', adapter: mockAdapter };
   }
 
   switch (providerName) {
-    case 'gemini':
-      return { name: 'gemini', adapter: geminiAdapter };
     case 'openai':
       return { name: 'openai', adapter: openaiAdapter };
     case 'claude':
@@ -60,6 +73,23 @@ const resolveProvider = (overrideProvider) => {
     default:
       return { name: 'mock', adapter: mockAdapter };
   }
+};
+
+const resolveApiKey = (providerName) => {
+  if (providerName === 'gemini') {
+    return env.GEMINI_API_KEY || env.LLM_API_KEY || '';
+  }
+  return env.LLM_API_KEY || '';
+};
+
+const resolveModelName = (providerName) => {
+  if (providerName === 'gemini') {
+    return env.GEMINI_MODEL || '';
+  }
+  if (providerName === 'mock') {
+    return 'mock-model';
+  }
+  return env.LLM_MODEL || 'mock-model';
 };
 
 /**
@@ -95,7 +125,14 @@ export const generate = async ({
   }
 
   const { name: activeProviderName, adapter } = resolveProvider(providerOverride);
-  const activeModelName = env.LLM_MODEL || 'mock-model';
+  const activeModelName = resolveModelName(activeProviderName);
+  const activeApiKey = resolveApiKey(activeProviderName);
+  const effectiveMaxTokens =
+    activeProviderName === 'gemini'
+      ? Math.min(maxTokens || env.GEMINI_MAX_OUTPUT_TOKENS || 400, env.GEMINI_MAX_OUTPUT_TOKENS || 400)
+      : maxTokens;
+  const effectiveTimeoutMs =
+    activeProviderName === 'gemini' ? env.GEMINI_TIMEOUT_MS || 12000 : 15000;
 
   // 1. Circuit Breaker Check
   if (circuitOpenedAt) {
@@ -192,8 +229,8 @@ export const generate = async ({
     }
   }
 
-  // 5. Reliability: 15s Timeout, up to 2 Retries with Exponential Backoff
-  const maxRetries = 2;
+  // 5. Reliability: Timeout, up to 2 Retries with Exponential Backoff (Gemini manages its own 1-retry + soft fallback)
+  const maxRetries = activeProviderName === 'gemini' ? 0 : 2;
   let attempt = 0;
   let lastError = null;
   const startTime = Date.now();
@@ -201,16 +238,16 @@ export const generate = async ({
   while (attempt <= maxRetries) {
     attempt++;
     const controller = new globalThis.AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15000);
+    const timeoutId = setTimeout(() => controller.abort(), effectiveTimeoutMs);
 
     try {
       const response = await adapter.generate({
         task,
         system,
         messages,
-        maxTokens,
+        maxTokens: effectiveMaxTokens,
         json,
-        apiKey: env.LLM_API_KEY,
+        apiKey: activeApiKey,
         model: activeModelName,
         signal: controller.signal,
       });
@@ -220,12 +257,15 @@ export const generate = async ({
       consecutiveFailures = 0;
       circuitOpenedAt = null;
 
+      const isFallback = Boolean(response.fallback);
       const latencyMs = Date.now() - startTime;
-      const estimatedCost = estimateCostINR({
-        model: response.model || activeModelName,
-        promptTokens: response.usage?.promptTokens || 0,
-        completionTokens: response.usage?.completionTokens || 0,
-      });
+      const estimatedCost = isFallback
+        ? 0
+        : estimateCostINR({
+            model: response.model || activeModelName,
+            promptTokens: response.usage?.promptTokens || 0,
+            completionTokens: response.usage?.completionTokens || 0,
+          });
 
       // Record in LlmUsage
       await LlmUsage.create({
@@ -236,16 +276,17 @@ export const generate = async ({
         promptTokens: response.usage?.promptTokens || 0,
         completionTokens: response.usage?.completionTokens || 0,
         latencyMs,
-        status: 'success',
+        status: isFallback ? 'failure' : 'success',
         cached: false,
         promptVersion,
         promptHash,
         promptLength,
         estimatedCostINR: estimatedCost,
+        errorMessage: isFallback ? response.fallbackReason || 'Fallback to mock' : null,
         createdAt: getNow(),
       });
 
-      if (cacheable) {
+      if (cacheable && !isFallback) {
         llmCache.set(promptHash, {
           text: response.text,
           usage: response.usage,
@@ -260,6 +301,7 @@ export const generate = async ({
         provider: response.provider || activeProviderName,
         model: response.model || activeModelName,
         cached: false,
+        fallback: isFallback,
       };
     } catch (err) {
       clearTimeout(timeoutId);
