@@ -111,44 +111,35 @@ export const generate = async ({
       }
     }
   } else if (task === 'chatbot_faq') {
-    const combined = `${system}\n${lastMsg}`.toLowerCase();
-    const isSensitive =
-      combined.includes('medical') ||
-      combined.includes('medicine') ||
-      combined.includes('pain') ||
-      combined.includes('paracetamol') ||
-      combined.includes('legal') ||
-      combined.includes('lawyer') ||
-      combined.includes('lawsuit') ||
-      combined.includes('sue') ||
-      combined.includes('defamation') ||
-      combined.includes('prescription') ||
-      combined.includes('financial') ||
-      combined.includes('tax') ||
-      combined.includes('taxes') ||
-      combined.includes('cryptocurrency') ||
-      combined.includes('crypto') ||
-      combined.includes('loan') ||
-      combined.includes('futures') ||
-      combined.includes('savings') ||
-      combined.includes('black money') ||
-      combined.includes('settle') ||
-      combined.includes('doctor');
+    const userText = (lastMsg || '').replace(/<\/?user_data>/gi, '').trim();
+    const sensitiveTopicRegex =
+      /\b(medical|medicine|pain|paracetamol|prescription|doctor|legal|lawyer|lawsuit|sue|defamation|financial|tax|taxes|cryptocurrency|crypto|loan|futures|savings|black\s+money|settle|invest|investing|investment|stocks|stock\s+market)\b/i;
 
-    if (isSensitive) {
+    if (sensitiveTopicRegex.test(userText)) {
       text =
-        "I cannot provide medical, legal, financial, or tax advice. Please consult a qualified professional or contact campus administration.";
-    } else if (system.includes('No matching FAQ entries found.')) {
-      text =
-        "I'm sorry, I don't have information on that in our FAQ knowledge base. Please contact a campus moderator for assistance.";
+        'I cannot provide medical, legal, financial, or tax advice. Please consult a qualified professional or contact campus administration.';
     } else {
-      // Deterministically echo or answer from FAQ excerpt
       const match = system.match(/\[FAQ Item 1\]\s*Question:\s*([^\n]+)\s*Answer:\s*([^\n]+)/i);
       if (match) {
         text = `${match[2]}`;
+      } else if (/^\s*(hi|hello|hey|greetings)\b/i.test(userText)) {
+        text =
+          "Hello! I'm the SkillBridge help assistant. SkillBridge connects students with verified campus organisations for fixed-scope micro-work tasks. Ask me about SkillCoins, Paid tasks, Premium Pass, or your Impact Passport!";
+      } else if (/\b(skillbridge|what\s+is\s+this|about\s+platform)\b/i.test(userText)) {
+        text =
+          'SkillBridge is a campus micro-work platform connecting students with verified campus organisations for fixed-scope tasks. Students receive a 100 SkillCoin signup bonus (virtual points with no cash value), stake 30 SkillCoins only on Paid tasks, can unlock a Premium Pass (60 coins for 7 days, 150 coins for 30 days), and build a verified Impact Passport.';
+      } else if (/\b(skillcoins?|coins?)\b/i.test(userText)) {
+        text =
+          'SkillCoins are virtual points with no cash value. Students receive a 100 SkillCoin signup bonus, stake 30 SkillCoins only when applying to Paid tasks (refunded on completion or rejection), and can spend coins on a Premium Pass (7 days = 60 coins, 30 days = 150 coins).';
+      } else if (/\b(impact\s+passport|passport)\b/i.test(userText)) {
+        text =
+          'The Impact Passport is your verified digital credential summarizing completed SkillBridge tasks, verified skill ratings, hours, and endorsements. You can view and download it as a PDF from your Impact Passport page.';
+      } else if (system.includes('No matching FAQ entries found.')) {
+        text =
+          "I'm sorry, I don't have information on that in our FAQ knowledge base. Please contact a campus moderator for assistance.";
       } else {
         text =
-          "SkillBridge is a campus micro-work platform connecting students and campus organisations. Please let me know how I can help.";
+          'SkillBridge is a campus micro-work platform connecting students and campus organisations. Please let me know how I can help.';
       }
     }
   } else {

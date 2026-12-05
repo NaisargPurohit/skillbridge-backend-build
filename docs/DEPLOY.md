@@ -68,7 +68,7 @@ The backend can be deployed either via the **Render Blueprint** (`render.yaml`) 
    - **Region**: Oregon (US West) or closest to your database
    - **Branch**: `main` (or active release branch)
    - **Runtime**: `Node` (or `Docker` using the included Dockerfile)
-   - **Build Command**: `npm ci --omit=dev`
+   - **Build Command**: `npm install` (or `npm ci --omit=dev`; dev dependencies such as `mongodb-memory-server` are no longer imported at server startup)
    - **Start Command**: `node src/server.js`
    - **Plan**: `Free` (or `Starter`)
    - **Health Check Path**: `/api/health`
