@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
 import { LlmUsage } from '../src/models/LlmUsage.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -123,6 +122,7 @@ async function main() {
     if (process.env.MONGODB_URI) {
       await mongoose.connect(process.env.MONGODB_URI);
     } else {
+      const { MongoMemoryServer } = await import('mongodb-memory-server');
       mongod = await MongoMemoryServer.create();
       await mongoose.connect(mongod.getUri());
       // Populate synthetic realistic sample if empty
