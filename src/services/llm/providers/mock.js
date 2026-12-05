@@ -1,3 +1,5 @@
+import { isSensitiveTopic, SENSITIVE_TOPIC_REFUSAL } from '../../../utils/chatbotGuardrails.js';
+
 /**
  * Deterministic Mock LLM Provider
  * Used in tests and when no provider API key is set.
@@ -112,12 +114,9 @@ export const generate = async ({
     }
   } else if (task === 'chatbot_faq') {
     const userText = (lastMsg || '').replace(/<\/?user_data>/gi, '').trim();
-    const sensitiveTopicRegex =
-      /\b(medical|medicine|pain|paracetamol|prescription|doctor|legal|lawyer|lawsuit|sue|defamation|financial|tax|taxes|cryptocurrency|crypto|loan|futures|savings|black\s+money|settle|invest|investing|investment|stocks|stock\s+market)\b/i;
 
-    if (sensitiveTopicRegex.test(userText)) {
-      text =
-        'I cannot provide medical, legal, financial, or tax advice. Please consult a qualified professional or contact campus administration.';
+    if (isSensitiveTopic(userText)) {
+      text = SENSITIVE_TOPIC_REFUSAL;
     } else {
       const match = system.match(/\[FAQ Item 1\]\s*Question:\s*([^\n]+)\s*Answer:\s*([^\n]+)/i);
       if (match) {

@@ -240,6 +240,15 @@ export const generateDraft = async (userId, options = {}) => {
       promptVersion: resumePrompt.version,
     });
 
+    if (aiRes.fallback) {
+      return {
+        draft: templateDraft,
+        factsUsed,
+        source: 'template',
+        disclaimer: DISCLAIMER,
+      };
+    }
+
     const polishedText = aiRes.text?.trim() || '';
     const guardResult = validateGuard(polishedText, factsUsed, knownOrganisations);
 

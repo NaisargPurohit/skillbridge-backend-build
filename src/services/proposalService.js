@@ -154,6 +154,10 @@ export const draftProposal = async (userId, projectId, options = {}) => {
         maxTokens: 250,
       });
 
+      if (aiRes.fallback) {
+        break;
+      }
+
       const candidateText = aiRes.text?.trim() || '';
 
       const skillCheck = validateDraftSkills(candidateText, profile, project);
