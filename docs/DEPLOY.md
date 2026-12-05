@@ -214,3 +214,16 @@ Because the API (`onrender.com`) and frontend (`vercel.app`) reside on different
 - `COOKIE_SECURE` must be `true` (enforced automatically in production).
 - Browser requests from the frontend client must specify `credentials: 'include'` (in `fetch`) or `withCredentials: true` (in `axios`) so cookies are transmitted across origins.
 
+---
+
+## 8. Verifying Live Gemini Connectivity
+
+After setting `GEMINI_API_KEY` and `GEMINI_MODEL` (for example `gemini-3.8-flash`) in your environment, you can run a single live smoke check:
+
+```bash
+GEMINI_API_KEY="<your-key>" GEMINI_MODEL="gemini-3.8-flash" node scripts/geminiCheck.mjs
+```
+
+The script asks `"What are SkillCoins?"` once via the `x-goog-api-key` header and prints only the HTTP status code and the first 200 characters of the response (never the API key).
+
+
