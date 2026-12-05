@@ -91,9 +91,14 @@ Set these variables in the Render Dashboard under **Environment**:
 | `COOKIE_SAME_SITE` | No | `none` | Cross-origin auth cookie setting. Use `none` for cross-site (Render API + Vercel frontend). |
 | `COOKIE_SECURE` | No | `true` | Auth cookies must have `secure: true` in production (enforced at startup). |
 | `ENABLE_JOBS` | No | `true` | Enables background scheduled jobs. |
-| `LLM_PROVIDER` | No | `mock` / `gemini` | `mock` logs a warning in production; set to real provider when keys are configured. |
-| `LLM_MODEL` | No | `gemini-1.5-flash` | LLM model identifier. |
-| `LLM_API_KEY` | No | `AIzaSy...` | Provider API key when `LLM_PROVIDER` is live. |
+| `LLM_PROVIDER` | No | `mock` / `gemini` | `mock` logs a warning in production; set to `gemini` when Gemini keys are configured. |
+| `LLM_MODEL` | No | `gemini-1.5-flash` | Legacy/generic LLM model identifier (used for non-Gemini providers). |
+| `LLM_API_KEY` | No | - | Legacy/generic provider API key (used for non-Gemini providers). |
+| `GEMINI_API_KEY` | Conditional | - | **Required when `LLM_PROVIDER=gemini`**. Google AI Studio API key (sent via `x-goog-api-key` header). |
+| `GEMINI_MODEL` | Conditional | `gemini-3.8-flash` | **Required when `LLM_PROVIDER=gemini`**. Gemini model ID (no hardcoded default). |
+| `GEMINI_TIMEOUT_MS` | No | `12000` | Request timeout in milliseconds for Gemini `generateContent` calls. |
+| `GEMINI_MAX_OUTPUT_TOKENS` | No | `400` | Maximum output tokens per Gemini response. |
+| `GEMINI_DAILY_CAP` | No | `100` | Global daily Gemini API call cap (counted per UTC day in memory; falls back to mock after cap). |
 | `AI_DAILY_CAP` | No | `100` | Platform daily LLM request cap. |
 | `AI_BUDGET_INR_MONTHLY` | No | `5000` | Monthly safety budget in INR. |
 | `EMAIL_PROVIDER` | No | `mock` | Email service transport (`mock` or `smtp`). |
