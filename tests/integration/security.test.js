@@ -81,6 +81,18 @@ describe('Integration: Security Baseline Middleware', () => {
         .set('Origin', 'http://evil.com');
       expect(rejectedRes.status).toBe(403);
     });
+
+    test('CORS preflight allows Idempotency-Key header for allowed origin', async () => {
+      const res = await request(app)
+        .options('/api/premium/purchase')
+        .set('Origin', 'http://localhost:3000')
+        .set('Access-Control-Request-Method', 'POST')
+        .set('Access-Control-Request-Headers', 'Idempotency-Key, Content-Type');
+
+      expect(res.status).toBe(204);
+      expect(res.headers['access-control-allow-origin']).toBe('http://localhost:3000');
+      expect(res.headers['access-control-allow-headers']).toMatch(/Idempotency-Key/i);
+    });
   });
 
   describe('MongoDB Query Injection Sanitization', () => {

@@ -45,7 +45,13 @@ export const createCorsMiddleware = (allowedOrigins) => {
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'x-request-id', 'x-access-token'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'x-request-id',
+      'x-access-token',
+      'Idempotency-Key',
+    ],
     exposedHeaders: ['x-request-id'],
   });
 };
