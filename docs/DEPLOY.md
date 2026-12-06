@@ -173,8 +173,31 @@ MONGO_URI="mongodb+srv://..." MODERATOR_EMAIL="moderator@skillbridge.edu" MODERA
 ```
 The script runs idempotently, updating role if user exists or creating the account if not.
 
-### 5.2 Demo Seed Data
-A comprehensive demo seed script (`scripts/seed.js`) will be provided in subsequent prompts to populate demo projects, student profiles, and test organizations.
+### 5.2 Live-Safe Demo Seed Data (`seed:demo` / `unseed:demo`)
+To populate a small, clearly labelled demo dataset on the live Atlas database (3 verified sample organisations, 3 unusable `@example.invalid` requester accounts, and 14 `Published` sample tasks, without creating students, submissions, reviews, or wallet entries, and without modifying any real data):
+
+1. **Run on Windows PowerShell against Atlas** (set `$env:MONGO_URI` from your saved string; never print or commit the URI):
+   ```powershell
+   $env:MONGO_URI = "<your-saved-atlas-uri>"
+   npm run seed:demo -- --confirm
+   ```
+   - Both `MONGO_URI` and `--confirm` are required; the script refuses to run if either is missing, and is idempotent (re-running creates no duplicates).
+   - **DNS preload workaround (Windows)**: If `mongodb+srv://` SRV DNS resolution fails on your local network, invoke Node with the DNS preload workaround file you used previously:
+     ```powershell
+     node -r <path-to-dns-preload-file> scripts/seedDemo.js --confirm
+     ```
+
+2. **Verify via the API** (count of published tasks):
+   ```powershell
+   (Invoke-RestMethod "https://<your-api-host>/api/projects?status=Published&limit=50").data.pagination.total
+   ```
+   Confirm the published task count increased by 14 (and `[Demo]` tasks appear in `data.projects`).
+
+3. **Remove demo data** (e.g., before the real viva):
+   ```powershell
+   npm run unseed:demo -- --confirm
+   ```
+   (Or `node -r <path-to-dns-preload-file> scripts/unseedDemo.js --confirm` when using the DNS preload workaround.) This deletes only the documents created by `seedDemo.js` and leaves all real users, wallets, organisations, and tasks untouched.
 
 ---
 
