@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "schema:check": "node scripts/schemaCheck.mjs",
+    "seed:demo": "node scripts/seedDemo.js",
     "seed:large": "node scripts/seedLarge.mjs",
     "match:sensitivity": "node scripts/matchSensitivity.mjs",
     "integrity": "node scripts/integrityCheck.mjs",
